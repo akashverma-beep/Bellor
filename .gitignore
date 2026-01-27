@@ -1,87 +1,141 @@
-############################
-# ENV & SECRETS
-############################
-.env
-.env.*
-*.key
+####################################
+# COMMON / GLOBAL
+####################################
+# OS files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
 
-############################
-# NODE / BACKEND
-############################
-node_modules/
+# Logs
+logs
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-############################
-# REACT (HOSPITAL WEB)
-############################
-hospital-web/node_modules/
-hospital-web/build/
-hospital-web/.env
-hospital-web/.env.*
+# Environment variables
+.env
+.env.*
+!.env.example
 
-############################
-# FLUTTER (AMBULANCE & RELATIVE APPS)
-############################
-# Flutter tool
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+
+# Coverage
+coverage/
+*.lcov
+
+####################################
+# NODE.JS (Backend / React)
+####################################
+node_modules/
+npm-cache/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# Build output
+dist/
+build/
+out/
+
+# Next.js / React
+.next/
+.eslintcache
+*.tsbuildinfo
+
+####################################
+# REACT (Frontend)
+####################################
+# CRA / Vite / Webpack
+build/
+dist/
+
+# Storybook
+.storybook/
+storybook-static/
+
+####################################
+# FLUTTER
+####################################
+# Flutter/Dart tooling
 .dart_tool/
-.packages
 .flutter-plugins
 .flutter-plugins-dependencies
+.packages
 .pub-cache/
-.build/
 
-# Android
+# Build directories
+build/
 android/.gradle/
-android/local.properties
-android/key.properties
 android/app/debug/
 android/app/profile/
 android/app/release/
+
+# Generated files
+**/*.g.dart
+**/*.freezed.dart
+**/*.mocks.dart
 
 # iOS
 ios/Pods/
 ios/.symlinks/
 ios/Flutter/Flutter.framework
 ios/Flutter/Flutter.podspec
+ios/Flutter/App.framework
 ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Runner.xcworkspace/
+ios/Runner.xcodeproj/
 
-############################
-# VS CODE / OS
-############################
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
+# macOS
+macos/Pods/
+macos/Flutter/GeneratedPluginRegistrant.swift
 
-############################
-# DATABASE / LOGS
-############################
-*.log
-logs/
-dump.sql
-*.sqlite
+# Windows
+windows/flutter/ephemeral/
 
-# Flutter
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
-build/
-ios/Flutter/Generated.xcconfig
-ios/Flutter/Flutter.podspec
-android/.gradle/
+# Linux
+linux/flutter/ephemeral/
 
-# Generated plugin files
-GeneratedPluginRegistrant.*
+####################################
+# ANDROID
+####################################
+*.keystore
+*.jks
+android/local.properties
+android/key.properties
 
-# Node
-node_modules/
-.env
+####################################
+# iOS
+####################################
+*.xcuserstate
+*.xcuserdata
+*.xcworkspace
+DerivedData/
 
-# Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+####################################
+# TESTING
+####################################
+test-results/
+playwright-report/
+cypress/videos/
+cypress/screenshots/
+
+####################################
+# DOCKER
+####################################
+docker-compose.override.yml
+
+####################################
+# TEMP / MISC
+####################################
+.tmp/
+.cache/
