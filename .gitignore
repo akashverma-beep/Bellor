@@ -32,6 +32,8 @@ hospital-web/.env.*
 .flutter-plugins-dependencies
 .pub-cache/
 .build/
+build/
+.metadata
 
 # Android
 android/.gradle/
