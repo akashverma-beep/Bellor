@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
@@ -464,7 +463,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  "AMBULANCE EMERGENCY",
+                  "AMBULANCE STAFF LOGIN",
                   style: const TextStyle(
                     fontSize: 14,
                     color: Colors.white,
@@ -649,15 +648,15 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                     : Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.login_rounded,
-                      color: Colors.white,
-                      size: 24,
-                    ),
+                    // const Icon(
+                    //   Icons.login_rounded,
+                    //   color: Colors.white,
+                    //   size: 24,
+                    // ),
                     const SizedBox(width: 12),
                     Flexible(
                       child: Text(
-                        "ACCESS EMERGENCY DASHBOARD",
+                        "LOGIN",
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,

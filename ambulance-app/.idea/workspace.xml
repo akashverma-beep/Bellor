@@ -5,19 +5,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="a777003e-d88e-41e8-a2f8-d0d74b344e6b" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/lib/screens/ambulance_login_screen.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.dart_tool/package_config.json" beforeDir="false" afterPath="$PROJECT_DIR$/.dart_tool/package_config.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.dart_tool/package_graph.json" beforeDir="false" afterPath="$PROJECT_DIR$/.dart_tool/package_graph.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.dart_tool/version" beforeDir="false" afterPath="$PROJECT_DIR$/.dart_tool/version" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/android/local.properties" beforeDir="false" afterPath="$PROJECT_DIR$/android/local.properties" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/main.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/main.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pubspec.lock" beforeDir="false" afterPath="$PROJECT_DIR$/pubspec.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../relative-app/.dart_tool/package_config.json" beforeDir="false" afterPath="$PROJECT_DIR$/../relative-app/.dart_tool/package_config.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../relative-app/.dart_tool/package_graph.json" beforeDir="false" afterPath="$PROJECT_DIR$/../relative-app/.dart_tool/package_graph.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../relative-app/.dart_tool/version" beforeDir="false" afterPath="$PROJECT_DIR$/../relative-app/.dart_tool/version" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../relative-app/android/local.properties" beforeDir="false" afterPath="$PROJECT_DIR$/../relative-app/android/local.properties" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../relative-app/pubspec.lock" beforeDir="false" afterPath="$PROJECT_DIR$/../relative-app/pubspec.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/screens/ambulance_login_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screens/ambulance_login_screen.dart" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -77,8 +66,7 @@
     "RunOnceActivity.readMode.enableVisualFormatting": "true",
     "cf.first.check.clang-format": "false",
     "cidr.known.project.marker": "true",
-    "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "main",
+    "git-widget-placeholder": "feature/mehul",
     "io.flutter.reload.alreadyRun": "true",
     "kotlin-language-version-configured": "true",
     "show.migrate.to.gradle.popup": "false"
