@@ -11,14 +11,29 @@ const Driver = sequelize.define("Driver", {
     type: DataTypes.STRING,
     allowNull: false
   },
-  phone: DataTypes.STRING,
+  phone: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  status: {
+    type: DataTypes.ENUM('Available', 'On Break', 'On Duty', 'Off Duty'),
+    defaultValue: 'Available'
+  },
   ambulance_id: {
     type: DataTypes.UUID,
-    allowNull: false
+    allowNull: true  // Changed to allow null for unassigned drivers
   },
   is_active: {
     type: DataTypes.BOOLEAN,
     defaultValue: true
+  },
+  created_at: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
+  },
+  updated_at: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
   }
 });
 

@@ -5,6 +5,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="a777003e-d88e-41e8-a2f8-d0d74b344e6b" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/lib/screens/ambulance_selection_screen.dar.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/lib/screens/ambulance_login_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screens/ambulance_login_screen.dart" afterDir="false" />
     </list>
@@ -66,6 +67,7 @@
     "RunOnceActivity.readMode.enableVisualFormatting": "true",
     "cf.first.check.clang-format": "false",
     "cidr.known.project.marker": "true",
+    "dart.analysis.tool.window.visible": "false",
     "git-widget-placeholder": "feature/mehul",
     "io.flutter.reload.alreadyRun": "true",
     "kotlin-language-version-configured": "true",

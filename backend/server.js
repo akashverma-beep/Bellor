@@ -4,7 +4,7 @@ const { env } = require("./src/config/env");
 const { logger } = require("./src/config/logger");
 const sequelize = require("./src/config/db");
 const { connectDB } = require("./src/config/db");
-require("./src/models"); // important: loads models + associations
+require("./src/models");
 
 async function start() {
   try {
