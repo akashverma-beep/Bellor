@@ -145,3 +145,4 @@ docker-compose.override.yml
 ####################################
 .tmp/
 .cache/
+.metadata
