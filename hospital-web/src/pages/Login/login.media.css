@@ -1,0 +1,62 @@
+/* ===============================
+   LOGIN RESPONSIVE STYLES
+================================ */
+
+/* Tablets & below */
+@media (max-width: 1024px) {
+  .login-page {
+    flex-direction: column;
+  }
+
+  .login-left {
+    height: 40vh;
+  }
+
+  .login-right {
+    height: 60vh;
+  }
+
+  .dialogue-box {
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Mobile devices */
+@media (max-width: 768px) {
+  .login-left {
+    display: none; /* hide image panel */
+  }
+
+  .login-right {
+    flex: 1;
+    padding: 20px;
+  }
+
+  .login-box {
+    width: 100%;
+    max-width: 360px;
+    padding: 30px 22px;
+  }
+
+  .logo-circle img {
+    width: 110px;
+  }
+}
+
+/* Small mobile */
+@media (max-width: 480px) {
+  .login-box {
+    padding: 26px 18px;
+    border-radius: 22px;
+  }
+
+  .login-box h3 {
+    font-size: 20px;
+  }
+
+  .input-group input {
+    padding: 12px 14px;
+  }
+}

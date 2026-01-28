@@ -1,0 +1,62 @@
+/* ===============================
+   SIGNUP RESPONSIVE STYLES
+================================ */
+
+/* Tablets & below */
+@media (max-width: 1024px) {
+  .sign-page {
+    flex-direction: column;
+  }
+
+  .sign-left {
+    height: 40vh;
+  }
+
+  .sign-right {
+    height: 60vh;
+  }
+
+  .sign-dialogue-box {
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Mobile devices */
+@media (max-width: 768px) {
+  .sign-left {
+    display: none; /* hide image panel */
+  }
+
+  .sign-right {
+    flex: 1;
+    padding: 20px;
+  }
+
+  .sign-box {
+    width: 100%;
+    max-width: 360px;
+    padding: 28px 20px;
+  }
+
+  .sign-logo-circle img {
+    width: 110px;
+  }
+}
+
+/* Small mobile */
+@media (max-width: 480px) {
+  .sign-box {
+    padding: 24px 16px;
+    border-radius: 22px;
+  }
+
+  .sign-box h3 {
+    font-size: 20px;
+  }
+
+  .sign-input-group input {
+    padding: 12px 14px;
+  }
+}
