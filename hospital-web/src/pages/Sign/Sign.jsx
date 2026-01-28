@@ -1,3 +1,4 @@
+// Sign.jsx
 import React, { useState } from "react";
 import "./Sign.css";
 import logoImg from "../../assets/images/logo.png";
