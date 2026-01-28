@@ -10,7 +10,7 @@ const ALLOWED_ROLES = new Set([
   "SUPER_ADMIN"
 ]);
 
-// ✅ Only this role can be created from public register endpoint
+// ✅ Public register allowed roles (security)
 const PUBLIC_ALLOWED_ROLES = new Set(["RELATIVE"]);
 
 async function register(req, res, next) {
@@ -21,16 +21,13 @@ async function register(req, res, next) {
       throw new ApiError(400, "name, phone, password, role are required");
     }
 
-    // ✅ Normalize role (fix lowercase/spaces issues)
     role = String(role).trim().toUpperCase();
 
-    // ✅ Validate role
     if (!ALLOWED_ROLES.has(role)) {
       throw new ApiError(400, "Invalid role");
     }
 
-    // ✅ Restrict public registration (SECURITY FIX)
-    // Public endpoint can only register RELATIVE (others must be created by SUPER_ADMIN via /api/admin/users)
+    // Public endpoint can only register RELATIVE
     if (!PUBLIC_ALLOWED_ROLES.has(role)) {
       throw new ApiError(403, `${role} registration is not allowed publicly`);
     }
@@ -38,8 +35,6 @@ async function register(req, res, next) {
     const exists = await User.findOne({ where: { phone } });
     if (exists) throw new ApiError(409, "Phone already registered");
 
-    // ✅ Lock SUPER_ADMIN creation (bootstrap only) — extra safety
-    // (Even though public register blocks it, keep this in case rules change later)
     if (role === "SUPER_ADMIN") {
       const superAdminCount = await User.count({ where: { role: "SUPER_ADMIN" } });
       if (superAdminCount > 0) {
@@ -67,13 +62,26 @@ async function register(req, res, next) {
   }
 }
 
+/**
+ * ✅ LOGIN supports:
+ *  - { phone, password }
+ *  - { identifier, password } where identifier can be phone OR email
+ */
 async function login(req, res, next) {
   try {
-    const { phone, password } = req.body;
+    const { phone, identifier, password } = req.body;
 
-    if (!phone || !password) throw new ApiError(400, "phone and password are required");
+    const ident = (identifier || phone || "").toString().trim();
+    if (!ident || !password) {
+      throw new ApiError(400, "identifier (email/phone) and password are required");
+    }
 
-    const user = await User.findOne({ where: { phone } });
+    const isEmail = ident.includes("@");
+
+    const user = await User.findOne({
+      where: isEmail ? { email: ident } : { phone: ident }
+    });
+
     if (!user) throw new ApiError(401, "Invalid credentials");
 
     const ok = await user.verifyPassword(password);

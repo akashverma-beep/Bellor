@@ -1,9 +1,12 @@
-// Sign.jsx
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./Sign.css";
 import logoImg from "../../assets/images/logo.png";
+import api from "../../utils/api";
 
 const Sign = () => {
+  const navigate = useNavigate();
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -12,6 +15,7 @@ const Sign = () => {
   });
 
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -19,9 +23,26 @@ const Sign = () => {
 
   const togglePasswordVisibility = () => setShowPassword((p) => !p);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("SIGNUP DATA:", formData);
+    setLoading(true);
+
+    try {
+      await api.post("/auth/register", {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        password: formData.password,
+        role: "RELATIVE", // ✅ public allowed
+      });
+
+      alert("Account created. Please login.");
+      navigate("/login");
+    } catch (err) {
+      alert(err.response?.data?.message || "Signup failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -64,7 +85,6 @@ const Sign = () => {
                 placeholder="Enter your email"
                 value={formData.email}
                 onChange={handleChange}
-                required
               />
             </div>
 
@@ -101,16 +121,16 @@ const Sign = () => {
               </div>
             </div>
 
-            <button type="submit" className="sign-btn">
-              Create Account
+            <button type="submit" className="sign-btn" disabled={loading}>
+              {loading ? "Creating..." : "Create Account"}
             </button>
           </form>
 
           <div className="sign-footer">
             <span>Already have an account?</span>
-            <a className="sign-link" href="/login">
+            <button className="sign-link" onClick={() => navigate("/login")}>
               Login
-            </a>
+            </button>
           </div>
         </div>
       </div>
