@@ -1,16 +1,18 @@
-require("dotenv").config();
 const { Sequelize } = require("sequelize");
+const { env } = require("./env");
+const { logger } = require("./logger");
 
-const sequelize = new Sequelize(
-  process.env.DB_NAME,
-  process.env.DB_USER,
-  process.env.DB_PASS,
-  {
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
-    dialect: "postgres",
-    logging: false
-  }
-);
+const sequelize = new Sequelize(env.DB_NAME, env.DB_USER, env.DB_PASSWORD, {
+  host: env.DB_HOST,
+  port: env.DB_PORT,
+  dialect: "postgres",
+  logging: (msg) => logger.debug(msg),
+});
+
+async function connectDB() {
+  await sequelize.authenticate();
+  logger.info("✅ Sequelize DB connected");
+}
 
 module.exports = sequelize;
+module.exports.connectDB = connectDB;
