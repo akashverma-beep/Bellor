@@ -12,7 +12,7 @@ async function start() {
 
     if (env.NODE_ENV !== "production") {
       await sequelize.sync({ alter: true });
-      logger.info("✅ Sequelize synced (alter=true)");
+      logger.info("Sequelize synced (alter=true)");
     }
 
     const server = http.createServer(app);
