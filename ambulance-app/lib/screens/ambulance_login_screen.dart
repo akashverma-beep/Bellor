@@ -1,6 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
+import 'ambulance_selection_screen.dar.dart';
+
 class AmbulanceLoginScreenV2 extends StatefulWidget {
   const AmbulanceLoginScreenV2({super.key});
 
@@ -222,7 +224,18 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        onTap: () => Navigator.pop(context),
+                        onTap: () {
+                          Navigator.pop(context); // Close dialog
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => AmbulanceSelectionScreen(
+                                staffName: 'Nurse Sarah',
+                                staffRole: 'Ambulance Staff',
+                              ),
+                            ),
+                          );
+                        },
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -248,7 +261,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              SizedBox(width: 8),
+                              SizedBox(width: 6),
                               Icon(
                                 Icons.arrow_forward,
                                 color: Color(0xFF00CC88),
@@ -602,6 +615,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           height: 56,
+          width: double.infinity, // ✅ ADD THIS
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -645,34 +659,32 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                     valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                   ),
                 )
-                    : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // const Icon(
-                    //   Icons.login_rounded,
-                    //   color: Colors.white,
-                    //   size: 24,
-                    // ),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        "LOGIN",
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                          letterSpacing: 0.5,
+                    : Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          "LOGIN",
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            letterSpacing: 0.5,
+                          ),
+                          textAlign: TextAlign.center,
                         ),
-                        textAlign: TextAlign.center,
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Icon(
-                      Icons.arrow_forward,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ],
+                      const SizedBox(width: 8), // ✅ REDUCED FROM 12 to 8
+                      const Icon(
+                        Icons.arrow_forward,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
