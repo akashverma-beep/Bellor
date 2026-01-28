@@ -1,42 +1,31 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/db");
 
-const EmergencyTrip = sequelize.define("EmergencyTrip", {
-  id: {
-    type: DataTypes.UUID,
-    defaultValue: DataTypes.UUIDV4,
-    primaryKey: true
-  },
+const EmergencyTrip = sequelize.define(
+  "EmergencyTrip",
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
 
-  ambulance_id: {
-    type: DataTypes.UUID,
-    allowNull: false
-  },
+    ambulance_id: { type: DataTypes.UUID, allowNull: false },
 
-  driver_id: {
-    type: DataTypes.UUID,
-    allowNull: false
-  },
+    driver_id: { type: DataTypes.UUID, allowNull: false },
 
-  patient_id: {
-    type: DataTypes.UUID,
-    allowNull: false
-  },
+    patient_id: { type: DataTypes.UUID, allowNull: false },
 
-  hospital_id: {
-    type: DataTypes.UUID,
-    allowNull: false
-  },
+    hospital_id: { type: DataTypes.UUID, allowNull: false },
 
-  emergency_level: {
-    type: DataTypes.ENUM("RED", "GREEN"),
-    allowNull: false
-  },
+    emergency_level: {
+      type: DataTypes.ENUM("RED", "GREEN"),
+      allowNull: false
+    },
 
-  status: {
-    type: DataTypes.STRING,
-    defaultValue: "ON_THE_WAY"
+    status: { type: DataTypes.STRING(30), defaultValue: "ON_THE_WAY" }
+  },
+  {
+    tableName: "emergency_trips",
+    freezeTableName: true,
+    timestamps: true
   }
-});
+);
 
 module.exports = EmergencyTrip;

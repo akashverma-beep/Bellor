@@ -1,5 +1,3 @@
-const sequelize = require("../config/db");
-
 const User = require("./User");
 const Ambulance = require("./Ambulance");
 const Driver = require("./Driver");
@@ -8,26 +6,19 @@ const Patient = require("./Patient");
 const EmergencyTrip = require("./EmergencyTrip");
 const GPSLog = require("./GPSLog");
 
-/* =========================
-   ASSOCIATIONS
-========================= */
+// ✅ Associations (match your FK constraints)
+Driver.belongsTo(Ambulance, { foreignKey: "ambulance_id", as: "ambulance" });
+Ambulance.hasMany(Driver, { foreignKey: "ambulance_id", as: "drivers" });
 
-// Ambulance ↔ Driver
-Ambulance.hasMany(Driver, { foreignKey: "ambulance_id" });
-Driver.belongsTo(Ambulance, { foreignKey: "ambulance_id" });
+EmergencyTrip.belongsTo(Ambulance, { foreignKey: "ambulance_id", as: "ambulance" });
+EmergencyTrip.belongsTo(Driver, { foreignKey: "driver_id", as: "driver" });
+EmergencyTrip.belongsTo(Patient, { foreignKey: "patient_id", as: "patient" });
+EmergencyTrip.belongsTo(Hospital, { foreignKey: "hospital_id", as: "hospital" });
 
-// Emergency Trip relations
-EmergencyTrip.belongsTo(Ambulance, { foreignKey: "ambulance_id" });
-EmergencyTrip.belongsTo(Driver, { foreignKey: "driver_id" });
-EmergencyTrip.belongsTo(Patient, { foreignKey: "patient_id" });
-EmergencyTrip.belongsTo(Hospital, { foreignKey: "hospital_id" });
-
-// GPS logs
-EmergencyTrip.hasMany(GPSLog, { foreignKey: "trip_id" });
-GPSLog.belongsTo(EmergencyTrip, { foreignKey: "trip_id" });
+GPSLog.belongsTo(EmergencyTrip, { foreignKey: "trip_id", as: "trip" });
+EmergencyTrip.hasMany(GPSLog, { foreignKey: "trip_id", as: "gps_logs" });
 
 module.exports = {
-  sequelize,
   User,
   Ambulance,
   Driver,

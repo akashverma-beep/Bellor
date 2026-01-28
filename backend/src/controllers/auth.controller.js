@@ -2,16 +2,50 @@ const { ApiError } = require("../utils/ApiError");
 const { signToken } = require("../utils/jwt");
 const { User } = require("../models");
 
+const ALLOWED_ROLES = new Set([
+  "AMBULANCE_STAFF",
+  "RELATIVE",
+  "HOSPITAL_ADMIN",
+  "DOCTOR",
+  "SUPER_ADMIN"
+]);
+
+// ✅ Only this role can be created from public register endpoint
+const PUBLIC_ALLOWED_ROLES = new Set(["RELATIVE"]);
+
 async function register(req, res, next) {
   try {
-    const { name, phone, email, password, role } = req.body;
+    let { name, phone, email, password, role } = req.body;
 
     if (!name || !phone || !password || !role) {
       throw new ApiError(400, "name, phone, password, role are required");
     }
 
+    // ✅ Normalize role (fix lowercase/spaces issues)
+    role = String(role).trim().toUpperCase();
+
+    // ✅ Validate role
+    if (!ALLOWED_ROLES.has(role)) {
+      throw new ApiError(400, "Invalid role");
+    }
+
+    // ✅ Restrict public registration (SECURITY FIX)
+    // Public endpoint can only register RELATIVE (others must be created by SUPER_ADMIN via /api/admin/users)
+    if (!PUBLIC_ALLOWED_ROLES.has(role)) {
+      throw new ApiError(403, `${role} registration is not allowed publicly`);
+    }
+
     const exists = await User.findOne({ where: { phone } });
     if (exists) throw new ApiError(409, "Phone already registered");
+
+    // ✅ Lock SUPER_ADMIN creation (bootstrap only) — extra safety
+    // (Even though public register blocks it, keep this in case rules change later)
+    if (role === "SUPER_ADMIN") {
+      const superAdminCount = await User.count({ where: { role: "SUPER_ADMIN" } });
+      if (superAdminCount > 0) {
+        throw new ApiError(403, "SUPER_ADMIN registration is locked. Contact system admin.");
+      }
+    }
 
     const user = await User.create({
       name,
