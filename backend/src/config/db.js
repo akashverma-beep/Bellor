@@ -16,7 +16,7 @@ const sequelize = new Sequelize(env.DB_NAME, env.DB_USER, env.DB_PASSWORD, {
 
 sequelize.connectDB = async () => {
   await sequelize.authenticate();
-  logger.info("✅ Sequelize DB connected");
+  logger.info("Sequelize DB connected");
 };
 
 module.exports = sequelize;
