@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class AuthApi {
-  static const String baseUrl = "http://172.21.82.131:5000";
+  static const String baseUrl = "http://172.31.32.1:5000";
 
   static Future<Map<String, dynamic>> login({
     required String identifier, // phone OR email
