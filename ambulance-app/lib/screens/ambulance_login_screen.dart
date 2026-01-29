@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'ambulance_selection_screen.dar.dart';
 
+
 class AmbulanceLoginScreenV2 extends StatefulWidget {
   const AmbulanceLoginScreenV2({super.key});
 
@@ -126,19 +127,68 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
 
     setState(() => _isLoading = true);
 
-    // Simulate API call
-    await Future.delayed(const Duration(seconds: 2));
+    try {
+      // Call your backend API for authentication
+      // Replace this with your actual API call
+      final authResult = await _authenticateWithBackend(
+        _usernameController.text,
+        _passwordController.text,
+      );
 
-    setState(() => _isLoading = false);
+      setState(() => _isLoading = false);
 
-    if (_usernameController.text == 'demo' && _passwordController.text == 'demo123') {
-      _showSuccessAnimation();
-    } else {
-      _showSnackBar('Invalid credentials. Use demo/demo123', _emergencyRed);
+      if (authResult['success']) {
+        _showSuccessAnimation(authResult['staffName'], authResult['staffRole']);
+      } else {
+        _showSnackBar(authResult['message'] ?? 'Invalid credentials', _emergencyRed);
+      }
+    } catch (e) {
+      setState(() => _isLoading = false);
+      _showSnackBar('Connection error. Please try again.', _emergencyRed);
     }
   }
 
-  void _showSuccessAnimation() {
+  // Replace this method with your actual API call
+  Future<Map<String, dynamic>> _authenticateWithBackend(String username, String password) async {
+    // TODO: Implement actual backend API call
+    // Example API call structure:
+    /*
+    final response = await http.post(
+      Uri.parse('YOUR_BACKEND_LOGIN_ENDPOINT'),
+      body: {
+        'username': username,
+        'password': password,
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return {
+        'success': true,
+        'staffName': data['name'],
+        'staffRole': data['role'],
+        'userId': data['id'],
+      };
+    } else {
+      return {
+        'success': false,
+        'message': 'Invalid credentials',
+      };
+    }
+    */
+
+    // Temporary simulation - replace with actual API
+    await Future.delayed(const Duration(seconds: 2));
+
+    // This is just for demonstration. Remove this and use actual API.
+    // For now, we'll simulate a failed login to show the error flow
+    return {
+      'success': false,
+      'message': 'Please connect to backend API',
+    };
+  }
+
+  void _showSuccessAnimation(String staffName, String staffRole) {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -200,8 +250,29 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
+                Text(
+                  'Welcome, $staffName!',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Role: $staffRole',
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
                 const Text(
-                  'Welcome to BELLOR Emergency Response System',
+                  'BELLOR Emergency Response System',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 16,
@@ -230,8 +301,8 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                             context,
                             MaterialPageRoute(
                               builder: (context) => AmbulanceSelectionScreen(
-                                staffName: 'Nurse Sarah',
-                                staffRole: 'Ambulance Staff',
+                                staffName: staffName,
+                                staffRole: staffRole,
                               ),
                             ),
                           );
@@ -615,7 +686,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           height: 56,
-          width: double.infinity, // ✅ ADD THIS
+          width: double.infinity,
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -677,7 +748,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                           textAlign: TextAlign.center,
                         ),
                       ),
-                      const SizedBox(width: 8), // ✅ REDUCED FROM 12 to 8
+                      const SizedBox(width: 8),
                       const Icon(
                         Icons.arrow_forward,
                         color: Colors.white,
@@ -689,184 +760,6 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDemoCredentials() {
-    return AnimatedBuilder(
-      animation: _fieldRevealAnimation,
-      builder: (context, child) {
-        return Opacity(
-          opacity: _fieldRevealAnimation.value,
-          child: Transform.translate(
-            offset: Offset(0, (1 - _fieldRevealAnimation.value) * 20),
-            child: child,
-          ),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              _glassWhite,
-              _glassWhite.withOpacity(0.05),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _glassBorder, width: 1),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  colors: [
-                    _accentCyan.withOpacity(0.8),
-                    _secondaryBlue.withOpacity(0.6),
-                  ],
-                ),
-              ),
-              child: const Icon(
-                Icons.info_outline_rounded,
-                color: Colors.white,
-                size: 24,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Demo Credentials",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _glassBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: _primaryBlue.withOpacity(0.2),
-                              ),
-                              child: const Icon(
-                                Icons.person,
-                                color: Colors.white,
-                                size: 14,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    "Username:",
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  SizedBox(height: 2),
-                                  SelectableText(
-                                    "demo",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: 'Monospace',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: _primaryBlue.withOpacity(0.2),
-                              ),
-                              child: const Icon(
-                                Icons.lock,
-                                color: Colors.white,
-                                size: 14,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    "Password:",
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  SizedBox(height: 2),
-                                  SelectableText(
-                                    "demo123",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: 'Monospace',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    "Use these credentials to access the emergency system demo.",
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -949,10 +842,6 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
 
                         // Login Button
                         _buildLoginButton(),
-                        const SizedBox(height: 32),
-
-                        // Demo Credentials
-                        _buildDemoCredentials(),
                       ],
                     ),
                   ),
