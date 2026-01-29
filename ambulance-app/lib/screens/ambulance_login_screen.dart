@@ -1,4 +1,7 @@
-import 'dart:ui';
+import 'dart:convert';
+import 'package:ambulance_app/screens/patient_placeholder_screen.dart';
+import 'package:ambulance_app/services/auth_api.dart';
+import 'package:ambulance_app/services/session.dart';
 import 'package:flutter/material.dart';
 
 import 'ambulance_selection_screen.dar.dart';
@@ -121,7 +124,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
 
   void _handleLogin() async {
     if (_usernameController.text.isEmpty || _passwordController.text.isEmpty) {
-      _showSnackBar('Please enter both username and password', _warningAmber);
+      _showSnackBar('Please enter both mobile no. and password', _warningAmber);
       return;
     }
 
@@ -138,10 +141,39 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
       setState(() => _isLoading = false);
 
       if (authResult['success']) {
-        _showSuccessAnimation(authResult['staffName'], authResult['staffRole']);
+        final String name = authResult['name'];
+        final String role = authResult['role'];
+
+        if (role == "AMBULANCE_STAFF") {
+          // 🚑 Ambulance staff flow
+          _showSuccessAnimation(name, role);
+        }
+        else if (role == "RELATIVE") {
+          // 👤 Patient flow (placeholder for now)
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PatientPlaceholderScreen(
+                name: name,
+                role: role,
+              ),
+            ),
+          );
+        }
+        else {
+          // ❌ Other roles not allowed in mobile app
+          _showSnackBar(
+            "Access not allowed for role: $role",
+            _emergencyRed,
+          );
+        }
       } else {
-        _showSnackBar(authResult['message'] ?? 'Invalid credentials', _emergencyRed);
+        _showSnackBar(
+          authResult['message'] ?? "Invalid credentials",
+          _emergencyRed,
+        );
       }
+
     } catch (e) {
       setState(() => _isLoading = false);
       _showSnackBar('Connection error. Please try again.', _emergencyRed);
@@ -149,44 +181,38 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
   }
 
   // Replace this method with your actual API call
-  Future<Map<String, dynamic>> _authenticateWithBackend(String username, String password) async {
-    // TODO: Implement actual backend API call
-    // Example API call structure:
-    /*
-    final response = await http.post(
-      Uri.parse('YOUR_BACKEND_LOGIN_ENDPOINT'),
-      body: {
-        'username': username,
-        'password': password,
-      },
+  Future<Map<String, dynamic>> _authenticateWithBackend(
+      String username,
+      String password,
+      ) async {
+    final data = await AuthApi.login(
+      identifier: username, // phone OR email
+      password: password,
     );
 
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
+    if (data["success"] == true) {
+      final token = data["token"];
+      final user = data["user"] as Map<String, dynamic>;
+
+      await Session.save(
+        token,
+        jsonEncode(user), // poora user object
+      );
+
+
       return {
-        'success': true,
-        'staffName': data['name'],
-        'staffRole': data['role'],
-        'userId': data['id'],
-      };
-    } else {
-      return {
-        'success': false,
-        'message': 'Invalid credentials',
+        "success": true,
+        "name": user["name"] ?? "User",
+        "role": user["role"],
       };
     }
-    */
 
-    // Temporary simulation - replace with actual API
-    await Future.delayed(const Duration(seconds: 2));
-
-    // This is just for demonstration. Remove this and use actual API.
-    // For now, we'll simulate a failed login to show the error flow
     return {
-      'success': false,
-      'message': 'Please connect to backend API',
+      "success": false,
+      "message": data["message"] ?? "Invalid credentials",
     };
   }
+
 
   void _showSuccessAnimation(String staffName, String staffRole) {
     showDialog(
@@ -517,48 +543,6 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
           ),
         ),
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                _primaryBlue.withOpacity(0.2),
-                _accentCyan.withOpacity(0.1),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _glassBorder, width: 1),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _emergencyRed,
-                ),
-                child: const Icon(
-                  Icons.emergency,
-                  color: Colors.white,
-                  size: 14,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  "AMBULANCE STAFF LOGIN",
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -826,14 +810,14 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
 
                         // Input Fields
                         _buildInputField(
-                          label: "Username",
+                          label: "EMAIL OR PHONE",
                           icon: Icons.person,
                           controller: _usernameController,
                         ),
                         const SizedBox(height: 24),
 
                         _buildInputField(
-                          label: "Password",
+                          label: "PASSWORD",
                           icon: Icons.lock,
                           controller: _passwordController,
                           isPassword: true,
