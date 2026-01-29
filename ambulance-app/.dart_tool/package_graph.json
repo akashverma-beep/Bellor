@@ -181,6 +181,20 @@
       ]
     },
     {
+<<<<<<< HEAD
+      "name": "leak_tracker",
+      "version": "11.0.2",
+      "dependencies": [
+        "clock",
+        "collection",
+        "meta",
+        "path",
+        "vm_service"
+      ]
+    },
+    {
+=======
+>>>>>>> 31be160d4e99f1b821f6c409da7e5657344f22d5
       "name": "term_glyph",
       "version": "1.2.2",
       "dependencies": []
@@ -210,6 +224,8 @@
       ]
     },
     {
+<<<<<<< HEAD
+=======
       "name": "leak_tracker",
       "version": "11.0.2",
       "dependencies": [
@@ -221,6 +237,7 @@
       ]
     },
     {
+>>>>>>> 31be160d4e99f1b821f6c409da7e5657344f22d5
       "name": "vm_service",
       "version": "15.0.0",
       "dependencies": []
