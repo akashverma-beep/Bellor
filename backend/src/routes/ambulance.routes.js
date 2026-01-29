@@ -4,20 +4,16 @@ const router = express.Router();
 const { Ambulance } = require("../models");
 
 /**
- * GET /api/ambulances?status=FREE
- * Used by nurse search bar
+ * GET /api/ambulances
+ * Returns ONLY Available ambulances
  */
 router.get("/", async (req, res) => {
   try {
-    const { status } = req.query;
-
-    const whereClause = {};
-    if (status) {
-      whereClause.status = status;
-    }
-
     const ambulances = await Ambulance.findAll({
-      where: whereClause,
+      where: {
+        status: "Available",
+        is_active: true,
+      },
       order: [["createdAt", "DESC"]],
     });
 
@@ -29,7 +25,7 @@ router.get("/", async (req, res) => {
     console.error("GET ambulances error:", error);
     res.status(500).json({
       success: false,
-      message: "Failed to fetch ambulances",
+      message: "Failed to fetch available ambulances",
     });
   }
 });

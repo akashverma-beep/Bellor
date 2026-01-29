@@ -4,20 +4,16 @@ const router = express.Router();
 const { Driver } = require("../models");
 
 /**
- * GET /api/drivers?status=FREE
- * Used by nurse search bar
+ * GET /api/drivers
+ * Returns ONLY Available drivers
  */
 router.get("/", async (req, res) => {
   try {
-    const { status } = req.query;
-
-    const whereClause = {};
-    if (status) {
-      whereClause.status = status;
-    }
-
     const drivers = await Driver.findAll({
-      where: whereClause,
+      where: {
+        status: "Available",
+        is_active: true,
+      },
       order: [["createdAt", "DESC"]],
     });
 
@@ -29,7 +25,7 @@ router.get("/", async (req, res) => {
     console.error("GET drivers error:", error);
     res.status(500).json({
       success: false,
-      message: "Failed to fetch drivers",
+      message: "Failed to fetch available drivers",
     });
   }
 });
