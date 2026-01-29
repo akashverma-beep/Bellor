@@ -104,18 +104,6 @@ const Login = () => {
 
           <span className="forgot">Forgot password?</span>
 
-          <div className="signup-section">
-            <span>
-              Don't have an account?{" "}
-              <button
-                type="button"
-                className="signup-btn"
-                onClick={() => navigate("/signup")}
-              >
-                Sign up
-              </button>
-            </span>
-          </div>
         </div>
       </div>
     </div>
