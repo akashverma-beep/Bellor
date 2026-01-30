@@ -351,6 +351,19 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
     });
   }
 
+  IconData _iconFromName(dynamic iconValue) {
+    if (iconValue is IconData) return iconValue;
+    final String name = (iconValue ?? '').toString();
+    const Map<String, IconData> _iconMap = {
+      'local_hospital': Icons.local_hospital,
+      'ambulance': Icons.local_hospital,
+      'directions_car': Icons.directions_car,
+      'local_shipping': Icons.local_shipping,
+      'medical_services': Icons.medical_services,
+    };
+    return _iconMap[name] ?? Icons.local_hospital;
+  }
+
   // Debounced handlers
   void _onAmbulanceSearchChanged(String query) {
     _ambulanceSearchDebounce?.cancel();
@@ -517,7 +530,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _selectedAmbulance!['number'],
+                            _selectedAmbulance!['vehicle_number'] ?? _selectedAmbulance!['number'] ?? 'Unknown',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 18,
@@ -526,7 +539,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            _selectedAmbulance!['type'],
+                            _selectedAmbulance!['type'] ?? '',
                             style: TextStyle(
                               color: Colors.white.withOpacity(0.8),
                               fontSize: 14,
@@ -668,7 +681,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   ),
                                 ),
                                 child: Icon(
-                                  ambulance['icon'],
+                                  _iconFromName(ambulance['icon_name'] ?? ambulance['icon']),
                                   color: isSelected
                                       ? Colors.white
                                       : Colors.white.withOpacity(0.7),
@@ -682,7 +695,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      ambulance['number'],
+                                      ambulance['vehicle_number'] ?? ambulance['number'] ?? '',
                                       style: TextStyle(
                                         color: isSelected
                                             ? Colors.white
@@ -719,7 +732,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                         ),
                                       ),
                                       child: Text(
-                                        ambulance['status'],
+                                        ambulance['status'] ?? 'Unknown',
                                         style: TextStyle(
                                           color: ambulance['status'] == 'Available'
                                               ? _successGreen
