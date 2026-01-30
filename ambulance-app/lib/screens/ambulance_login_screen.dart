@@ -336,8 +336,8 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 32,
-                            vertical: 16,
+                            horizontal: 16,
+                            vertical: 12,
                           ),
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
@@ -347,19 +347,24 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                             ),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.max,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                'ENTER DASHBOARD',
-                                style: TextStyle(
-                                  color: Color(0xFF00CC88),
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
+                              Expanded(
+                                child: Text(
+                                  'ENTER DASHBOARD',
+                                  style: const TextStyle(
+                                    color: Color(0xFF00CC88),
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
                                 ),
                               ),
-                              SizedBox(width: 6),
-                              Icon(
+                              const SizedBox(width: 6),
+                              const Icon(
                                 Icons.arrow_forward,
                                 color: Color(0xFF00CC88),
                                 size: 20,

@@ -3,7 +3,6 @@ const { ApiError } = require("../utils/ApiError");
 const { env } = require("../config/env");
 const { User, Hospital } = require("../models");
 
-// ✅ Auth: Bearer token -> verify -> load user
 async function auth(req, res, next) {
   try {
     const header = req.headers.authorization || "";

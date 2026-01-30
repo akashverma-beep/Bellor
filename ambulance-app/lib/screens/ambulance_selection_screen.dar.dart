@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../services/ambulance_api.dart';
+import '../services/driver_api.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AmbulanceSelectionScreen extends StatefulWidget {
   final String staffName;
@@ -32,12 +36,19 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   final TextEditingController _ambulanceSearchController = TextEditingController();
   final TextEditingController _driverSearchController = TextEditingController();
 
+  // Debounce timers
+  Timer? _ambulanceSearchDebounce;
+  Timer? _driverSearchDebounce;
+  static const Duration _searchDebounceDuration = Duration(milliseconds: 250);
+
   // Dropdown states
   bool _isAmbulanceDropdownOpen = false;
   bool _isDriverDropdownOpen = false;
 
-  // Filtered lists
+  // Full + Filtered lists
+  List<Map<String, dynamic>> _allAmbulances = [];
   List<Map<String, dynamic>> _filteredAmbulances = [];
+  List<Map<String, dynamic>> _allDrivers = [];
   List<Map<String, dynamic>> _filteredDrivers = [];
 
   bool _isHovering = false;
@@ -54,85 +65,14 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   static final Color _glassWhite = Colors.white.withOpacity(0.08);
   static final Color _glassBorder = Colors.white.withOpacity(0.19);
 
-  // Sample Data
-  final List<Map<String, dynamic>> _ambulances = [
-    {
-      'id': '1',
-      'number': 'DL-01-AB-1234',
-      'type': 'Advanced Life Support',
-      'status': 'Available',
-      'icon': Icons.medical_services,
-    },
-    {
-      'id': '2',
-      'number': 'DL-01-AB-5678',
-      'type': 'Basic Life Support',
-      'status': 'Available',
-      'icon': Icons.local_hospital,
-    },
-    {
-      'id': '3',
-      'number': 'DL-01-AB-9012',
-      'type': 'Advanced Life Support',
-      'status': 'On Duty',
-      'icon': Icons.medical_services,
-    },
-    {
-      'id': '4',
-      'number': 'DL-01-AB-3456',
-      'type': 'Mobile ICU',
-      'status': 'Available',
-      'icon': Icons.airline_seat_flat,
-    },
-    {
-      'id': '5',
-      'number': 'DL-01-AB-7890',
-      'type': 'Basic Life Support',
-      'status': 'Maintenance',
-      'icon': Icons.local_hospital,
-    },
-  ];
-
-  final List<Map<String, dynamic>> _drivers = [
-    {
-      'id': '1',
-      'name': 'Rajesh Kumar',
-      'status': 'Available',
-      'phone': '+91 9876543210',
-    },
-    {
-      'id': '2',
-      'name': 'Amit Singh',
-      'status': 'Available',
-      'phone': '+91 9876543211',
-    },
-    {
-      'id': '3',
-      'name': 'Suresh Sharma',
-      'status': 'On Break',
-      'phone': '+91 9876543212',
-    },
-    {
-      'id': '4',
-      'name': 'Vikram Patel',
-      'status': 'Available',
-      'phone': '+91 9876543213',
-    },
-    {
-      'id': '5',
-      'name': 'Rahul Verma',
-      'status': 'Available',
-      'phone': '+91 9876543214',
-    },
-  ];
+  // Loading states
+  bool _isLoadingAmbulances = true;
+  bool _isLoadingDrivers = true;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-
-    // Initialize filtered lists
-    _filteredAmbulances = List.from(_ambulances);
-    _filteredDrivers = List.from(_drivers);
 
     // Animation controllers
     _fadeController = AnimationController(
@@ -168,6 +108,39 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
       _fadeController.forward();
       _slideController.forward();
     });
+
+    // Fetch data from API
+    _loadAmbulancesAndDrivers();
+  }
+
+  Future<void> _loadAmbulancesAndDrivers() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString("token");
+
+      if (token == null || token.isEmpty) {
+        throw Exception("Token missing. Please login again.");
+      }
+
+    final ambulances = await AmbulanceApi.getAmbulances(token);
+    final drivers = await DriverApi.getDrivers(token);
+
+      setState(() {
+        _allAmbulances = List<Map<String, dynamic>>.from(ambulances);
+        _filteredAmbulances = List<Map<String, dynamic>>.from(ambulances);
+        _allDrivers = List<Map<String, dynamic>>.from(drivers);
+        _filteredDrivers = List<Map<String, dynamic>>.from(drivers);
+        _isLoadingAmbulances = false;
+        _isLoadingDrivers = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoadingAmbulances = false;
+        _isLoadingDrivers = false;
+      });
+      _showSnackBar('Failed to load data: $e', _warningAmber);
+    }
   }
 
   @override
@@ -176,6 +149,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
     _slideController.dispose();
     _ambulanceSearchController.dispose();
     _driverSearchController.dispose();
+    _ambulanceSearchDebounce?.cancel();
+    _driverSearchDebounce?.cancel();
     super.dispose();
   }
 
@@ -353,27 +328,62 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   }
 
   void _filterAmbulances(String query) {
+    final q = query.toLowerCase().trim();
     setState(() {
-      if (query.isEmpty) {
-        _filteredAmbulances = List.from(_ambulances);
+      if (q.isEmpty) {
+        _filteredAmbulances = List<Map<String, dynamic>>.from(_allAmbulances);
       } else {
-        _filteredAmbulances = _ambulances.where((ambulance) {
-          return ambulance['number'].toString().toLowerCase().contains(query.toLowerCase()) ||
-              ambulance['type'].toString().toLowerCase().contains(query.toLowerCase());
+        _filteredAmbulances = _allAmbulances.where((a) {
+          final number = (a['number'] ?? '').toString().toLowerCase();
+          final type = (a['type'] ?? '').toString().toLowerCase();
+          final reg = (a['registration'] ?? '').toString().toLowerCase();
+          return number.contains(q) || type.contains(q) || reg.contains(q);
         }).toList();
       }
     });
   }
 
   void _filterDrivers(String query) {
+    final q = query.toLowerCase().trim();
     setState(() {
-      if (query.isEmpty) {
-        _filteredDrivers = List.from(_drivers);
+      if (q.isEmpty) {
+        _filteredDrivers = List<Map<String, dynamic>>.from(_allDrivers);
       } else {
-        _filteredDrivers = _drivers.where((driver) {
-          return driver['name'].toString().toLowerCase().contains(query.toLowerCase());
+        _filteredDrivers = _allDrivers.where((d) {
+          final name = (d['name'] ?? '').toString().toLowerCase();
+          final phone = (d['phone'] ?? '').toString().toLowerCase();
+          final license = (d['license'] ?? '').toString().toLowerCase();
+          return name.contains(q) || phone.contains(q) || license.contains(q);
         }).toList();
       }
+    });
+  }
+
+  IconData _iconFromName(dynamic iconValue) {
+    if (iconValue is IconData) return iconValue;
+    final String name = (iconValue ?? '').toString();
+    const Map<String, IconData> _iconMap = {
+      'local_hospital': Icons.local_hospital,
+      'ambulance': Icons.local_hospital,
+      'directions_car': Icons.directions_car,
+      'local_shipping': Icons.local_shipping,
+      'medical_services': Icons.medical_services,
+    };
+    return _iconMap[name] ?? Icons.local_hospital;
+  }
+
+  // Debounced handlers
+  void _onAmbulanceSearchChanged(String query) {
+    _ambulanceSearchDebounce?.cancel();
+    _ambulanceSearchDebounce = Timer(_searchDebounceDuration, () {
+      _filterAmbulances(query);
+    });
+  }
+
+  void _onDriverSearchChanged(String query) {
+    _driverSearchDebounce?.cancel();
+    _driverSearchDebounce = Timer(_searchDebounceDuration, () {
+      _filterDrivers(query);
     });
   }
 
@@ -528,7 +538,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _selectedAmbulance!['number'],
+                            _selectedAmbulance!['vehicle_number'] ?? _selectedAmbulance!['number'] ?? 'Unknown',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 18,
@@ -537,7 +547,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            _selectedAmbulance!['type'],
+                            _selectedAmbulance!['type'] ?? '',
                             style: TextStyle(
                               color: Colors.white.withOpacity(0.8),
                               fontSize: 14,
@@ -597,7 +607,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                   padding: const EdgeInsets.all(12),
                   child: TextField(
                     controller: _ambulanceSearchController,
-                    onChanged: _filterAmbulances,
+                    onChanged: _onAmbulanceSearchChanged,
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
                       hintText: 'Search ambulance...',
@@ -679,7 +689,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   ),
                                 ),
                                 child: Icon(
-                                  ambulance['icon'],
+                                  _iconFromName(ambulance['icon_name'] ?? ambulance['icon']),
                                   color: isSelected
                                       ? Colors.white
                                       : Colors.white.withOpacity(0.7),
@@ -693,7 +703,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      ambulance['number'],
+                                      ambulance['vehicle_number'] ?? ambulance['number'] ?? '',
                                       style: TextStyle(
                                         color: isSelected
                                             ? Colors.white
@@ -730,7 +740,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                         ),
                                       ),
                                       child: Text(
-                                        ambulance['status'],
+                                        ambulance['status'] ?? 'Unknown',
                                         style: TextStyle(
                                           color: ambulance['status'] == 'Available'
                                               ? _successGreen
@@ -874,7 +884,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                   padding: const EdgeInsets.all(12),
                   child: TextField(
                     controller: _driverSearchController,
-                    onChanged: _filterDrivers,
+                    onChanged: _onDriverSearchChanged,
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
                       hintText: 'Search driver...',
