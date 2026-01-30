@@ -27,6 +27,7 @@ const User = sequelize.define(
         ]]
       }
     },
+    hospital_id: { type: DataTypes.UUID, allowNull: true },
 
     password_hash: { type: DataTypes.TEXT, allowNull: true },
 

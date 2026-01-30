@@ -1,37 +1,56 @@
+const jwt = require("jsonwebtoken");
 const { ApiError } = require("../utils/ApiError");
-const { verifyToken } = require("../utils/jwt");
-const { User } = require("../models");
+const { env } = require("../config/env");
+const { User, Hospital } = require("../models");
 
+// ✅ Auth: Bearer token -> verify -> load user
 async function auth(req, res, next) {
   try {
     const header = req.headers.authorization || "";
-    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+    const [scheme, token] = header.split(" ");
 
-    if (!token) return next(new ApiError(401, "Missing Authorization token"));
+    if (scheme !== "Bearer" || !token) {
+      throw new ApiError(401, "Missing Authorization token");
+    }
 
-    const decoded = verifyToken(token);
+    let decoded;
+    try {
+      decoded = jwt.verify(token, env.JWT_SECRET);
+    } catch (e) {
+      throw new ApiError(401, "Unauthorized");
+    }
 
-    const user = await User.findByPk(decoded.id);
-    if (!user || !user.is_active) return next(new ApiError(401, "Invalid user/token"));
+    const dbUser = await User.findByPk(decoded.id, {
+      include: [{ model: Hospital, as: "hospital", attributes: ["id", "name"] }],
+    });
+
+    if (!dbUser || dbUser.is_active === false) {
+      throw new ApiError(401, "Unauthorized");
+    }
 
     req.user = {
-      id: user.id,
-      role: user.role,
-      phone: user.phone,
-      name: user.name
+      id: dbUser.id,
+      name: dbUser.name,
+      phone: dbUser.phone,
+      role: dbUser.role,
+      hospital_id: dbUser.hospital_id || null,
+      hospitalName: dbUser.hospital ? dbUser.hospital.name : null,
     };
 
-    next();
-  } catch (e) {
-    next(new ApiError(401, "Unauthorized"));
+    return next();
+  } catch (err) {
+    return next(err);
   }
 }
 
 function requireRole(...roles) {
+  const allowed = new Set(roles.map((r) => String(r).toUpperCase()));
   return (req, res, next) => {
     if (!req.user) return next(new ApiError(401, "Unauthorized"));
-    if (!roles.includes(req.user.role)) return next(new ApiError(403, "Forbidden"));
-    next();
+    if (!allowed.has(String(req.user.role).toUpperCase())) {
+      return next(new ApiError(403, "Forbidden"));
+    }
+    return next();
   };
 }
 
