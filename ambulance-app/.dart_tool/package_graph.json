@@ -342,7 +342,6 @@
       "dependencies": []
     },
     {
-<<<<<<< HEAD
       "name": "material_color_utilities",
       "version": "0.11.1",
       "dependencies": [
@@ -360,35 +359,21 @@
       "dependencies": [
         "leak_tracker",
         "matcher",
-=======
-      "name": "file_selector_windows",
-      "version": "0.9.3+5",
-      "dependencies": [
-        "cross_file",
-        "file_selector_platform_interface",
-        "flutter"
-      ]
-    },
-    {
-      "name": "file_selector_platform_interface",
-      "version": "2.7.0",
-      "dependencies": [
-        "cross_file",
-        "flutter",
-        "http",
-        "plugin_platform_interface"
-      ]
-    },
-    {
-      "name": "plugin_platform_interface",
-      "version": "2.1.8",
-      "dependencies": [
->>>>>>> 91040a13d88adf81a9e826abd2514df01da15d48
         "meta"
       ]
     },
     {
-<<<<<<< HEAD
+      "name": "leak_tracker",
+      "version": "11.0.2",
+      "dependencies": [
+        "clock",
+        "collection",
+        "meta",
+        "path",
+        "vm_service"
+      ]
+    },
+    {
       "name": "term_glyph",
       "version": "1.2.2",
       "dependencies": []
@@ -415,7 +400,35 @@
       "dependencies": [
         "source_span",
         "string_scanner"
-=======
+      ]
+    },
+    {
+      "name": "file_selector_windows",
+      "version": "0.9.3+5",
+      "dependencies": [
+        "cross_file",
+        "file_selector_platform_interface",
+        "flutter"
+      ]
+    },
+    {
+      "name": "file_selector_platform_interface",
+      "version": "2.7.0",
+      "dependencies": [
+        "cross_file",
+        "flutter",
+        "http",
+        "plugin_platform_interface"
+      ]
+    },
+    {
+      "name": "plugin_platform_interface",
+      "version": "2.1.8",
+      "dependencies": [
+        "meta"
+      ]
+    },
+    {
       "name": "cross_file",
       "version": "0.3.5+2",
       "dependencies": [
@@ -450,12 +463,7 @@
       "name": "flutter_web_plugins",
       "version": "0.0.0",
       "dependencies": [
-        "characters",
-        "collection",
-        "flutter",
-        "material_color_utilities",
-        "meta",
-        "vector_math"
+        "flutter"
       ]
     },
     {
@@ -463,7 +471,6 @@
       "version": "2.0.31",
       "dependencies": [
         "flutter"
->>>>>>> 91040a13d88adf81a9e826abd2514df01da15d48
       ]
     },
     {
@@ -494,23 +501,6 @@
       ]
     },
     {
-<<<<<<< HEAD
-      "name": "flutter_web_plugins",
-      "version": "0.0.0",
-      "dependencies": [
-        "flutter"
-      ]
-    },
-    {
-      "name": "plugin_platform_interface",
-      "version": "2.1.8",
-      "dependencies": [
-        "meta"
-      ]
-    },
-    {
-=======
->>>>>>> 91040a13d88adf81a9e826abd2514df01da15d48
       "name": "path_provider_linux",
       "version": "2.2.1",
       "dependencies": [
@@ -529,6 +519,11 @@
       ]
     },
     {
+      "name": "vm_service",
+      "version": "15.0.0",
+      "dependencies": []
+    },
+    {
       "name": "ffi",
       "version": "2.1.5",
       "dependencies": []
@@ -545,22 +540,6 @@
         "meta",
         "path"
       ]
-    },
-    {
-      "name": "leak_tracker",
-      "version": "11.0.2",
-      "dependencies": [
-        "clock",
-        "collection",
-        "meta",
-        "path",
-        "vm_service"
-      ]
-    },
-    {
-      "name": "vm_service",
-      "version": "15.0.0",
-      "dependencies": []
     }
   ],
   "configVersion": 1

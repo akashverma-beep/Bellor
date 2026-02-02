@@ -2,10 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/ambulance_api.dart';
 import '../services/driver_api.dart';
-<<<<<<< HEAD
-=======
 import 'package:shared_preferences/shared_preferences.dart';
->>>>>>> 91040a13d88adf81a9e826abd2514df01da15d48
 
 class AmbulanceSelectionScreen extends StatefulWidget {
   final String staffName;
