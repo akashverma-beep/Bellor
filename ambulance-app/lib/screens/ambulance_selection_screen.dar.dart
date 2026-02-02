@@ -2,6 +2,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/ambulance_api.dart';
 import '../services/driver_api.dart';
+<<<<<<< HEAD
+=======
+import 'package:shared_preferences/shared_preferences.dart';
+>>>>>>> 91040a13d88adf81a9e826abd2514df01da15d48
 
 class AmbulanceSelectionScreen extends StatefulWidget {
   final String staffName;
@@ -114,8 +118,15 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
 
   Future<void> _loadAmbulancesAndDrivers() async {
     try {
-      final ambulances = await AmbulanceApi.getAmbulances();
-      final drivers = await DriverApi.getDrivers();
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString("token");
+
+      if (token == null || token.isEmpty) {
+        throw Exception("Token missing. Please login again.");
+      }
+
+    final ambulances = await AmbulanceApi.getAmbulances(token);
+    final drivers = await DriverApi.getDrivers(token);
 
       setState(() {
         _allAmbulances = List<Map<String, dynamic>>.from(ambulances);

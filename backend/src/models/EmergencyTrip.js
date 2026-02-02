@@ -14,12 +14,18 @@ const EmergencyTrip = sequelize.define(
 
     hospital_id: { type: DataTypes.UUID, allowNull: false },
 
+    staff_id: {
+  type: DataTypes.UUID,
+  allowNull: true,
+},
+
+
     emergency_level: {
       type: DataTypes.ENUM("RED", "GREEN"),
       allowNull: false
     },
 
-    status: { type: DataTypes.STRING(30), defaultValue: "ON_THE_WAY" }
+    status: { type: DataTypes.STRING(30), defaultValue: "ON_WAY" }
   },
   {
     tableName: "emergency_trips",

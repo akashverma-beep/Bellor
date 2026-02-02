@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 
+<<<<<<< HEAD
 const { Driver } = require("../models");
 
 /**
@@ -29,5 +30,13 @@ router.get("/", async (req, res) => {
     });
   }
 });
+=======
+const {
+  getAvailableDrivers,
+} = require("../controllers/driver.controller");
+
+// ONLY Available drivers
+router.get("/", getAvailableDrivers);
+>>>>>>> 91040a13d88adf81a9e826abd2514df01da15d48
 
 module.exports = router;

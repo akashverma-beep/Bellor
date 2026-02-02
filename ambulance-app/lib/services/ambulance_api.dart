@@ -1,26 +1,25 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../../config/api_constants.dart';
 
 class AmbulanceApi {
-  static const String baseUrl = "http://192.168.68.138:5000";
+  static Future<List<Map<String, dynamic>>> getAmbulances(String token) async {
+    final uri = Uri.parse(ApiConstants.ambulances);
 
-  static Future<List<Map<String, dynamic>>> getAmbulances() async {
-    final uri = Uri.parse("$baseUrl/api/ambulances");
+    final res = await http.get(
+      uri,
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer $token",
+      },
+    );
 
-    try {
-      final res = await http.get(
-        uri,
-        headers: {"Content-Type": "application/json"},
-      );
+    final data = jsonDecode(res.body);
 
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        final data = jsonDecode(res.body);
-        return List<Map<String, dynamic>>.from(data['data'] ?? []);
-      } else {
-        throw Exception('Failed to fetch ambulances: ${res.statusCode}');
-      }
-    } catch (e) {
-      throw Exception('Error fetching ambulances: $e');
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return List<Map<String, dynamic>>.from(data['data'] ?? []);
     }
+
+    throw Exception(data["message"] ?? "Failed to fetch ambulances");
   }
 }

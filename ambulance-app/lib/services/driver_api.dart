@@ -1,26 +1,25 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../../config/api_constants.dart';
 
 class DriverApi {
-  static const String baseUrl = "http://192.168.68.138:5000";
+  static Future<List<Map<String, dynamic>>> getDrivers(String token) async {
+    final uri = Uri.parse(ApiConstants.drivers);
 
-  static Future<List<Map<String, dynamic>>> getDrivers() async {
-    final uri = Uri.parse("$baseUrl/api/drivers");
+    final res = await http.get(
+      uri,
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer $token",
+      },
+    );
 
-    try {
-      final res = await http.get(
-        uri,
-        headers: {"Content-Type": "application/json"},
-      );
+    final data = jsonDecode(res.body);
 
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        final data = jsonDecode(res.body);
-        return List<Map<String, dynamic>>.from(data['data'] ?? []);
-      } else {
-        throw Exception('Failed to fetch drivers: ${res.statusCode}');
-      }
-    } catch (e) {
-      throw Exception('Error fetching drivers: $e');
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return List<Map<String, dynamic>>.from(data['data'] ?? []);
     }
+
+    throw Exception(data["message"] ?? "Failed to fetch drivers");
   }
 }

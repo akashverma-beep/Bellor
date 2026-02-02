@@ -1,6 +1,6 @@
 const { ApiError } = require("../utils/ApiError");
 const { signToken } = require("../utils/jwt");
-const { User } = require("../models");
+const { User,Hospital } = require("../models");
 
 const ALLOWED_ROLES = new Set([
   "AMBULANCE_STAFF",
@@ -10,7 +10,6 @@ const ALLOWED_ROLES = new Set([
   "SUPER_ADMIN"
 ]);
 
-// ✅ Public register allowed roles (security)
 const PUBLIC_ALLOWED_ROLES = new Set(["RELATIVE"]);
 
 async function register(req, res, next) {
@@ -62,11 +61,6 @@ async function register(req, res, next) {
   }
 }
 
-/**
- * ✅ LOGIN supports:
- *  - { phone, password }
- *  - { identifier, password } where identifier can be phone OR email
- */
 async function login(req, res, next) {
   try {
     const { phone, identifier, password } = req.body;
@@ -100,7 +94,24 @@ async function login(req, res, next) {
 }
 
 async function me(req, res) {
-  res.json({ success: true, user: req.user });
+  const u = await User.findByPk(req.user.id, {
+    attributes: ["id", "name", "phone", "email", "role", "hospital_id"],
+    include: [{ model: Hospital, as: "hospital", attributes: ["id", "name"], required: false }],
+  });
+
+  res.json({
+    success: true,
+    user: {
+      id: u.id,
+      name: u.name,
+      phone: u.phone,
+      email: u.email,
+      role: u.role,
+      hospitalId: u.hospital_id || null,
+      hospitalName: u.hospital?.name || null,
+      hospital_id: u.hospital_id || null, // keep old key too for your existing code
+    },
+  });
 }
 
 module.exports = { register, login, me };
