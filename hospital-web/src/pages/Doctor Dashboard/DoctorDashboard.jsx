@@ -222,7 +222,7 @@ export default function DoctorDashboard() {
                     <div className="rowBadges">
                       <span className={`pill ${isCritical ? "pillRed" : "pillGreen"}`}>{p.status}</span>
                       <span className="pill pillGray">{p.caseType}</span>
-                      <span className="pill pillBlue">ID: {p.id}</span>
+                      {/* <span className="pill pillBlue">ID: {p.id}</span> */}
                     </div>
                   </div>
 
