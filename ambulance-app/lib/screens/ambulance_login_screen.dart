@@ -132,6 +132,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
 
     try {
       // Call your backend API for authentication
+      // Replace this with your actual API call
       final authResult = await _authenticateWithBackend(
         _usernameController.text,
         _passwordController.text,
@@ -179,42 +180,39 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
     }
   }
 
+  // Replace this method with your actual API call
   Future<Map<String, dynamic>> _authenticateWithBackend(
       String username,
       String password,
       ) async {
-    try {
-      final data = await AuthApi.login(
-        identifier: username, // phone OR email
-        password: password,
+    final data = await AuthApi.login(
+      identifier: username, // phone OR email
+      password: password,
+    );
+
+    if (data["success"] == true) {
+      final token = data["token"];
+      final user = data["user"] as Map<String, dynamic>;
+
+      await Session.save(
+        token,
+        jsonEncode(user), // poora user object
       );
 
-      if (data["success"] == true) {
-        final token = data["token"];
-        final user = data["user"] as Map<String, dynamic>;
-
-        // Session me save karein
-        await Session.save(
-          token,
-          jsonEncode(user), // poora user object
-        );
-
-        return {
-          "success": true,
-          "name": user["name"] ?? "User",
-          "role": user["role"],
-          "userData": user,
-        };
-      }
 
       return {
-        "success": false,
-        "message": data["message"] ?? "Invalid credentials",
+        "success": true,
+        "name": user["name"] ?? "User",
+        "role": user["role"],
       };
-    } catch (e) {
-      rethrow;
     }
+
+    return {
+      "success": false,
+      "message": data["message"] ?? "Invalid credentials",
+    };
   }
+
 
   void _showSuccessAnimation(String staffName, String staffRole) {
     showDialog(
@@ -349,19 +347,25 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                             ),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                'ENTER DASHBOARD',
-                                style: TextStyle(
-                                  color: Color(0xFF00CC88),
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'ENTER DASHBOARD',
+                                    style: const TextStyle(
+                                      color: Color(0xFF00CC88),
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
                                 ),
                               ),
-                              SizedBox(width: 6),
-                              Icon(
+                              const SizedBox(width: 6),
+                              const Icon(
                                 Icons.arrow_forward,
                                 color: Color(0xFF00CC88),
                                 size: 20,

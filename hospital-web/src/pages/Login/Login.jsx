@@ -14,11 +14,9 @@ const Login = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-    setError(""); // Clear error when user types
   };
 
   const togglePasswordVisibility = () => {
@@ -28,18 +26,10 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError("");
-
-    // Simple validation
-    if (!formData.identifier.trim() || !formData.password.trim()) {
-      setError("Please enter both email/phone and password");
-      setLoading(false);
-      return;
-    }
 
     try {
       const res = await api.post("/auth/login", {
-        identifier: formData.identifier.trim(),
+        identifier: formData.identifier,
         password: formData.password,
       });
 
@@ -48,117 +38,72 @@ const Login = () => {
 
       navigate("/dashboard");
     } catch (err) {
-      setError(err.response?.data?.message || "Login failed. Please check your credentials.");
+      alert(err.response?.data?.message || "Login failed");
     } finally {
       setLoading(false);
     }
   };
 
-  // Check if logo image exists
-  const [logoError, setLogoError] = useState(false);
-
-  const handleLogoError = () => {
-    setLogoError(true);
-  };
-
   return (
     <div className="login-page">
-      <div className="login-container">
-        {/* ENHANCED LOGO SECTION */}
-        <div className="logo-section">
-          <div className="logo-container">
-            <div className="logo-circle">
-              <img 
-                src={logoImg} 
-                alt="BELLOR Logo" 
-                onError={handleLogoError}
-              />
-              {logoError && (
-                <div className="fallback-logo">🚑</div>
-              )}
-            </div>
-          </div>
-          <h1 className="logo-text">BELLOR</h1>
-          <p className="logo-subtext">Emergency Response System</p>
+      {/* LEFT SECTION */}
+      <div className="login-left">
+        <div className="dialogue-box">
+          <h2>Hello!</h2>
+          <p>Please enter your details to continue</p>
         </div>
+      </div>
 
-        {/* FORM HEADER */}
-        <div className="form-header">
-          <h2>Welcome Back</h2>
-        </div>
-
-        {/* ERROR MESSAGE */}
-        {error && (
-          <div className="input-error-message">
-            <span>⚠️</span>
-            <span>{error}</span>
+      {/* RIGHT SECTION */}
+      <div className="login-right">
+        <div className="login-box">
+          <div className="logo-circle">
+            <img src={logoImg} alt="Bellor Logo" />
           </div>
-        )}
 
-        {/* LOGIN FORM */}
-        <form className="login-form" onSubmit={handleSubmit}>
-          <div className="input-group">
-            <div className="input-label">
-              <span>📧</span>
-              <label>Email or Phone Number</label>
-            </div>
-            <div className={`input-wrapper ${error && !formData.identifier ? 'input-error' : ''}`}>
+          <h3>LOGIN</h3>
+
+          <form onSubmit={handleSubmit}>
+            <div className="input-group">
+              <label>Email / Phone</label>
               <input
                 type="text"
                 name="identifier"
-                placeholder="Enter your email or phone"
+                placeholder="Enter email or phone"
                 value={formData.identifier}
                 onChange={handleChange}
-                autoComplete="username"
-                disabled={loading}
+                required
               />
             </div>
-          </div>
 
-          <div className="input-group password-field">
-            <div className="input-label">
-              <span>🔒</span>
+            <div className="input-group">
               <label>Password</label>
+              <div className="password-wrapper">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  placeholder="Enter password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                />
+                <button
+                  type="button"
+                  className="show-password-btn"
+                  onClick={togglePasswordVisibility}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
             </div>
-            <div className={`input-wrapper ${error && !formData.password ? 'input-error' : ''}`}>
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                placeholder="Enter your password"
-                value={formData.password}
-                onChange={handleChange}
-                autoComplete="current-password"
-                disabled={loading}
-              />
-              <button
-                type="button"
-                className="show-password-btn"
-                onClick={togglePasswordVisibility}
-                disabled={loading}
-              >
-                {showPassword ? "HIDE" : "SHOW"}
-              </button>
-            </div>
-          </div>
 
-          <button 
-            type="submit" 
-            className={`login-btn ${loading ? 'loading' : ''}`}
-            disabled={loading}
-          >
-            {loading ? " " : "Login"}
-          </button>
-        </form>
+            <button type="submit" className="login-btn" disabled={loading}>
+              {loading ? "Logging in..." : "Login"}
+            </button>
+          </form>
 
-        {/* FOOTER */}
-        <div className="login-footer">
-          <p className="footer-text">
-            Need help? Contact support at{" "}
-            <a href="mailto:support@bellor.com">support@bellor.com</a>
-          </p>
-          <p className="footer-text" style={{ marginTop: "8px" }}>
-            © 2024 BELLOR Emergency Systems. All rights reserved.
-          </p>
+          <span className="forgot">Forgot password?</span>
+
         </div>
       </div>
     </div>
