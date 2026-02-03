@@ -132,7 +132,6 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
 
     try {
       // Call your backend API for authentication
-      // Replace this with your actual API call
       final authResult = await _authenticateWithBackend(
         _usernameController.text,
         _passwordController.text,
@@ -180,39 +179,42 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
     }
   }
 
-  // Replace this method with your actual API call
   Future<Map<String, dynamic>> _authenticateWithBackend(
       String username,
       String password,
       ) async {
-    final data = await AuthApi.login(
-      identifier: username, // phone OR email
-      password: password,
-    );
-
-    if (data["success"] == true) {
-      final token = data["token"];
-      final user = data["user"] as Map<String, dynamic>;
-
-      await Session.save(
-        token,
-        jsonEncode(user), // poora user object
+    try {
+      final data = await AuthApi.login(
+        identifier: username, // phone OR email
+        password: password,
       );
 
+      if (data["success"] == true) {
+        final token = data["token"];
+        final user = data["user"] as Map<String, dynamic>;
+
+        // Session me save karein
+        await Session.save(
+          token,
+          jsonEncode(user), // poora user object
+        );
+
+        return {
+          "success": true,
+          "name": user["name"] ?? "User",
+          "role": user["role"],
+          "userData": user,
+        };
+      }
 
       return {
-        "success": true,
-        "name": user["name"] ?? "User",
-        "role": user["role"],
+        "success": false,
+        "message": data["message"] ?? "Invalid credentials",
       };
+    } catch (e) {
+      rethrow;
     }
-
-    return {
-      "success": false,
-      "message": data["message"] ?? "Invalid credentials",
-    };
   }
-
 
   void _showSuccessAnimation(String staffName, String staffRole) {
     showDialog(

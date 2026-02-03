@@ -1,5 +1,4 @@
 import 'package:ambulance_app/screens/ambulance_login_screen.dart';
-import 'package:ambulance_app/screens/patient_placeholder_screen.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -22,7 +21,7 @@ class BellorApp extends StatelessWidget {
         fontFamily: 'Inter',
       ),
       debugShowCheckedModeBanner: false,
-      home: const PatientPlaceholderScreen(name: "Rajesh Kumar", role: "Patient"),
+      home: const AmbulanceLoginScreenV2(),
     );
   }
 }
