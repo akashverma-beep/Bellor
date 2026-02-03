@@ -1,11 +1,8 @@
 const express = require("express");
 const router = express.Router();
+const { auth } = require("../middlewares/auth");
+const { getAvailableAmbulances } = require("../controllers/ambulance.controller");
 
-const {
-  getAvailableAmbulances,
-} = require("../controllers/ambulance.controller");
-
-// ONLY Available ambulances
-router.get("/", getAvailableAmbulances);
+router.get("/", auth, getAvailableAmbulances);
 
 module.exports = router;

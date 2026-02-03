@@ -132,7 +132,6 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
 
     try {
       // Call your backend API for authentication
-      // Replace this with your actual API call
       final authResult = await _authenticateWithBackend(
         _usernameController.text,
         _passwordController.text,
@@ -180,39 +179,42 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
     }
   }
 
-  // Replace this method with your actual API call
   Future<Map<String, dynamic>> _authenticateWithBackend(
       String username,
       String password,
       ) async {
-    final data = await AuthApi.login(
-      identifier: username, // phone OR email
-      password: password,
-    );
-
-    if (data["success"] == true) {
-      final token = data["token"];
-      final user = data["user"] as Map<String, dynamic>;
-
-      await Session.save(
-        token,
-        jsonEncode(user), // poora user object
+    try {
+      final data = await AuthApi.login(
+        identifier: username, // phone OR email
+        password: password,
       );
 
+      if (data["success"] == true) {
+        final token = data["token"];
+        final user = data["user"] as Map<String, dynamic>;
+
+        // Session me save karein
+        await Session.save(
+          token,
+          jsonEncode(user), // poora user object
+        );
+
+        return {
+          "success": true,
+          "name": user["name"] ?? "User",
+          "role": user["role"],
+          "userData": user,
+        };
+      }
 
       return {
-        "success": true,
-        "name": user["name"] ?? "User",
-        "role": user["role"],
+        "success": false,
+        "message": data["message"] ?? "Invalid credentials",
       };
+    } catch (e) {
+      rethrow;
     }
-
-    return {
-      "success": false,
-      "message": data["message"] ?? "Invalid credentials",
-    };
   }
-
 
   void _showSuccessAnimation(String staffName, String staffRole) {
     showDialog(
@@ -336,8 +338,8 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
+                            horizontal: 32,
+                            vertical: 16,
                           ),
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
@@ -347,24 +349,19 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                             ),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.max,
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  'ENTER DASHBOARD',
-                                  style: const TextStyle(
-                                    color: Color(0xFF00CC88),
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
+                              Text(
+                                'ENTER DASHBOARD',
+                                style: TextStyle(
+                                  color: Color(0xFF00CC88),
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              const Icon(
+                              SizedBox(width: 6),
+                              Icon(
                                 Icons.arrow_forward,
                                 color: Color(0xFF00CC88),
                                 size: 20,

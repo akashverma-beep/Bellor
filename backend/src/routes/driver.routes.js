@@ -1,11 +1,8 @@
 const express = require("express");
 const router = express.Router();
+const { auth } = require("../middlewares/auth");
+const { getAvailableDrivers } = require("../controllers/driver.controller");
 
-const {
-  getAvailableDrivers,
-} = require("../controllers/driver.controller");
-
-// ONLY Available drivers
-router.get("/", getAvailableDrivers);
+router.get("/", auth, getAvailableDrivers);
 
 module.exports = router;

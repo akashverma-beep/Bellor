@@ -65,10 +65,77 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   static final Color _glassWhite = Colors.white.withOpacity(0.08);
   static final Color _glassBorder = Colors.white.withOpacity(0.19);
 
-  // Loading states
-  bool _isLoadingAmbulances = true;
-  bool _isLoadingDrivers = true;
-  String? _errorMessage;
+  // Sample Data
+  final List<Map<String, dynamic>> _ambulances = [
+    {
+      'id': '1',
+      'number': 'DL-01-AB-1234',
+      'type': 'Advanced Life Support',
+      'status': 'Available',
+      'icon': Icons.medical_services,
+    },
+    {
+      'id': '2',
+      'number': 'DL-01-AB-5678',
+      'type': 'Basic Life Support',
+      'status': 'Available',
+      'icon': Icons.local_hospital,
+    },
+    {
+      'id': '3',
+      'number': 'DL-01-AB-9012',
+      'type': 'Advanced Life Support',
+      'status': 'On Duty',
+      'icon': Icons.medical_services,
+    },
+    {
+      'id': '4',
+      'number': 'DL-01-AB-3456',
+      'type': 'Mobile ICU',
+      'status': 'Available',
+      'icon': Icons.airline_seat_flat,
+    },
+    {
+      'id': '5',
+      'number': 'DL-01-AB-7890',
+      'type': 'Basic Life Support',
+      'status': 'Maintenance',
+      'icon': Icons.local_hospital,
+    },
+  ];
+
+  final List<Map<String, dynamic>> _drivers = [
+    {
+      'id': '1',
+      'name': 'Rajesh Kumar',
+      'status': 'Available',
+      'phone': '+91 9876543210',
+    },
+    {
+      'id': '2',
+      'name': 'Amit Singh',
+      'status': 'Available',
+      'phone': '+91 9876543211',
+    },
+    {
+      'id': '3',
+      'name': 'Suresh Sharma',
+      'status': 'On Break',
+      'phone': '+91 9876543212',
+    },
+    {
+      'id': '4',
+      'name': 'Vikram Patel',
+      'status': 'Available',
+      'phone': '+91 9876543213',
+    },
+    {
+      'id': '5',
+      'name': 'Rahul Verma',
+      'status': 'Available',
+      'phone': '+91 9876543214',
+    },
+  ];
 
   @override
   void initState() {
@@ -108,39 +175,6 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
       _fadeController.forward();
       _slideController.forward();
     });
-
-    // Fetch data from API
-    _loadAmbulancesAndDrivers();
-  }
-
-  Future<void> _loadAmbulancesAndDrivers() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString("token");
-
-      if (token == null || token.isEmpty) {
-        throw Exception("Token missing. Please login again.");
-      }
-
-    final ambulances = await AmbulanceApi.getAmbulances(token);
-    final drivers = await DriverApi.getDrivers(token);
-
-      setState(() {
-        _allAmbulances = List<Map<String, dynamic>>.from(ambulances);
-        _filteredAmbulances = List<Map<String, dynamic>>.from(ambulances);
-        _allDrivers = List<Map<String, dynamic>>.from(drivers);
-        _filteredDrivers = List<Map<String, dynamic>>.from(drivers);
-        _isLoadingAmbulances = false;
-        _isLoadingDrivers = false;
-      });
-    } catch (e) {
-      setState(() {
-        _errorMessage = e.toString();
-        _isLoadingAmbulances = false;
-        _isLoadingDrivers = false;
-      });
-      _showSnackBar('Failed to load data: $e', _warningAmber);
-    }
   }
 
   @override
