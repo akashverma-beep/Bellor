@@ -1,4 +1,18 @@
 <<<<<<< HEAD
+####################################
+# COMMON / GLOBAL
+####################################
+# OS files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs
+logs
+*.log
+=======
+<<<<<<< HEAD
 <<<<<<< HEAD
 # ---------- OS / Editors ----------
 .DS_Store
@@ -36,6 +50,7 @@ Desktop.ini
 logs
 *.log
 >>>>>>> 31be160d4e99f1b821f6c409da7e5657344f22d5
+>>>>>>> feature/akash
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -50,6 +65,60 @@ coverage/
 out/
 .cache/
 
+<<<<<<< HEAD
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+
+# Coverage
+coverage/
+*.lcov
+
+####################################
+# NODE.JS (Backend / React)
+####################################
+node_modules/
+npm-cache/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# Build output
+dist/
+build/
+out/
+
+# Next.js / React
+.next/
+.eslintcache
+*.tsbuildinfo
+
+####################################
+# REACT (Frontend)
+####################################
+# CRA / Vite / Webpack
+build/
+dist/
+
+# Storybook
+.storybook/
+storybook-static/
+
+####################################
+# FLUTTER
+####################################
+# Flutter/Dart tooling
+.dart_tool/
+=======
 # ---------- Flutter / Dart ----------
 .dart_tool/
 .packages
@@ -135,16 +204,20 @@ storybook-static/
 ####################################
 # Flutter/Dart tooling
 .dart_tool/
+>>>>>>> feature/akash
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
 .pub-cache/
+<<<<<<< HEAD
+=======
 <<<<<<< HEAD
 .build/
 build/
 .metadata
 =======
 >>>>>>> 31be160d4e99f1b821f6c409da7e5657344f22d5
+>>>>>>> feature/akash
 
 # Build directories
 build/
@@ -174,6 +247,8 @@ macos/Pods/
 macos/Flutter/GeneratedPluginRegistrant.swift
 
 <<<<<<< HEAD
+=======
+<<<<<<< HEAD
 ############################
 # DATABASE / LOGS
 ############################
@@ -183,6 +258,7 @@ dump.sql
 *.sqlite
 >>>>>>> main
 =======
+>>>>>>> feature/akash
 # Windows
 windows/flutter/ephemeral/
 
@@ -223,5 +299,8 @@ docker-compose.override.yml
 ####################################
 .tmp/
 .cache/
+<<<<<<< HEAD
+=======
 .metadata
 >>>>>>> 31be160d4e99f1b821f6c409da7e5657344f22d5
+>>>>>>> feature/akash
