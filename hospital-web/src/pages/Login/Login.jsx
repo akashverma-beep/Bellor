@@ -36,7 +36,15 @@ const Login = () => {
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
 
-      navigate("/dashboard");
+      const role = res.data?.user?.role;
+
+      if (role === "HOSPITAL_ADMIN") {
+        navigate("/dashboard");
+      } else if (role === "DOCTOR") {
+        navigate("/doctor-dashboard");
+      } else {
+        navigate("/dashboard");
+      }
     } catch (err) {
       alert(err.response?.data?.message || "Login failed");
     } finally {
