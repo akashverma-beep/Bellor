@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import api from "../../utils/api";
 import "./DoctorDashboard.css";
 
 function useCountUp(value, duration = 600) {
@@ -31,6 +32,9 @@ export default function DoctorDashboard() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [openId, setOpenId] = useState(null);
+  const [patients, setPatients] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem("bellor_theme");
@@ -41,53 +45,28 @@ export default function DoctorDashboard() {
     localStorage.setItem("bellor_theme", theme);
   }, [theme]);
 
-  const patients = useMemo(
-    () => [
-      {
-        id: "P001",
-        name: "Ravi Verma",
-        age: 45,
-        gender: "Male",
-        status: "CRITICAL",
-        caseType: "RED CASE",
-        ward: "ICU",
-        bed: "ICU-12",
-        bp: "140/90",
-        spo2: "94%",
-        note: "Cardiac arrest, under observation",
-        lastUpdated: "2 min ago",
-      },
-      {
-        id: "P002",
-        name: "Anjali Nair",
-        age: 32,
-        gender: "Female",
-        status: "STABLE",
-        caseType: "GREEN CASE",
-        ward: "General Ward",
-        bed: "GW-24",
-        bp: "120/80",
-        spo2: "98%",
-        note: "Minor fracture, X-ray completed",
-        lastUpdated: "9 min ago",
-      },
-      {
-        id: "P003",
-        name: "Sunita Joshi",
-        age: 51,
-        gender: "Female",
-        status: "STABLE",
-        caseType: "RED CASE",
-        ward: "Observation",
-        bed: "OBS-03",
-        bp: "110/70",
-        spo2: "97%",
-        note: "Pain management, stable vitals",
-        lastUpdated: "15 min ago",
-      },
-    ],
-    []
-  );
+  const loadPatients = async () => {
+    try {
+      setError("");
+      const res = await api.get("/doctor/patients");
+      setPatients(Array.isArray(res.data?.patients) ? res.data.patients : []);
+    } catch (err) {
+      if (err?.response?.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        navigate("/login", { replace: true });
+        return;
+      }
+      setError(err?.response?.data?.message || "Failed to load patients.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPatients();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const total = patients.length;
   const critical = patients.filter((p) => p.status === "CRITICAL").length;
@@ -248,13 +227,19 @@ export default function DoctorDashboard() {
                   </div>
 
                   <div className="rowGrid">
-                    <div className="kv"><div className="k">Age / Gender</div><div className="v">{p.age} / {p.gender}</div></div>
-                    <div className="kv"><div className="k">Ward - Bed</div><div className="v">{p.ward} • {p.bed}</div></div>
-                    <div className="kv"><div className="k">BP</div><div className="v">{p.bp}</div></div>
-                    <div className="kv"><div className="k">SPO2</div><div className="v">{p.spo2}</div></div>
+                    <div className="kv">
+                      <div className="k">Age / Gender</div>
+                      <div className="v">{p.age ?? "—"} / {p.gender ?? "—"}</div>
+                    </div>
+                    <div className="kv">
+                      <div className="k">Ward - Bed</div>
+                      <div className="v">{p.ward ?? "—"} • {p.bed ?? "—"}</div>
+                    </div>
+                    <div className="kv"><div className="k">BP</div><div className="v">{p.bp ?? "—"}</div></div>
+                    <div className="kv"><div className="k">SPO2</div><div className="v">{p.spo2 ?? "—"}</div></div>
                   </div>
 
-                  <div className="rowNote">{p.note}</div>
+                  <div className="rowNote">{p.note ?? "—"}</div>
 
                   <div className={`rowExpand ${expanded ? "expandShow" : ""}`}>
                     <div className="expandGrid">
@@ -284,7 +269,11 @@ export default function DoctorDashboard() {
             );
           })}
 
-          {filtered.length === 0 ? <div className="doc2-empty">No patients found.</div> : null}
+          {loading ? <div className="doc2-empty">Loading patients...</div> : null}
+          {error ? <div className="doc2-empty">{error}</div> : null}
+          {!loading && !error && filtered.length === 0 ? (
+            <div className="doc2-empty">No patients found.</div>
+          ) : null}
         </div>
       </section>
     </div>
