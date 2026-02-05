@@ -1142,6 +1142,22 @@
   to{ opacity:1; transform: translateY(0) scale(1); }
 }
 
+.sa-banner{
+  margin: 16px 32px 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(59, 130, 246, 0.12);
+  color: #1f3a8a;
+  font-weight: 600;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.sa-banner--error{
+  background: rgba(239, 68, 68, 0.12);
+  color: #7f1d1d;
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
 /* responsive */
 @media (max-width: 1060px){
   .sa-analyticsGrid{ grid-template-columns: 1fr; }

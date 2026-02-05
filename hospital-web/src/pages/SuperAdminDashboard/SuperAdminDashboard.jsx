@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import api from "../../utils/api";
 import "./SuperAdminDashboard.css";
 
 // Charts (recharts)
@@ -17,7 +18,6 @@ import {
   Legend,
 } from "recharts";
 
-const LS_KEY = "bellor_superadmin_data_v1";
 const LS_THEME = "bellor_theme";
 
 // ---------- helpers ----------
@@ -58,257 +58,8 @@ function statusClass(v) {
 }
 
 function loadInitial() {
-  try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  const now = Date.now();
-
-  return {
-    hospitals: [
-      {
-        id: uid("HOS"),
-        name: "City General Hospital",
-        type: "Private",
-        city: "Pune",
-        area: "Shivaji Nagar",
-        phone: "+91 98765 43210",
-        status: "ACTIVE",
-        beds_total: 220,
-        beds_available: 34,
-        icu_total: 28,
-        icu_available: 4,
-        doctors_on_duty: 12,
-        createdAt: now - 1000 * 60 * 60 * 24 * 12,
-        updatedAt: now - 1000 * 60 * 22,
-      },
-      {
-        id: uid("HOS"),
-        name: "Govt District Hospital",
-        type: "Government",
-        city: "Nagpur",
-        area: "Civil Lines",
-        phone: "+91 90123 45678",
-        status: "ACTIVE",
-        beds_total: 320,
-        beds_available: 58,
-        icu_total: 34,
-        icu_available: 7,
-        doctors_on_duty: 18,
-        createdAt: now - 1000 * 60 * 60 * 24 * 20,
-        updatedAt: now - 1000 * 60 * 50,
-      },
-      {
-        id: uid("HOS"),
-        name: "GreenCare Clinic",
-        type: "Clinic",
-        city: "Mumbai",
-        area: "Andheri",
-        phone: "+91 99887 76655",
-        status: "INACTIVE",
-        beds_total: 40,
-        beds_available: 12,
-        icu_total: 2,
-        icu_available: 1,
-        doctors_on_duty: 3,
-        createdAt: now - 1000 * 60 * 60 * 24 * 6,
-        updatedAt: now - 1000 * 60 * 60 * 3,
-      },
-    ],
-    ambulances: [
-      {
-        id: uid("AMB"),
-        vehicle_number: "MH-12-AB-1234",
-        type: "BLS",
-        status: "AVAILABLE",
-        driver: "Suresh Patil",
-        driver_phone: "+91 90000 11111",
-        city: "Pune",
-        hospital_id: null,
-        last_seen: now - 1000 * 60 * 2,
-        location: { lat: 18.5204, lng: 73.8567 },
-        is_active: true,
-        createdAt: now - 1000 * 60 * 60 * 24 * 30,
-        updatedAt: now - 1000 * 60 * 3,
-      },
-      {
-        id: uid("AMB"),
-        vehicle_number: "MH-31-KL-9912",
-        type: "ALS",
-        status: "BUSY",
-        driver: "Rahul Singh",
-        driver_phone: "+91 90000 22222",
-        city: "Nagpur",
-        hospital_id: null,
-        last_seen: now - 1000 * 60 * 5,
-        location: { lat: 21.1458, lng: 79.0882 },
-        is_active: true,
-        createdAt: now - 1000 * 60 * 60 * 24 * 18,
-        updatedAt: now - 1000 * 60 * 10,
-      },
-      {
-        id: uid("AMB"),
-        vehicle_number: "MH-09-GH-5510",
-        type: "BLS",
-        status: "IN_SERVICE",
-        driver: "Amit Verma",
-        driver_phone: "+91 90000 33333",
-        city: "Mumbai",
-        hospital_id: null,
-        last_seen: now - 1000 * 60 * 12,
-        location: { lat: 19.076, lng: 72.8777 },
-        is_active: false,
-        createdAt: now - 1000 * 60 * 60 * 24 * 10,
-        updatedAt: now - 1000 * 60 * 60 * 2,
-      },
-      {
-        id: uid("AMB"),
-        vehicle_number: "CG-04-AA-7788",
-        type: "BLS",
-        status: "AVAILABLE",
-        driver: "Vikas Sharma",
-        driver_phone: "+91 90000 44444",
-        city: "Raipur",
-        hospital_id: null,
-        last_seen: now - 1000 * 60 * 1,
-        location: { lat: 21.2514, lng: 81.6296 },
-        is_active: true,
-        createdAt: now - 1000 * 60 * 60 * 24 * 14,
-        updatedAt: now - 1000 * 60 * 4,
-      },
-      {
-        id: uid("AMB"),
-        vehicle_number: "DL-01-EM-4401",
-        type: "ALS",
-        status: "BUSY",
-        driver: "Neeraj Kumar",
-        driver_phone: "+91 90000 55555",
-        city: "Delhi",
-        hospital_id: null,
-        last_seen: now - 1000 * 60 * 7,
-        location: { lat: 28.6139, lng: 77.2090 },
-        is_active: true,
-        createdAt: now - 1000 * 60 * 60 * 24 * 22,
-        updatedAt: now - 1000 * 60 * 9,
-      },
-      {
-        id: uid("AMB"),
-        vehicle_number: "KA-01-MH-9081",
-        type: "ALS",
-        status: "AVAILABLE",
-        driver: "Karthik Rao",
-        driver_phone: "+91 90000 66666",
-        city: "Bengaluru",
-        hospital_id: null,
-        last_seen: now - 1000 * 60 * 3,
-        location: { lat: 12.9716, lng: 77.5946 },
-        is_active: true,
-        createdAt: now - 1000 * 60 * 60 * 24 * 26,
-        updatedAt: now - 1000 * 60 * 6,
-      },
-      {
-        id: uid("AMB"),
-        vehicle_number: "TN-10-RT-1212",
-        type: "BLS",
-        status: "IN_SERVICE",
-        driver: "Praveen Raj",
-        driver_phone: "+91 90000 77777",
-        city: "Chennai",
-        hospital_id: null,
-        last_seen: now - 1000 * 60 * 18,
-        location: { lat: 13.0827, lng: 80.2707 },
-        is_active: true,
-        createdAt: now - 1000 * 60 * 60 * 24 * 9,
-        updatedAt: now - 1000 * 60 * 15,
-      },
-      {
-        id: uid("AMB"),
-        vehicle_number: "GJ-01-AB-3300",
-        type: "BLS",
-        status: "AVAILABLE",
-        driver: "Harsh Patel",
-        driver_phone: "+91 90000 88888",
-        city: "Ahmedabad",
-        hospital_id: null,
-        last_seen: now - 1000 * 60 * 6,
-        location: { lat: 23.0225, lng: 72.5714 },
-        is_active: true,
-        createdAt: now - 1000 * 60 * 60 * 24 * 33,
-        updatedAt: now - 1000 * 60 * 8,
-      },
-      {
-        id: uid("AMB"),
-        vehicle_number: "UP-32-KD-2020",
-        type: "ALS",
-        status: "BUSY",
-        driver: "Ankit Dubey",
-        driver_phone: "+91 90000 99990",
-        city: "Lucknow",
-        hospital_id: null,
-        last_seen: now - 1000 * 60 * 9,
-        location: { lat: 26.8467, lng: 80.9462 },
-        is_active: true,
-        createdAt: now - 1000 * 60 * 60 * 24 * 17,
-        updatedAt: now - 1000 * 60 * 11,
-      },
-      {
-        id: uid("AMB"),
-        vehicle_number: "RJ-14-AX-5050",
-        type: "BLS",
-        status: "OFFLINE",
-        driver: "Mahesh Meena",
-        driver_phone: "+91 90001 01010",
-        city: "Jaipur",
-        hospital_id: null,
-        last_seen: now - 1000 * 60 * 60 * 3,
-        location: { lat: 26.9124, lng: 75.7873 },
-        is_active: false,
-        createdAt: now - 1000 * 60 * 60 * 24 * 7,
-        updatedAt: now - 1000 * 60 * 60 * 2,
-      },
-      {
-        id: uid("AMB"),
-        vehicle_number: "WB-02-ZZ-9090",
-        type: "BLS",
-        status: "AVAILABLE",
-        driver: "Sourav Sen",
-        driver_phone: "+91 90001 12121",
-        city: "Kolkata",
-        hospital_id: null,
-        last_seen: now - 1000 * 60 * 4,
-        location: { lat: 22.5726, lng: 88.3639 },
-        is_active: true,
-        createdAt: now - 1000 * 60 * 60 * 24 * 41,
-        updatedAt: now - 1000 * 60 * 7,
-      },
-      
-    ],
-  };
+  return { hospitals: [], ambulances: [] };
 }
-
-function saveToLS(data) {
-  try {
-    localStorage.setItem(LS_KEY, JSON.stringify(data));
-  } catch {}
-}
-
-// ---------- UI components ----------
-function StatCard({ icon, label, value, hint, tone = "neutral", onClick }) {
-  return (
-    <button type="button" className={`sa-stat sa-${tone}`} onClick={onClick}>
-      <div className="sa-statTop">
-        <div className="sa-statIcon" aria-hidden="true">
-          {icon}
-        </div>
-        <div className="sa-statLabel">{label}</div>
-      </div>
-      <div className="sa-statValue">{value}</div>
-      {hint ? <div className="sa-statHint">{hint}</div> : null}
-    </button>
-  );
-}
-
-
 
 function OverviewCharts({ hospitalStats, ambulanceStats, onHospitalsClick, onAmbulancesClick }) {
   const [mode, setMode] = useState("ambulances"); // capacity | ambulances
@@ -597,6 +348,8 @@ export default function SuperAdminDashboard() {
     return saved === "dark" ? "dark" : "light";
   });
 
+  const [editingEnabled, setEditingEnabled] = useState(false);
+
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -628,7 +381,33 @@ export default function SuperAdminDashboard() {
   useEffect(() => localStorage.setItem(LS_THEME, theme), [theme]);
 
   const [db, setDb] = useState(() => loadInitial());
-  useEffect(() => saveToLS(db), [db]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const fetchDashboard = async () => {
+      try {
+        setLoading(true);
+        setLoadError(null);
+        const res = await api.get("/admin/dashboard");
+        if (!active) return;
+        setDb({
+          hospitals: res?.data?.hospitals || [],
+          ambulances: res?.data?.ambulances || [],
+        });
+      } catch (err) {
+        if (!active) return;
+        setLoadError(err?.response?.data?.message || "Failed to load dashboard data.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    fetchDashboard();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [tab, setTab] = useState("overview"); // overview | hospitals | ambulances
   const [q, setQ] = useState("");
@@ -642,7 +421,10 @@ export default function SuperAdminDashboard() {
     return Array.from(set);
   }, [db]);
 
-  const statusOptions = useMemo(() => ["ALL", "ACTIVE", "INACTIVE", "AVAILABLE", "BUSY", "IN_SERVICE"], []);
+  const statusOptions = useMemo(
+    () => ["ALL", "ACTIVE", "INACTIVE", "AVAILABLE", "BUSY", "IN_SERVICE", "OFFLINE"],
+    []
+  );
 
   const hospitalStats = useMemo(() => {
     const total = db.hospitals.length;
@@ -899,6 +681,12 @@ export default function SuperAdminDashboard() {
         </div>
       </header>
 
+      {(loading || loadError) && (
+        <div className={`sa-banner ${loadError ? "sa-banner--error" : ""}`}>
+          {loadError ? loadError : "Loading dashboard data from the server..."}
+        </div>
+      )}
+
       <div className="sa-tabs">
         <div className="sa-tabsInner">
           <button className={`sa-tab ${tab === "overview" ? "active" : ""}`} onClick={() => setTab("overview")}>
@@ -913,12 +701,12 @@ export default function SuperAdminDashboard() {
         </div>
 
         <div className="sa-tabActions">
-          {tab === "hospitals" ? (
+          {editingEnabled && tab === "hospitals" ? (
             <button className="sa-btn sa-primary" onClick={() => openCreate("hospital")}>
               + Add Hospital
             </button>
           ) : null}
-          {tab === "ambulances" ? (
+          {editingEnabled && tab === "ambulances" ? (
             <button className="sa-btn sa-primary" onClick={() => openCreate("ambulance")}>
               + Add Ambulance
             </button>
@@ -1020,15 +808,22 @@ export default function SuperAdminDashboard() {
           <div className="sa-tableTop">
             <div>
               <div className="sa-cardTitle">Hospitals</div>
-              <div className="sa-muted">Search + filter + edit in real-time</div>
+              <div className="sa-muted">Search + filter with live backend data</div>
             </div>
-            <button className="sa-btn sa-primary" onClick={() => openCreate("hospital")}>
-              + Add Hospital
-            </button>
+            {editingEnabled ? (
+              <button className="sa-btn sa-primary" onClick={() => openCreate("hospital")}>
+                + Add Hospital
+              </button>
+            ) : null}
           </div>
 
           {filteredHospitals.length === 0 ? (
-            <EmptyState title="No hospitals found" subtitle="Try clearing filters or add a new hospital." actionLabel="+ Add Hospital" onAction={() => openCreate("hospital")} />
+            <EmptyState
+              title="No hospitals found"
+              subtitle={editingEnabled ? "Try clearing filters or add a new hospital." : "Try clearing filters."}
+              actionLabel={editingEnabled ? "+ Add Hospital" : null}
+              onAction={() => openCreate("hospital")}
+            />
           ) : (
             <div className="sa-tableWrap">
               <table className="sa-table">
@@ -1070,15 +865,21 @@ export default function SuperAdminDashboard() {
                       <td>{h.doctors_on_duty}</td>
                       <td className="sa-small">{prettyDate(h.updatedAt)}</td>
                       <td style={{ textAlign: "right" }}>
-                        <button className="sa-mini" onClick={() => onToggleHospitalStatus(h.id)}>
-                          Toggle
-                        </button>
-                        <button className="sa-mini" onClick={() => openEdit("hospital", h.id)}>
-                          Edit
-                        </button>
-                        <button className="sa-mini danger" onClick={() => onDelete("hospital", h.id)}>
-                          Delete
-                        </button>
+                        {editingEnabled ? (
+                          <>
+                            <button className="sa-mini" onClick={() => onToggleHospitalStatus(h.id)}>
+                              Toggle
+                            </button>
+                            <button className="sa-mini" onClick={() => openEdit("hospital", h.id)}>
+                              Edit
+                            </button>
+                            <button className="sa-mini danger" onClick={() => onDelete("hospital", h.id)}>
+                              Delete
+                            </button>
+                          </>
+                        ) : (
+                          <span className="sa-muted sa-small">Read-only</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -1096,13 +897,20 @@ export default function SuperAdminDashboard() {
               <div className="sa-cardTitle">Ambulances</div>
               <div className="sa-muted">Track status & manage availability</div>
             </div>
-            <button className="sa-btn sa-primary" onClick={() => openCreate("ambulance")}>
-              + Add Ambulance
-            </button>
+            {editingEnabled ? (
+              <button className="sa-btn sa-primary" onClick={() => openCreate("ambulance")}>
+                + Add Ambulance
+              </button>
+            ) : null}
           </div>
 
           {filteredAmbulances.length === 0 ? (
-            <EmptyState title="No ambulances found" subtitle="Try clearing filters or add a new ambulance." actionLabel="+ Add Ambulance" onAction={() => openCreate("ambulance")} />
+            <EmptyState
+              title="No ambulances found"
+              subtitle={editingEnabled ? "Try clearing filters or add a new ambulance." : "Try clearing filters."}
+              actionLabel={editingEnabled ? "+ Add Ambulance" : null}
+              onAction={() => openCreate("ambulance")}
+            />
           ) : (
             <div className="sa-tableWrap">
               <table className="sa-table">
@@ -1143,15 +951,21 @@ export default function SuperAdminDashboard() {
                         <button className="sa-mini location" onClick={() => openLiveLocation(a)}>
                           Live Location
                         </button>
-                        <button className="sa-mini" onClick={() => onToggleActiveAmbulance(a.id)}>
-                          Toggle Active
-                        </button>
-                        <button className="sa-mini" onClick={() => openEdit("ambulance", a.id)}>
-                          Edit
-                        </button>
-                        <button className="sa-mini danger" onClick={() => onDelete("ambulance", a.id)}>
-                          Delete
-                        </button>
+                        {editingEnabled ? (
+                          <>
+                            <button className="sa-mini" onClick={() => onToggleActiveAmbulance(a.id)}>
+                              Toggle Active
+                            </button>
+                            <button className="sa-mini" onClick={() => openEdit("ambulance", a.id)}>
+                              Edit
+                            </button>
+                            <button className="sa-mini danger" onClick={() => onDelete("ambulance", a.id)}>
+                              Delete
+                            </button>
+                          </>
+                        ) : (
+                          <span className="sa-muted sa-small">Read-only</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -1162,154 +976,156 @@ export default function SuperAdminDashboard() {
         </section>
       )}
 
-      <Modal
-        open={modalOpen}
-        title={editingId ? `Edit ${modalKind === "hospital" ? "Hospital" : "Ambulance"}` : `Add ${modalKind === "hospital" ? "Hospital" : "Ambulance"}`}
-        subtitle="CRUD is stored locally for now (localStorage). Backend can be connected later."
-        onClose={() => setModalOpen(false)}
-      >
-        {modalKind === "hospital" ? (
-          <div className="sa-form">
-            <div className="sa-formRow">
-              <label className="sa-label">Hospital Name</label>
-              <input className="sa-input" value={form.name} onChange={(e) => setF("name", e.target.value)} placeholder="e.g., City General Hospital" />
-            </div>
+      {editingEnabled ? (
+        <Modal
+          open={modalOpen}
+          title={editingId ? `Edit ${modalKind === "hospital" ? "Hospital" : "Ambulance"}` : `Add ${modalKind === "hospital" ? "Hospital" : "Ambulance"}`}
+          subtitle="CRUD is stored locally for now (localStorage). Backend can be connected later."
+          onClose={() => setModalOpen(false)}
+        >
+          {modalKind === "hospital" ? (
+            <div className="sa-form">
+              <div className="sa-formRow">
+                <label className="sa-label">Hospital Name</label>
+                <input className="sa-input" value={form.name} onChange={(e) => setF("name", e.target.value)} placeholder="e.g., City General Hospital" />
+              </div>
 
-            <div className="sa-formGrid">
-              <div className="sa-formRow">
-                <label className="sa-label">Type</label>
-                <select className="sa-input" value={form.type} onChange={(e) => setF("type", e.target.value)}>
-                  <option>Private</option>
-                  <option>Government</option>
-                  <option>Clinic</option>
-                  <option>NGO</option>
-                </select>
+              <div className="sa-formGrid">
+                <div className="sa-formRow">
+                  <label className="sa-label">Type</label>
+                  <select className="sa-input" value={form.type} onChange={(e) => setF("type", e.target.value)}>
+                    <option>Private</option>
+                    <option>Government</option>
+                    <option>Clinic</option>
+                    <option>NGO</option>
+                  </select>
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Status</label>
+                  <select className="sa-input" value={form.status} onChange={(e) => setF("status", e.target.value)}>
+                    <option>ACTIVE</option>
+                    <option>INACTIVE</option>
+                    <option>BLOCKED</option>
+                  </select>
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">City</label>
+                  <input className="sa-input" value={form.city} onChange={(e) => setF("city", e.target.value)} placeholder="e.g., Pune" />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Area</label>
+                  <input className="sa-input" value={form.area} onChange={(e) => setF("area", e.target.value)} placeholder="e.g., Shivaji Nagar" />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Phone</label>
+                  <input className="sa-input" value={form.phone} onChange={(e) => setF("phone", e.target.value)} placeholder="+91..." />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Doctors on duty</label>
+                  <input className="sa-input" type="number" value={form.doctors_on_duty} onChange={(e) => setF("doctors_on_duty", Number(e.target.value))} />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Beds (Total)</label>
+                  <input className="sa-input" type="number" value={form.beds_total} onChange={(e) => setF("beds_total", Number(e.target.value))} />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Beds (Available)</label>
+                  <input className="sa-input" type="number" value={form.beds_available} onChange={(e) => setF("beds_available", Number(e.target.value))} />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">ICU (Total)</label>
+                  <input className="sa-input" type="number" value={form.icu_total} onChange={(e) => setF("icu_total", Number(e.target.value))} />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">ICU (Available)</label>
+                  <input className="sa-input" type="number" value={form.icu_available} onChange={(e) => setF("icu_available", Number(e.target.value))} />
+                </div>
               </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Status</label>
-                <select className="sa-input" value={form.status} onChange={(e) => setF("status", e.target.value)}>
-                  <option>ACTIVE</option>
-                  <option>INACTIVE</option>
-                  <option>BLOCKED</option>
-                </select>
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">City</label>
-                <input className="sa-input" value={form.city} onChange={(e) => setF("city", e.target.value)} placeholder="e.g., Pune" />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Area</label>
-                <input className="sa-input" value={form.area} onChange={(e) => setF("area", e.target.value)} placeholder="e.g., Shivaji Nagar" />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Phone</label>
-                <input className="sa-input" value={form.phone} onChange={(e) => setF("phone", e.target.value)} placeholder="+91..." />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Doctors on duty</label>
-                <input className="sa-input" type="number" value={form.doctors_on_duty} onChange={(e) => setF("doctors_on_duty", Number(e.target.value))} />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Beds (Total)</label>
-                <input className="sa-input" type="number" value={form.beds_total} onChange={(e) => setF("beds_total", Number(e.target.value))} />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Beds (Available)</label>
-                <input className="sa-input" type="number" value={form.beds_available} onChange={(e) => setF("beds_available", Number(e.target.value))} />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">ICU (Total)</label>
-                <input className="sa-input" type="number" value={form.icu_total} onChange={(e) => setF("icu_total", Number(e.target.value))} />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">ICU (Available)</label>
-                <input className="sa-input" type="number" value={form.icu_available} onChange={(e) => setF("icu_available", Number(e.target.value))} />
-              </div>
-            </div>
 
-            <div className="sa-formActions">
-              <button className="sa-btn" onClick={() => setModalOpen(false)}>
-                Cancel
-              </button>
-              <button className="sa-btn sa-primary" onClick={onSave}>
-                Save
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="sa-form">
-            <div className="sa-formGrid">
-              <div className="sa-formRow">
-                <label className="sa-label">Vehicle Number</label>
-                <input className="sa-input" value={form.vehicle_number} onChange={(e) => setF("vehicle_number", e.target.value)} placeholder="e.g., MH-12-AB-1234" />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Type</label>
-                <select className="sa-input" value={form.type} onChange={(e) => setF("type", e.target.value)}>
-                  <option>BLS</option>
-                  <option>ALS</option>
-                  <option>ICU</option>
-                </select>
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Status</label>
-                <select className="sa-input" value={form.status} onChange={(e) => setF("status", e.target.value)}>
-                  <option>AVAILABLE</option>
-                  <option>BUSY</option>
-                  <option>IN_SERVICE</option>
-                  <option>OFFLINE</option>
-                </select>
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">City</label>
-                <input className="sa-input" value={form.city} onChange={(e) => setF("city", e.target.value)} placeholder="e.g., Pune" />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Driver Name</label>
-                <input className="sa-input" value={form.driver} onChange={(e) => setF("driver", e.target.value)} placeholder="e.g., Suresh Patil" />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Driver Phone</label>
-                <input className="sa-input" value={form.driver_phone} onChange={(e) => setF("driver_phone", e.target.value)} placeholder="+91..." />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Active</label>
-                <select className="sa-input" value={String(form.is_active)} onChange={(e) => setF("is_active", e.target.value === "true")}>
-                  <option value="true">YES</option>
-                  <option value="false">NO</option>
-                </select>
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Location Lat</label>
-                <input
-                  className="sa-input"
-                  type="number"
-                  value={form.location?.lat ?? 0}
-                  onChange={(e) => setF("location", { ...(form.location || {}), lat: Number(e.target.value) })}
-                />
-              </div>
-              <div className="sa-formRow">
-                <label className="sa-label">Location Lng</label>
-                <input
-                  className="sa-input"
-                  type="number"
-                  value={form.location?.lng ?? 0}
-                  onChange={(e) => setF("location", { ...(form.location || {}), lng: Number(e.target.value) })}
-                />
+              <div className="sa-formActions">
+                <button className="sa-btn" onClick={() => setModalOpen(false)}>
+                  Cancel
+                </button>
+                <button className="sa-btn sa-primary" onClick={onSave}>
+                  Save
+                </button>
               </div>
             </div>
+          ) : (
+            <div className="sa-form">
+              <div className="sa-formGrid">
+                <div className="sa-formRow">
+                  <label className="sa-label">Vehicle Number</label>
+                  <input className="sa-input" value={form.vehicle_number} onChange={(e) => setF("vehicle_number", e.target.value)} placeholder="e.g., MH-12-AB-1234" />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Type</label>
+                  <select className="sa-input" value={form.type} onChange={(e) => setF("type", e.target.value)}>
+                    <option>BLS</option>
+                    <option>ALS</option>
+                    <option>ICU</option>
+                  </select>
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Status</label>
+                  <select className="sa-input" value={form.status} onChange={(e) => setF("status", e.target.value)}>
+                    <option>AVAILABLE</option>
+                    <option>BUSY</option>
+                    <option>IN_SERVICE</option>
+                    <option>OFFLINE</option>
+                  </select>
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">City</label>
+                  <input className="sa-input" value={form.city} onChange={(e) => setF("city", e.target.value)} placeholder="e.g., Pune" />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Driver Name</label>
+                  <input className="sa-input" value={form.driver} onChange={(e) => setF("driver", e.target.value)} placeholder="e.g., Suresh Patil" />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Driver Phone</label>
+                  <input className="sa-input" value={form.driver_phone} onChange={(e) => setF("driver_phone", e.target.value)} placeholder="+91..." />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Active</label>
+                  <select className="sa-input" value={String(form.is_active)} onChange={(e) => setF("is_active", e.target.value === "true")}>
+                    <option value="true">YES</option>
+                    <option value="false">NO</option>
+                  </select>
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Location Lat</label>
+                  <input
+                    className="sa-input"
+                    type="number"
+                    value={form.location?.lat ?? 0}
+                    onChange={(e) => setF("location", { ...(form.location || {}), lat: Number(e.target.value) })}
+                  />
+                </div>
+                <div className="sa-formRow">
+                  <label className="sa-label">Location Lng</label>
+                  <input
+                    className="sa-input"
+                    type="number"
+                    value={form.location?.lng ?? 0}
+                    onChange={(e) => setF("location", { ...(form.location || {}), lng: Number(e.target.value) })}
+                  />
+                </div>
+              </div>
 
-            <div className="sa-formActions">
-              <button className="sa-btn" onClick={() => setModalOpen(false)}>
-                Cancel
-              </button>
-              <button className="sa-btn sa-primary" onClick={onSave}>
-                Save
-              </button>
+              <div className="sa-formActions">
+                <button className="sa-btn" onClick={() => setModalOpen(false)}>
+                  Cancel
+                </button>
+                <button className="sa-btn sa-primary" onClick={onSave}>
+                  Save
+                </button>
+              </div>
             </div>
-          </div>
-        )}
-      </Modal>
+          )}
+        </Modal>
+      ) : null}
 
       <Drawer open={drawerOpen} title={drawerKind === "hospital" ? "Hospital Details" : "Ambulance Details"} onClose={closeDrawer}>
         {!drawerItem ? (
@@ -1358,15 +1174,21 @@ export default function SuperAdminDashboard() {
             </div>
 
             <div className="sa-detailActions">
-              <button className="sa-btn" onClick={() => openEdit("hospital", drawerItem.id)}>
-                Edit
-              </button>
-              <button className="sa-btn" onClick={() => onToggleHospitalStatus(drawerItem.id)}>
-                Toggle Status
-              </button>
-              <button className="sa-btn sa-danger" onClick={() => onDelete("hospital", drawerItem.id)}>
-                Delete
-              </button>
+              {editingEnabled ? (
+                <>
+                  <button className="sa-btn" onClick={() => openEdit("hospital", drawerItem.id)}>
+                    Edit
+                  </button>
+                  <button className="sa-btn" onClick={() => onToggleHospitalStatus(drawerItem.id)}>
+                    Toggle Status
+                  </button>
+                  <button className="sa-btn sa-danger" onClick={() => onDelete("hospital", drawerItem.id)}>
+                    Delete
+                  </button>
+                </>
+              ) : (
+                <span className="sa-muted sa-small">Read-only</span>
+              )}
             </div>
           </div>
         ) : (
@@ -1411,15 +1233,21 @@ export default function SuperAdminDashboard() {
             </div>
 
             <div className="sa-detailActions">
-              <button className="sa-btn" onClick={() => openEdit("ambulance", drawerItem.id)}>
-                Edit
-              </button>
-              <button className="sa-btn" onClick={() => onToggleActiveAmbulance(drawerItem.id)}>
-                Toggle Active
-              </button>
-              <button className="sa-btn sa-danger" onClick={() => onDelete("ambulance", drawerItem.id)}>
-                Delete
-              </button>
+              {editingEnabled ? (
+                <>
+                  <button className="sa-btn" onClick={() => openEdit("ambulance", drawerItem.id)}>
+                    Edit
+                  </button>
+                  <button className="sa-btn" onClick={() => onToggleActiveAmbulance(drawerItem.id)}>
+                    Toggle Active
+                  </button>
+                  <button className="sa-btn sa-danger" onClick={() => onDelete("ambulance", drawerItem.id)}>
+                    Delete
+                  </button>
+                </>
+              ) : (
+                <span className="sa-muted sa-small">Read-only</span>
+              )}
             </div>
           </div>
         )}

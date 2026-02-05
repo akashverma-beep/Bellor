@@ -38,7 +38,9 @@ const Login = () => {
 
       const role = res.data?.user?.role;
 
-      if (role === "HOSPITAL_ADMIN") {
+if (role === "SUPER_ADMIN") {
+        navigate("/super-admin");
+      } else if (role === "HOSPITAL_ADMIN") {
         navigate("/dashboard");
       } else if (role === "DOCTOR") {
         navigate("/doctor-dashboard");

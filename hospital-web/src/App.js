@@ -5,6 +5,7 @@ import Login from "./pages/Login/Login.jsx";
 import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import DoctorDashboard from "./pages/DoctorDashboard/DoctorDashboard.jsx";
 import PatientDetails from "./pages/PatientDetails/PatientDetails.jsx";
+import SuperAdminDashboard from "./pages/SuperAdminDashboard/SuperAdminDashboard.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
 function App() {
@@ -36,6 +37,14 @@ function App() {
           element={
             <ProtectedRoute>
               <PatientDetails />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/super-admin"
+          element={
+            <ProtectedRoute>
+              <SuperAdminDashboard />
             </ProtectedRoute>
           }
         />
