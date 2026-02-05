@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login/Login.jsx";
 import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import DoctorDashboard from "./pages/DoctorDashboard/DoctorDashboard.jsx";
+import PatientDetails from "./pages/PatientDetails/PatientDetails.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
 function App() {
@@ -30,7 +31,14 @@ function App() {
             </ProtectedRoute>
           }
         />
-
+        <Route
+          path="/doctor/patient/:id"
+          element={
+            <ProtectedRoute>
+              <PatientDetails />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>

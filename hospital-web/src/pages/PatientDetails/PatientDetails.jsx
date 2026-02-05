@@ -102,7 +102,7 @@ export default function PatientDetails() {
     { name: "Blood Test", date: "Today", status: "Pending" },
   ]);
 
-  const back = () => navigate("/dashboard");
+  const back = () => navigate("/doctor-dashboard");
 
   const pillClass = isCritical ? "pd-pill pd-pill-red" : "pd-pill pd-pill-green";
 
