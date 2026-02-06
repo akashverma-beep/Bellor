@@ -8,10 +8,8 @@ import 'package:geolocator/geolocator.dart';
 // Import services and config
 import '../services/auth_api.dart';
 import '../config/api_constants.dart';
-
-// Import patient registration screen
-import 'condition_selection_screen.dart';
-import 'patient_registration_screen.dart';
+import '../services/trip_api.dart';
+import 'active_trip_screen.dart';
 
 class HospitalSelectionScreen extends StatefulWidget {
   final String emergencyType;
@@ -56,16 +54,13 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   Set<String> _selectedDepartments = {};
   Set<String> _selectedEquipment = {};
 
-  // Selected hospital
+  // State variables for backend integration
+  List<Map<String, dynamic>> _items = [];
   Map<String, dynamic>? _selectedHospital;
-
-  // Loading state
-  bool _isLoading = false;
-  bool _isSearching = false;
-
-  List<Map<String, dynamic>> _allHospitals = [];
-
-  List<Map<String, dynamic>> _filteredHospitals = [];
+  double? _lat;
+  double? _lng;
+  bool _loading = false;
+  Timer? _debounce;
 
   // Filter options
   final List<String> _hospitalTypes = ['Ayushman Card', 'Government', 'Private'];
@@ -153,14 +148,11 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
       _slideController.forward();
     });
 
-    // Initialize filtered hospitals
-    _filteredHospitals = List.from(_allHospitals);
-
     // Setup search listener
     _searchController.addListener(_onSearchChanged);
 
-    // Fetch hospitals from database
-    _loadHospitalsFromDb();
+    // Load nearby hospitals from backend
+    _loadNearby();
   }
 
   @override
@@ -170,132 +162,255 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     _filterController.dispose();
     _searchController.dispose();
     _searchDebounce?.cancel();
+    _debounce?.cancel();
     super.dispose();
   }
 
-  Future<void> _loadHospitalsFromDb() async {
-  setState(() => _isLoading = true);
+  Future<void> _loadNearby() async {
+    setState(() => _loading = true);
 
-  try {
-    // ✅ Get current GPS
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
+    try {
+      // Get location permission
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        setState(() => _loading = false);
+        _showSnackBar('Location permission denied', _warningAmber);
+        return;
+      }
+
+      // Get current position
+      final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+      _lat = pos.latitude;
+      _lng = pos.longitude;
+
+      // Call nearby API
+      final uri = Uri.parse("${ApiConstants.baseUrl}/api/places/nearby?lat=$_lat&lng=$_lng&radiusM=15000");
+      final headers = await AuthApi.authHeaders();
+      headers["Content-Type"] = "application/json";
+
+      final res = await http.get(uri, headers: headers);
+
+Map<String, dynamic> data = {};
+try {
+  data = jsonDecode(res.body) as Map<String, dynamic>;
+} catch (_) {
+  setState(() => _loading = false);
+  _showSnackBar("Route not found or non-JSON response (${res.statusCode})", _emergencyRed);
+  print("❌ Nearby non-JSON: ${res.statusCode} ${res.body}");
+  return;
+}
+
+
+      if (res.statusCode < 200 || res.statusCode >= 300 || data["success"] != true) {
+        setState(() => _loading = false);
+        _showSnackBar(data["message"] ?? "Failed to load hospitals", _emergencyRed);
+        return;
+      }
+
+      final items = (data["items"] as List).cast<Map<String, dynamic>>();
+      
+      // Map response to UI format
+      final mapped = items.map((item) {
+        final distanceKm = (item["distanceKm"] ?? item["distance"] ?? 0).toDouble();
+        return {
+          "id": item["id"]?.toString() ?? "",
+          "name": item["name"] ?? "Unknown Hospital",
+          "address": item["address"] ?? item["formatted_address"] ?? "",
+          "distance": distanceKm,
+          "rating": (item["rating"] ?? 0).toDouble(),
+          "hospitalId": item["hospitalId"]?.toString(),
+          "placeId": item["placeId"]?.toString(),
+          "type": _determineHospitalType(item),
+          "hasAyushman": false, // Default
+          "departments": <String>[],
+          "equipment": <String>[],
+          "icon": Icons.local_hospital,
+          "color": const Color(0xFF0066CC),
+          "rawData": item, // Keep original data for resolving hospital ID
+        };
+      }).toList();
+
+      setState(() {
+        _items = mapped;
+        _loading = false;
+      });
+      
+      _filterHospitals();
+    } catch (e) {
+      setState(() => _loading = false);
+      _showSnackBar("Failed to load nearby hospitals", _emergencyRed);
+      print("❌ _loadNearby error: $e");
     }
-    if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-      setState(() => _isLoading = false);
-      _showSnackBar('Location permission denied', _warningAmber);
+  }
+
+  String _determineHospitalType(Map<String, dynamic> item) {
+    final name = (item["name"] as String?)?.toLowerCase() ?? "";
+    if (name.contains("government") || name.contains("govt") || name.contains("civil")) {
+      return "Government";
+    } else if (name.contains("private") || name.contains("clinic")) {
+      return "Private";
+    }
+    return "Unknown";
+  }
+
+  void _onSearchChanged() {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      final q = _searchController.text.trim();
+      if (q.isEmpty) {
+        _loadNearby();
+      } else {
+        _searchRemote(q);
+      }
+    });
+  }
+
+  Future<void> _searchRemote(String q) async {
+    if (_lat == null || _lng == null) return;
+    
+    setState(() => _loading = true);
+
+    try {
+      final uri = Uri.parse("${ApiConstants.baseUrl}/api/places/search?q=${Uri.encodeComponent(q)}&lat=$_lat&lng=$_lng&radiusM=25000");
+      final headers = await AuthApi.authHeaders();
+      headers["Content-Type"] = "application/json";
+
+      final res = await http.get(uri, headers: headers);
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+
+      if (res.statusCode < 200 || res.statusCode >= 300 || data["success"] != true) {
+        setState(() => _loading = false);
+        _showSnackBar(data["message"] ?? "Search failed", _emergencyRed);
+        return;
+      }
+
+      final items = (data["items"] as List).cast<Map<String, dynamic>>();
+      
+      // Map response to UI format
+      final mapped = items.map((item) {
+        final distanceKm = (item["distanceKm"] ?? item["distance"] ?? 0).toDouble();
+        return {
+          "id": item["id"]?.toString() ?? "",
+          "name": item["name"] ?? "Unknown Hospital",
+          "address": item["address"] ?? item["formatted_address"] ?? "",
+          "distance": distanceKm,
+          "rating": (item["rating"] ?? 0).toDouble(),
+          "hospitalId": item["hospitalId"]?.toString(),
+          "placeId": item["placeId"]?.toString(),
+          "type": _determineHospitalType(item),
+          "hasAyushman": false, // Default
+          "departments": <String>[],
+          "equipment": <String>[],
+          "icon": Icons.local_hospital,
+          "color": const Color(0xFF0066CC),
+          "rawData": item, // Keep original data for resolving hospital ID
+        };
+      }).toList();
+
+      setState(() {
+        _items = mapped;
+        _loading = false;
+      });
+      
+      _filterHospitals();
+    } catch (e) {
+      setState(() => _loading = false);
+      _showSnackBar("Search failed: $e", _emergencyRed);
+      print("❌ _searchRemote error: $e");
+    }
+  }
+
+  Future<void> _continue() async {
+    if (_selectedHospital == null) {
+      _showSnackBar("Please select a hospital", _warningAmber);
+      return;
+    }
+    if (widget.patientData == null) {
+      _showSnackBar("Patient data missing (go back & fill patient details)", _emergencyRed);
+      return;
+    }
+    if (_lat == null || _lng == null) {
+      _showSnackBar("Location missing", _emergencyRed);
       return;
     }
 
-    final pos = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+    setState(() => _loading = true);
 
-    // ✅ Call backend nearby hospitals
-    final uri = Uri.parse(
-      "${ApiConstants.baseUrl}/api/hospital/nearby?lat=${pos.latitude}&lng=${pos.longitude}&radiusKm=30",
-    );
+    try {
+      // ✅ If already mapped to DB hospitalId use it, else resolve from place
+      String? hospitalId = _selectedHospital!["hospitalId"]?.toString();
+      if (hospitalId == null || hospitalId.isEmpty) {
+        hospitalId = await TripApi.resolveHospitalIdFromPlace(place: _selectedHospital!["rawData"]);
+      }
 
-    final headers = await AuthApi.authHeaders();
-    headers["Content-Type"] = "application/json";
+      final patient = widget.patientData!;
+      final res = await TripApi.createTrip(
+        emergencyLevel: widget.emergencyType, // GREEN
+        ambulanceId: widget.selectedAmbulance["id"],
+        driverId: widget.selectedDriver["id"],
+        selectedHospitalId: hospitalId,
+        patient: {
+          "name": patient["patientName"],
+          "phone": patient["patientPhone"],
+          "age": patient["age"],
+          "gender": patient["gender"] ?? "",
+          "notes": patient["symptoms"] ?? "",
+        },
+        relativePhone: patient["relativePhone"],
+        lat: _lat!,
+        lng: _lng!,
+      );
 
-    final res = await http.get(uri, headers: headers);
-    final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final tripId = res["trip"]["id"].toString();
+      setState(() => _loading = false);
 
-    if (res.statusCode < 200 || res.statusCode >= 300 || data["success"] != true) {
-      throw Exception(data["message"] ?? "Failed to load hospitals");
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ActiveTripScreen(
+            tripId: tripId,
+            emergencyType: widget.emergencyType,
+            condition: widget.condition,
+            selectedAmbulance: widget.selectedAmbulance,
+            selectedDriver: widget.selectedDriver,
+            staffName: widget.staffName,
+            staffRole: widget.staffRole,
+            patientName: patient["patientName"] ?? "",
+            relativeMobile: patient["relativePhone"] ?? "",
+            patientPhone: patient["patientPhone"] ?? "",
+            patientAge: patient["age"] ?? "",
+            patientGender: patient["gender"] ?? "",
+            patientSymptoms: patient["symptoms"] ?? "",
+            selectedHospital: {
+              "id": hospitalId,
+              "name": _selectedHospital!["name"],
+              "address": _selectedHospital!["address"] ?? "",
+              "distance": _selectedHospital!["distance"] ?? 0,
+              "rating": _selectedHospital!["rating"] ?? 0,
+            },
+          ),
+        ),
+      );
+    } catch (e) {
+      setState(() => _loading = false);
+      _showSnackBar("Trip create failed: $e", _emergencyRed);
+      print("❌ Trip creation error: $e");
     }
-
-    final items = (data["items"] as List).cast<Map<String, dynamic>>();
-
-    // ✅ Map backend response -> UI format
-    final mapped = items.map((h) {
-      final isRegistered = h["is_registered"] == true;
-      return {
-        "id": h["id"], // ✅ REAL DB ID
-        "name": h["name"] ?? "Unknown Hospital",
-        "type": isRegistered ? "KNOWN" : "UNKNOWN",
-        "address": "", // backend me address field nahi hai abhi
-        "distance": (h["distanceKm"] ?? 0).toDouble(),
-        "rating": 4.0,
-        "hasAyushman": false,
-        "departments": <String>[],
-        "equipment": <String>[],
-        "icon": Icons.local_hospital,
-        "color": const Color(0xFF0066CC),
-      };
-    }).toList();
-
-    setState(() {
-      _allHospitals = mapped;
-      _filteredHospitals = List.from(_allHospitals);
-      _isLoading = false;
-    });
-
-    _filterHospitals();
-  } catch (e) {
-    setState(() => _isLoading = false);
-    _showSnackBar("Hospitals load failed", _emergencyRed);
-    print("❌ _loadHospitalsFromDb error: $e");
-  }
-}
-
-  void _onSearchChanged() {
-    _searchDebounce?.cancel();
-    _searchDebounce = Timer(_searchDebounceDuration, () {
-      _filterHospitals();
-    });
   }
 
   void _filterHospitals() {
     setState(() {
-      _isSearching = true;
-    });
+      final query = _searchController.text.toLowerCase().trim();
 
-    final query = _searchController.text.toLowerCase().trim();
-
-    Future.delayed(const Duration(milliseconds: 200), () {
-      setState(() {
-        _filteredHospitals = _allHospitals.where((hospital) {
-          // Search filter
-          final nameMatch = hospital['name'].toLowerCase().contains(query);
-          final addressMatch = hospital['address'].toLowerCase().contains(query);
-          final searchMatch = query.isEmpty || nameMatch || addressMatch;
-
-          // Type filters
-          bool typeMatch = _selectedHospitalTypes.isEmpty;
-          if (_selectedHospitalTypes.isNotEmpty) {
-            if (_selectedHospitalTypes.contains('Ayushman Card')) {
-              typeMatch = hospital['hasAyushman'] == true;
-            }
-            if (_selectedHospitalTypes.contains('Government')) {
-              typeMatch = typeMatch || hospital['type'] == 'Government';
-            }
-            if (_selectedHospitalTypes.contains('Private')) {
-              typeMatch = typeMatch || hospital['type'] == 'Private';
-            }
-          }
-
-          // Department filters
-          bool departmentMatch = _selectedDepartments.isEmpty;
-          if (_selectedDepartments.isNotEmpty) {
-            departmentMatch = _selectedDepartments.any(
-                  (dept) => hospital['departments'].contains(dept),
-            );
-          }
-
-          // Equipment filters
-          bool equipmentMatch = _selectedEquipment.isEmpty;
-          if (_selectedEquipment.isNotEmpty) {
-            equipmentMatch = _selectedEquipment.any(
-                  (eq) => hospital['equipment'].contains(eq),
-            );
-          }
-
-          return searchMatch && typeMatch && departmentMatch && equipmentMatch;
-        }).toList();
-
-        _isSearching = false;
-      });
+      // Apply search filter only (since we don't have detailed filter data from backend)
+      _items = _items.where((hospital) {
+        final nameMatch = hospital['name'].toLowerCase().contains(query);
+        final addressMatch = hospital['address'].toLowerCase().contains(query);
+        return query.isEmpty || nameMatch || addressMatch;
+      }).toList();
     });
   }
 
@@ -345,7 +460,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
       _selectedDepartments.clear();
       _selectedEquipment.clear();
       _searchController.clear();
-      _filteredHospitals = List.from(_allHospitals);
+      _loadNearby();
     });
   }
 
@@ -353,114 +468,6 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     setState(() {
       _selectedHospital = hospital;
     });
-  }
-
-  Future<void> _handleContinue() async {
-    print('Continue button tapped');
-    print('Selected hospital: $_selectedHospital');
-    print('Is loading: $_isLoading');
-
-    if (_selectedHospital == null) {
-      print('No hospital selected, showing snackbar');
-      _showSnackBar('Please select a hospital', _warningAmber);
-      return;
-    }
-
-    if (_isLoading) {
-      print('Already loading, ignoring tap');
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      // Save hospital selection
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('selected_hospital_id', _selectedHospital!['id']);
-      await prefs.setString('selected_hospital_name', _selectedHospital!['name']);
-
-      // Add delay for smooth transition
-      await Future.delayed(const Duration(milliseconds: 300));
-
-      setState(() {
-        _isLoading = false;
-      });
-
-      print('Navigating to Condition Selection...');
-
-      // ✅ CORRECT FIX: Navigate to ConditionSelectionScreen (NOT PatientRegistration)
-      _navigateToConditionSelection();
-
-    } catch (e) {
-      print('Error during continue: $e');
-      setState(() {
-        _isLoading = false;
-      });
-      _showSnackBar('An error occurred', _emergencyRed);
-    }
-  }
-
-  void _navigateToPatientRegistration() {
-    // Pehle check karo ki hospital select hua hai
-    if (_selectedHospital == null) {
-      _showSnackBar('Please select a hospital', _warningAmber);
-      return;
-    }
-
-    // ✅ CORRECT: Navigate to PatientRegistrationScreen
-    Navigator.push(
-      context,
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 800),
-        pageBuilder: (context, animation, secondaryAnimation) {
-          return FadeTransition(
-            opacity: animation,
-            child: PatientRegistrationScreen(
-              emergencyType: widget.emergencyType,
-              condition: widget.condition,
-              selectedAmbulance: widget.selectedAmbulance,
-              selectedDriver: widget.selectedDriver,
-              selectedHospital: _selectedHospital!, // ✅ YEH PASS KARO
-              staffName: widget.staffName,
-              staffRole: widget.staffRole,
-              patientData: widget.patientData, // ✅ Patient data pass karo
-            ),
-          );
-        },
-      ),
-    );
-  }
-  
-  // ✅ NEW METHOD: Navigate to Condition Selection
-  void _navigateToConditionSelection() {
-    // Pehle check karo ki hospital select hua hai
-    if (_selectedHospital == null) {
-      _showSnackBar('Please select a hospital', _warningAmber);
-      return;
-    }
-
-    // ✅ YEH FIX HAI: ConditionSelectionScreen mein navigate karo
-    Navigator.push(
-      context,
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 800),
-        pageBuilder: (context, animation, secondaryAnimation) {
-          return FadeTransition(
-            opacity: animation,
-            child: ConditionSelectionScreen(
-              emergencyType: widget.emergencyType,
-              selectedAmbulance: widget.selectedAmbulance,
-              selectedDriver: widget.selectedDriver,
-              staffName: widget.staffName,
-              staffRole: widget.staffRole,
-              selectedHospital: _selectedHospital!, // ✅ Hospital pass karo
-            ),
-          );
-        },
-      ),
-    );
   }
 
   void _showSnackBar(String message, Color color) {
@@ -1026,7 +1033,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                           ),
                                           const SizedBox(width: 3),
                                           Text(
-                                            hospital['rating'].toString(),
+                                            hospital['rating'].toStringAsFixed(1),
                                             style: TextStyle(
                                               color: Colors.white,
                                               fontSize: 11,
@@ -1062,6 +1069,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                 color: Colors.white.withOpacity(0.8),
                                 fontSize: 13,
                               ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           Container(
@@ -1080,7 +1089,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  '${hospital['distance']} km',
+                                  '${hospital['distance'].toStringAsFixed(1)} km',
                                   style: TextStyle(
                                     color: _primaryBlue,
                                     fontSize: 12,
@@ -1093,122 +1102,38 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         ],
                       ),
 
-                      const SizedBox(height: 16),
-
-                      // Departments
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Departments:',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
-                              fontSize: 12,
+                      // Show if this is a registered hospital
+                      if (hospital['hospitalId'] != null && hospital['hospitalId'].isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: _successGreen.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: _successGreen.withOpacity(0.2)),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: (hospital['departments'] as List<dynamic>)
-                                .take(3)
-                                .map((dept) => Container(
-                              constraints: BoxConstraints(
-                                maxWidth: 150,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _glassWhite,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                dept.toString(),
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.8),
-                                  fontSize: 10,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                maxLines: 1,
-                              ),
-                            ))
-                                .toList(),
-                          ),
-                          if ((hospital['departments'] as List).length > 3)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text(
-                                '+${(hospital['departments'] as List).length - 3} more',
-                                style: TextStyle(
-                                  color: _accentCyan,
-                                  fontSize: 10,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Equipment
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Equipment:',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: (hospital['equipment'] as List<dynamic>)
-                                .take(4)
-                                .map((eq) => Container(
-                              constraints: BoxConstraints(
-                                maxWidth: 120,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _successGreen.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: _successGreen.withOpacity(0.2),
-                                ),
-                              ),
-                              child: Text(
-                                eq.toString(),
-                                style: TextStyle(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.verified,
                                   color: _successGreen,
-                                  fontSize: 10,
-                                  overflow: TextOverflow.ellipsis,
+                                  size: 14,
                                 ),
-                                maxLines: 1,
-                              ),
-                            ))
-                                .toList(),
-                          ),
-                          if ((hospital['equipment'] as List).length > 4)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text(
-                                '+${(hospital['equipment'] as List).length - 4} more',
-                                style: TextStyle(
-                                  color: _accentCyan,
-                                  fontSize: 10,
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Registered Hospital',
+                                  style: TextStyle(
+                                    color: _successGreen,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                        ],
-                      ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -1224,12 +1149,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     return Container(
       margin: const EdgeInsets.only(top: 8, bottom: 0),
       child: GestureDetector(
-        onTap: () {
-          debugPrint('🎯 Button TAPPED!');
-          debugPrint('Selected Hospital: $_selectedHospital');
-          debugPrint('Is Loading: $_isLoading');
-          _handleContinue();
-        },
+        onTap: _continue,
         child: Container(
           height: 56,
           width: double.infinity,
@@ -1237,12 +1157,12 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: _selectedHospital != null
+              colors: _selectedHospital != null && !_loading
                   ? [_successGreen, _successGreen.withOpacity(0.8)]
                   : [Colors.grey[700]!, Colors.grey[800]!],
             ),
             borderRadius: BorderRadius.circular(16),
-            boxShadow: _selectedHospital != null
+            boxShadow: _selectedHospital != null && !_loading
                 ? [
               BoxShadow(
                 color: _successGreen.withOpacity(0.5),
@@ -1254,7 +1174,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                 : null,
           ),
           child: Center(
-            child: _isLoading
+            child: _loading
                 ? const SizedBox(
               width: 24,
               height: 24,
@@ -1269,7 +1189,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                 const SizedBox(width: 12),
                 Flexible(
                   child: Text(
-                    "CONTINUE TO PATIENT REGISTRATION",
+                    "CONTINUE TO ACTIVE TRIP",
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -1386,7 +1306,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                       _buildFiltersPanel(),
                       const SizedBox(height: 24),
 
-                      // Results count
+                      // Results count and loading indicator
                       SlideTransition(
                         position: _slideAnimation,
                         child: FadeTransition(
@@ -1394,13 +1314,13 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                           child: Row(
                             children: [
                               Text(
-                                '${_filteredHospitals.length} hospitals found',
+                                '${_items.length} hospitals found',
                                 style: TextStyle(
                                   color: Colors.white.withOpacity(0.7),
                                   fontSize: 14,
                                 ),
                               ),
-                              if (_isSearching)
+                              if (_loading)
                                 Padding(
                                   padding: const EdgeInsets.only(left: 8),
                                   child: SizedBox(
@@ -1419,10 +1339,10 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                       const SizedBox(height: 16),
 
                       // Hospitals list
-                      ..._filteredHospitals.map(_buildHospitalCard).toList(),
+                      ..._items.map(_buildHospitalCard).toList(),
 
                       // No results message
-                      if (_filteredHospitals.isEmpty)
+                      if (_items.isEmpty && !_loading)
                         SlideTransition(
                           position: _slideAnimation,
                           child: FadeTransition(
@@ -1489,10 +1409,37 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                           ),
                         ),
 
-                      // Continue button - FIXED POSITION
-                      SizedBox(height: _filteredHospitals.isEmpty ? 24 : 16),
+                      // Loading indicator when loading
+                      if (_loading && _items.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(40),
+                          child: Column(
+                            children: [
+                              SizedBox(
+                                width: 40,
+                                height: 40,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 3,
+                                  color: _successGreen,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Loading hospitals...',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.7),
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                      // Continue button
+                      SizedBox(height: _items.isEmpty ? 24 : 16),
                       _buildContinueButton(),
-                      const SizedBox(height: 8), // Bottom padding
+                      const SizedBox(height: 8),
                     ],
                   ),
                 ),

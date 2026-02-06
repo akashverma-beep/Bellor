@@ -1,16 +1,10 @@
 const { ApiError } = require("../utils/ApiError");
 const { Ambulance, Driver, Patient, Hospital, EmergencyTrip, GPSLog, User } = require("../models");
-const { sendSms, sendWhatsapp, voiceCall, placesNearby } = require("../utils/notify");
+const { sendSms, sendWhatsapp, voiceCall } = require("../utils/notify");
 const { env } = require("../config/env");
 
-// ✅ Allowed status values used by Mobile + Web
-const ALLOWED_STATUS = new Set([
-  "PATIENT_ONBOARD",
-  "ON_WAY",
-  "ON_THE_WAY", // legacy
-  "REACHED_HOSPITAL",
-  "PATIENT_ADMITTED",
-]);
+// ✅ Use switchable Places (GOOGLE/OSM/AUTO + cache + limiter)
+const { nearbyHospitals: placesNearby } = require("../services/places.service");
 
 function haversineKm(lat1, lon1, lat2, lon2) {
   const toRad = (d) => (d * Math.PI) / 180;
@@ -23,22 +17,87 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-async function pickNearestHospitalDB(lat, lng) {
-  const hospitals = await Hospital.findAll({
-    attributes: ["id", "name", "phone", "latitude", "longitude", "is_registered"],
-    where: { is_registered: true }, // prefer known hospitals
-    limit: 500,
-  });
-
-  let best = null;
-  for (const h of hospitals) {
-    if (h.latitude == null || h.longitude == null) continue;
-    const d = haversineKm(lat, lng, Number(h.latitude), Number(h.longitude));
-    if (!best || d < best.distanceKm) best = { hospital: h, distanceKm: d };
-  }
-  return best?.hospital || null;
+function isMultiSpecialtyName(name = "") {
+  const n = String(name).toLowerCase();
+  return (
+    n.includes("multi") ||
+    n.includes("multispecial") ||
+    n.includes("multi-special") ||
+    n.includes("super specialty") ||
+    n.includes("superspecial") ||
+    n.includes("medical college") ||
+    n.includes("institute") ||
+    n.includes("research") ||
+    n.includes("care hospital")
+  );
 }
 
+// lower score = better
+function scoreHospital({ distanceKm, rating, userRatingCount, name }) {
+  const r = Number(rating || 0);
+  const c = Number(userRatingCount || 0);
+  const d = Number(distanceKm || 999);
+
+  const bonus = isMultiSpecialtyName(name) ? -0.6 : 0; // multispeciality boost
+  const reviewBoost = Math.log10(c + 1); // 0..~5
+
+  return d * 0.7 - r * 1.2 - reviewBoost * 0.35 + bonus;
+}
+
+async function upsertGoogleHospital(place) {
+  // place normalized: { placeId,name,address,lat,lng,rating,userRatingCount }
+  if (!place?.placeId) return null;
+
+  const existing = await Hospital.findOne({ where: { google_place_id: place.placeId } });
+  if (existing) return existing;
+
+  const created = await Hospital.create({
+    name: place.name || "Google Hospital",
+    phone: null,
+    latitude: place.lat ?? null,
+    longitude: place.lng ?? null,
+    is_registered: false,
+    source: "GOOGLE",
+    google_place_id: place.placeId,
+    rating: place.rating ?? null,
+    user_rating_count: place.userRatingCount ?? null,
+  });
+
+  return created;
+}
+
+// ✅ IMPORTANT: match your DB enum values
+// Change these two strings to your exact ENUM values if needed:
+function normalizeAmbulanceStatus(kind) {
+  // kind: "ON_DUTY" | "AVAILABLE"
+  // If your enum is "ON_DUTY"/"AVAILABLE" then return that.
+  // If your enum is "On Duty"/"Available" then return that.
+  if (kind === "ON_DUTY") return process.env.AMBULANCE_STATUS_ON_DUTY || "On Duty";
+  return process.env.AMBULANCE_STATUS_AVAILABLE || "Available";
+}
+function normalizeDriverStatus(kind) {
+  if (kind === "ON_DUTY") return process.env.DRIVER_STATUS_ON_DUTY || "On Duty";
+  return process.env.DRIVER_STATUS_AVAILABLE || "Available";
+}
+
+const ALLOWED_TRIP_STATUS = new Set([
+  "PATIENT_ONBOARD",
+  "ON_WAY",
+  "REACHED_HOSPITAL",
+  "PATIENT_ADMITTED",
+]);
+
+function normalizeTripStatus(raw) {
+  let status = String(raw || "").trim().toUpperCase();
+  if (status === "ON_THE_WAY") status = "ON_WAY";
+  if (status === "REACHED") status = "REACHED_HOSPITAL";
+  if (status === "REACHED_HOSPITAL") status = "REACHED_HOSPITAL";
+  if (status === "PATIENT_ON_BOARD") status = "PATIENT_ONBOARD";
+  if (status === "ADMITTED" || status === "PATIENT_ADMIT") status = "PATIENT_ADMITTED";
+  return status;
+}
+
+// ✅ POST /api/trips
 async function createTrip(req, res, next) {
   try {
     const staffId = req.user?.id;
@@ -48,7 +107,8 @@ async function createTrip(req, res, next) {
       emergencyLevel, // "RED" | "GREEN"
       ambulanceId,
       driverId,
-      selectedHospitalId, // only GREEN
+      selectedHospitalId, // DB hospital id (GREEN)
+      selectedHospital,   // Google hospital object (GREEN) {placeId,name,address,lat,lng,rating,userRatingCount}
       patient,
       relativePhone,
       currentLocation, // {lat,lng}
@@ -60,49 +120,67 @@ async function createTrip(req, res, next) {
     if (!relativePhone) throw new ApiError(400, "relativePhone required");
     if (!currentLocation?.lat || !currentLocation?.lng) throw new ApiError(400, "currentLocation required");
 
-    console.log("📥 createTrip payload:", { body: req.body, staffId });
-
-    // ✅ Create Patient (REGISTER time pe patient table me save)
-    // Note: Patient model me phone/notes nahi hai, isliye symptoms me store kar rahe.
+    // ✅ Create Patient (REGISTER time)
     const p = await Patient.create({
       name: patient.name,
-      relative_phone: relativePhone,
+      phone: patient.phone || null,
       age: patient.age || null,
       gender: patient.gender || null,
-      symptoms: patient.symptoms || patient.notes || null,
+      notes: patient.notes || null,
+      relative_phone: relativePhone,
     });
 
-    // Hospital choose
     let hospital = null;
 
+    // ---------------- GREEN: user selects hospital ----------------
     if (emergencyLevel === "GREEN") {
-      if (!selectedHospitalId) throw new ApiError(400, "selectedHospitalId required for GREEN");
-      hospital = await Hospital.findByPk(selectedHospitalId);
-      if (!hospital) throw new ApiError(404, "Selected hospital not found");
-    } else {
-      // RED => auto nearest
-      hospital = await pickNearestHospitalDB(Number(currentLocation.lat), Number(currentLocation.lng));
-
-      // fallback: Google Places + temporary hospital (unknown)
-      if (!hospital) {
-        const places = await placesNearby(Number(currentLocation.lat), Number(currentLocation.lng), 15000, "hospital");
-        const first = places && places.length ? places[0] : null;
-        if (first) {
-          const loc = first.geometry?.location || {};
-          hospital = await Hospital.create({
-            name: first.name || "Unknown Hospital",
-            phone: first.international_phone_number || null,
-            latitude: loc.lat || null,
-            longitude: loc.lng || null,
-            is_registered: false,
-          });
-        }
+      if (selectedHospitalId) {
+        hospital = await Hospital.findByPk(selectedHospitalId);
+        if (!hospital) throw new ApiError(404, "Selected hospital not found (DB id)");
+      } else if (selectedHospital?.placeId) {
+        hospital = await upsertGoogleHospital(selectedHospital);
+        if (!hospital) throw new ApiError(400, "selectedHospital invalid");
+      } else {
+        throw new ApiError(400, "selectedHospitalId or selectedHospital(placeId) required for GREEN");
       }
-
-      if (!hospital) throw new ApiError(404, "No hospital found to auto-select (add hospitals lat/lng)");
     }
 
-    // ✅ Create trip with PATIENT_ONBOARD status
+    // ---------------- RED: auto-select best nearby ----------------
+    if (emergencyLevel === "RED") {
+      const lat = Number(currentLocation.lat);
+      const lng = Number(currentLocation.lng);
+
+      // ✅ from places.service (auto: google -> osm fallback)
+      const places = await placesNearby({ lat, lng, radiusM: 15000 });
+
+      const candidates = (places || [])
+        .filter((x) => x.lat != null && x.lng != null)
+        .map((x) => {
+          const distanceKm = haversineKm(lat, lng, Number(x.lat), Number(x.lng));
+          const score = scoreHospital({
+            distanceKm,
+            rating: x.rating,
+            userRatingCount: x.userRatingCount,
+            name: x.name,
+          });
+          return { ...x, distanceKm, score };
+        })
+        .sort((a, b) => a.score - b.score);
+
+      const best = candidates[0];
+      if (!best) throw new ApiError(404, "No hospitals found nearby");
+
+      // If best is DB hospital (already has id) OR google hospital (placeId)
+      if (best.id) {
+        hospital = await Hospital.findByPk(best.id);
+      } else if (best.placeId) {
+        hospital = await upsertGoogleHospital(best);
+      }
+
+      if (!hospital) throw new ApiError(404, "Unable to select hospital");
+    }
+
+    // ✅ Create trip with PATIENT_ONBOARD
     const trip = await EmergencyTrip.create({
       ambulance_id: ambulanceId,
       driver_id: driverId,
@@ -113,8 +191,6 @@ async function createTrip(req, res, next) {
       status: "PATIENT_ONBOARD",
     });
 
-    console.log("✅ Trip created:", { tripId: trip.id, ambulanceId, driverId, hospitalId: hospital.id });
-
     // Save first GPS
     await GPSLog.create({
       trip_id: trip.id,
@@ -122,9 +198,15 @@ async function createTrip(req, res, next) {
       longitude: Number(currentLocation.lng),
     });
 
-    // Update statuses
-    await Ambulance.update({ status: "On Duty" }, { where: { id: ambulanceId } });
-    await Driver.update({ status: "On Duty" }, { where: { id: driverId } });
+    // ✅ Update resources to On Duty
+    await Ambulance.update(
+      { status: normalizeAmbulanceStatus("ON_DUTY") },
+      { where: { id: ambulanceId } }
+    );
+    await Driver.update(
+      { status: normalizeDriverStatus("ON_DUTY") },
+      { where: { id: driverId } }
+    );
 
     // Relative user auto-create
     const relativeUser =
@@ -134,17 +216,20 @@ async function createTrip(req, res, next) {
     // Notify hospital
     try {
       if (hospital.is_registered) {
-        const io = require("../config/socket").getIO();
-        io.to(`hospital:${hospital.id}`).emit("trip:new", {
-          tripId: trip.id,
-          emergencyLevel,
-          patient: { id: p.id, name: p.name },
-          ambulanceId: ambulanceId,
-        });
+        const io = req.app?.get?.("io");
+        if (io) {
+          io.to(`hospital:${hospital.id}`).emit("trip:new", {
+            tripId: trip.id,
+            emergencyLevel,
+            patient: { id: p.id, name: p.name },
+            ambulanceId,
+          });
+        }
       } else {
         const msg = `Emergency alert from Bellor. An ambulance is arriving shortly. Emergency: ${emergencyLevel}. Track: ${
           env.TRACK_BASE_URL || ""
         }/track/${trip.id}`;
+
         if (hospital.phone) {
           await sendSms(hospital.phone, msg);
           await sendWhatsapp(hospital.phone, msg);
@@ -168,69 +253,41 @@ async function createTrip(req, res, next) {
           is_registered: hospital.is_registered,
           latitude: hospital.latitude,
           longitude: hospital.longitude,
+          google_place_id: hospital.google_place_id || null,
+          source: hospital.source || "DB",
+          rating: hospital.rating || null,
+          user_rating_count: hospital.user_rating_count || null,
         },
       },
-      relativeLogin: {
-        phone: relativeUser.phone,
-        password: "123456",
-      },
+      relativeLogin: { phone: relativeUser.phone, password: "123456" },
     });
   } catch (e) {
     next(e);
   }
 }
 
-// ✅ PATCH /api/trip/:id/status
-// Updates EmergencyTrip.status. If status becomes PATIENT_ADMITTED, also updates Patient.discharge_status.
+// ✅ PATCH /api/trips/:id/status
 async function updateTripStatus(req, res, next) {
   try {
     const { id } = req.params;
     const raw = String(req.body?.status || "").trim();
     if (!raw) throw new ApiError(400, "status required");
 
-    // normalize
-    let status = raw.toUpperCase();
-    if (status === "ON_THE_WAY") status = "ON_WAY";
-    if (status === "REACHED" || status === "REACHED_HOSPITAL") status = "REACHED_HOSPITAL";
-    if (status === "ADMITTED" || status === "PATIENT_ADMIT") status = "PATIENT_ADMITTED";
-
-    if (!ALLOWED_STATUS.has(status) && !ALLOWED_STATUS.has(raw)) {
-      throw new ApiError(400, `Invalid status: ${raw}`);
-    }
+    const status = normalizeTripStatus(raw);
+    if (!ALLOWED_TRIP_STATUS.has(status)) throw new ApiError(400, `Invalid status: ${raw}`);
 
     const trip = await EmergencyTrip.findByPk(id);
     if (!trip) throw new ApiError(404, "Trip not found");
 
-    // ✅ Update trip status
     trip.status = status;
     await trip.save();
 
-    // ✅ If admitted: update patient table
+    // ✅ patient admitted => patient table update
     if (status === "PATIENT_ADMITTED" && trip.patient_id) {
       await Patient.update({ discharge_status: "ADMITTED" }, { where: { id: trip.patient_id } });
     }
 
-//     // ✅ Trip completed → free ambulance & driver
-// if (status === "PATIENT_ADMITTED") {
-//   // Ambulance back to AVAILABLE
-//   if (trip.ambulance_id) {
-//     await Ambulance.update(
-//       { status: "Available" },
-//       { where: { id: trip.ambulance_id } }
-//     );
-//   }
-
-//   // Driver back to AVAILABLE
-//   if (trip.driver_id) {
-//     await Driver.update(
-//       { status: "Available" },
-//       { where: { id: trip.driver_id } }
-//     );
-//   }
-// }
-
-
-    // ✅ Realtime emit (if socket mounted)
+    // ✅ realtime emit
     const io = req.app?.get?.("io");
     if (io) {
       io.emit("trip:updated", { tripId: trip.id, status: trip.status, hospital_id: trip.hospital_id });
@@ -248,6 +305,7 @@ async function updateTripStatus(req, res, next) {
   }
 }
 
+// ✅ POST /api/trips/:id/complete
 async function completeTrip(req, res, next) {
   try {
     const { id } = req.params;
@@ -255,30 +313,36 @@ async function completeTrip(req, res, next) {
     const trip = await EmergencyTrip.findByPk(id);
     if (!trip) throw new ApiError(404, "Trip not found");
 
-    // ensure admitted
+    // ✅ Ensure admitted
     trip.status = "PATIENT_ADMITTED";
     await trip.save();
 
+    // ✅ Update patient table
     if (trip.patient_id) {
-      await Patient.update(
-        { discharge_status: "ADMITTED" },
-        { where: { id: trip.patient_id } }
-      );
+      await Patient.update({ discharge_status: "ADMITTED" }, { where: { id: trip.patient_id } });
     }
 
-    // ✅ NOW free ambulance & driver
+    // ✅ Free resources
     if (trip.ambulance_id) {
       await Ambulance.update(
-        { status: "Available" },
+        { status: normalizeAmbulanceStatus("Available") },
         { where: { id: trip.ambulance_id } }
       );
     }
 
     if (trip.driver_id) {
       await Driver.update(
-        { status: "Available" },
+        { status: normalizeDriverStatus("Available") },
         { where: { id: trip.driver_id } }
       );
+    }
+
+    // ✅ realtime emit (optional)
+    const io = req.app?.get?.("io");
+    if (io) {
+      io.emit("trip:completed", { tripId: trip.id });
+      io.to(`trip:${trip.id}`).emit("trip:completed", { tripId: trip.id });
+      io.to(`hospital:${trip.hospital_id}`).emit("trip:completed", { tripId: trip.id });
     }
 
     return res.json({ success: true, message: "Trip completed", tripId: trip.id });
@@ -287,7 +351,6 @@ async function completeTrip(req, res, next) {
   }
 }
 
-
 async function pushGps(req, res, next) {
   try {
     const { id } = req.params;
@@ -295,11 +358,10 @@ async function pushGps(req, res, next) {
     if (!lat || !lng) throw new ApiError(400, "lat,lng required");
 
     await GPSLog.create({ trip_id: id, latitude: Number(lat), longitude: Number(lng) });
-
     res.json({ success: true });
   } catch (e) {
     next(e);
   }
 }
 
-module.exports = { createTrip, pushGps, updateTripStatus , completeTrip  };
+module.exports = { createTrip, pushGps, updateTripStatus, completeTrip };

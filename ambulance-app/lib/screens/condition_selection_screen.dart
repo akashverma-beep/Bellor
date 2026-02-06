@@ -250,6 +250,24 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       orElse: () => _currentConditions.first,
     );
 
+    // ✅ Prepare patient data
+    final patientData = {
+      'patientName': _patientNameController.text.trim(),
+      'relativePhone': _relativePhoneController.text.trim(),
+      'patientPhone': _patientPhoneController.text.trim(),
+      'age': _ageController.text.trim(),
+      'gender': _selectedGender,
+      'symptoms': _symptomsController.text.trim(),
+    };
+
+    // ✅ GREEN flow: pehle hospital select karvao, trip baad me create hoga.
+    if (widget.emergencyType == 'GREEN') {
+      setState(() => _isLoading = false);
+      _navigateToHospitalSelection(selected, patientData);
+      return;
+    }
+
+    // ✅ RED flow: trip immediately create (backend auto hospital select)
     try {
       // ✅ Location permission check
       LocationPermission permission = await Geolocator.checkPermission();
@@ -267,12 +285,12 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         desiredAccuracy: LocationAccuracy.high,
       );
 
-      // ✅ Call backend: create trip
+      // ✅ Call backend: create trip (only for RED)
       final res = await TripApi.createTrip(
-        emergencyLevel: widget.emergencyType, // RED or GREEN
+        emergencyLevel: widget.emergencyType, // RED
         ambulanceId: widget.selectedAmbulance['id'],
         driverId: widget.selectedDriver['id'],
-        selectedHospitalId: widget.selectedHospital?['id'], // ✅ GREEN emergency me hospital ID pass karo
+        selectedHospitalId: null, // RED me backend auto select karega
         patient: {
           "name": _patientNameController.text.trim(),
           "phone": _patientPhoneController.text.trim(),
@@ -293,33 +311,15 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       }
 
       final tripId = res["trip"]["id"].toString();
-
       setState(() => _isLoading = false);
-
-      // ✅ Navigate based on emergency type
-      if (widget.emergencyType == 'RED') {
-        _navigateToActiveTrip(tripId, selected);
-      } else {
-        // GREEN emergency: Directly to ActiveTripScreen with selected hospital
-        _navigateToActiveTrip(tripId, selected);
-      }
+      _navigateToActiveTrip(tripId, selected, patientData);
     } catch (e) {
       setState(() => _isLoading = false);
       _showSnackBar("Trip create failed: $e", _warningAmber);
     }
   }
 
-  void _navigateToActiveTrip(String tripId, Map<String, dynamic> condition) {
-    // Prepare patient data
-    final patientData = {
-      'patientName': _patientNameController.text.trim(),
-      'relativePhone': _relativePhoneController.text.trim(),
-      'patientPhone': _patientPhoneController.text.trim(),
-      'age': _ageController.text.trim(),
-      'gender': _selectedGender,
-      'symptoms': _symptomsController.text.trim(),
-    };
-
+  void _navigateToActiveTrip(String tripId, Map<String, dynamic> condition, Map<String, dynamic> patientData) {
     Navigator.push(
       context,
       PageRouteBuilder(

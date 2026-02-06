@@ -1,17 +1,26 @@
-const router = require("express").Router();
-const { incoming, nearbyHospitals } = require("../controllers/hospital.controller");
-const { auth, requireRole } = require("../middlewares/auth");
+const express = require("express");
+const router = express.Router();
 
-// ✅ All hospital routes require auth
-router.use(auth);
+const { auth } = require("../middlewares/auth");
+const {
+  incoming,
+  nearbyHospitalsDB,
+  placesNearbyController,
+  placesSearchController,
+} = require("../controllers/hospital.controller");
 
-// ✅ Only hospital admin & doctor can access
-router.use(requireRole("HOSPITAL_ADMIN", "DOCTOR", "AMBULANCE_STAFF", "SUPER_ADMIN"));
+// dashboard incoming trips
+router.get("/incoming", auth, incoming);
 
-// Incoming trips for hospital dashboard
-router.get("/incoming", incoming);
+// DB only (optional)
+router.get("/nearby/db", auth, nearbyHospitalsDB);
 
-// Nearby hospitals (GREEN flow – ambulance app)
-router.get("/nearby", nearbyHospitals);
+// switchable providers (google/osm/auto)
+router.get("/places/nearby", auth, placesNearbyController);
+router.get("/places/search", auth, placesSearchController);
+
+router.get("/nearby", auth, placesNearbyController);
+router.get("/search", auth, placesSearchController);
+
 
 module.exports = router;

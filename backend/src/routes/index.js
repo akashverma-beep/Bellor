@@ -23,6 +23,7 @@ router.use("/doctor", doctorRoutes);
 router.use("/trips", tripRoutes);   
 router.use("/trip", tripRoutes);
 router.use("/track", trackRoutes);
+router.use("/places", hospitalRoutes);
 
 
 

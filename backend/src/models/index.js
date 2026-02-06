@@ -5,6 +5,8 @@ const Driver = require("./Driver");
 const Patient = require("./Patient");
 const EmergencyTrip = require("./EmergencyTrip");
 const GPSLog = require("./GPSLog");
+const Sequelize = require("../config/db");
+
 
 User.belongsTo(Hospital, { foreignKey: "hospital_id", as: "hospital" });
 Hospital.hasMany(User, { foreignKey: "hospital_id", as: "staff" });
@@ -20,6 +22,7 @@ GPSLog.belongsTo(EmergencyTrip, { foreignKey: "trip_id", as: "trip" });
 EmergencyTrip.hasMany(GPSLog, { foreignKey: "trip_id", as: "gps_logs" });
 
 module.exports = {
+  Sequelize,
   User,
   Hospital,
   Ambulance,

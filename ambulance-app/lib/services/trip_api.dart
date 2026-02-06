@@ -1,20 +1,9 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-
 import '../config/api_constants.dart';
 import 'auth_api.dart';
 
 class TripApi {
-  static Uri _uri(String path) => Uri.parse("${ApiConstants.baseUrl}$path");
-
-  static Future<Map<String, String>> _headers() async {
-    final h = await AuthApi.authHeaders();
-    h["Content-Type"] = "application/json";
-    return h;
-  }
-
-  /// ✅ Create trip (REGISTER)
-  /// Backend: POST /api/trips
   static Future<Map<String, dynamic>> createTrip({
     required String emergencyLevel, // "RED" or "GREEN"
     required String ambulanceId,
@@ -25,8 +14,9 @@ class TripApi {
     required double lat,
     required double lng,
   }) async {
-    final uri = _uri("/api/trips");
-    final headers = await _headers();
+    final uri = Uri.parse("${ApiConstants.baseUrl}/api/trips");
+    final headers = await AuthApi.authHeaders();
+    headers["Content-Type"] = "application/json";
 
     final body = {
       "emergencyLevel": emergencyLevel,
@@ -39,89 +29,55 @@ class TripApi {
     };
 
     final res = await http.post(uri, headers: headers, body: jsonEncode(body));
-    final data = _decodeJson(res);
 
-    if (_isOk(res) && data["success"] == true) return data;
+    Map<String, dynamic> data = {};
+    try {
+      data = jsonDecode(res.body) as Map<String, dynamic>;
+    } catch (_) {
+      throw Exception('Trip create failed: unexpected server response (${res.statusCode})');
+    }
+
+    if (res.statusCode >= 200 && res.statusCode < 300 && data["success"] == true) {
+      return data;
+    }
     throw Exception(data["message"] ?? "Trip create failed");
   }
 
-  /// ✅ Update trip status
-  /// Backend: PATCH /api/trips/:id/status
-  /// Allowed: PATIENT_ONBOARD, ON_WAY, REACHED_HOSPITAL, PATIENT_ADMITTED
-  static Future<Map<String, dynamic>> updateTripStatus({
-    required String tripId,
-    required String status,
+  /// ✅ When hospital is coming from Google/OSM list (place), backend must convert it into DB Hospital
+  /// Expected backend: POST /api/places/resolve  -> { success:true, hospitalId:"uuid" }
+  static Future<String> resolveHospitalIdFromPlace({
+    required Map<String, dynamic> place,
   }) async {
-    final uri = _uri("/api/trips/$tripId/status");
-    final headers = await _headers();
+    final uri = Uri.parse("${ApiConstants.baseUrl}/api/places/resolve");
+    final headers = await AuthApi.authHeaders();
+    headers["Content-Type"] = "application/json";
 
-    final res = await http.patch(
-      uri,
-      headers: headers,
-      body: jsonEncode({"status": status}),
-    );
+    final body = {
+      "placeId": place["placeId"],
+      "name": place["name"],
+      "address": place["address"],
+      "lat": place["lat"],
+      "lng": place["lng"],
+      if (place["phone"] != null) "phone": place["phone"],
+      if (place["rating"] != null) "rating": place["rating"],
+      if (place["source"] != null) "source": place["source"],
+    };
 
-    final data = _decodeJson(res);
-    if (_isOk(res) && data["success"] == true) return data;
+    final res = await http.post(uri, headers: headers, body: jsonEncode(body));
 
-    throw Exception(data["message"] ?? "Status update failed");
-  }
-
-  /// ✅ Push GPS
-  /// Backend: POST /api/trips/:id/gps
-  static Future<void> pushGps({
-    required String tripId,
-    required double lat,
-    required double lng,
-  }) async {
-    final uri = _uri("/api/trips/$tripId/gps");
-    final headers = await _headers();
-
-    final res = await http.post(
-      uri,
-      headers: headers,
-      body: jsonEncode({"lat": lat, "lng": lng}),
-    );
-
-    if (!_isOk(res)) {
-      // try decode for message
-      try {
-        final data = _decodeJson(res);
-        throw Exception(data["message"] ?? "GPS push failed");
-      } catch (_) {
-        throw Exception("GPS push failed (${res.statusCode}): ${res.body}");
-      }
-    }
-  }
-
-  /// ✅ Complete trip (Free ambulance & driver)
-  /// Backend: POST /api/trips/:id/complete
-  static Future<void> completeTrip({required String tripId}) async {
-    final uri = _uri("/api/trips/$tripId/complete");
-    final headers = await _headers();
-
-    final res = await http.post(uri, headers: headers);
-    final data = _decodeJson(res);
-
-    if (_isOk(res) && data["success"] == true) return;
-    throw Exception(data["message"] ?? "Complete trip failed");
-  }
-
-  // ----------------- helpers -----------------
-
-  static bool _isOk(http.Response r) => r.statusCode >= 200 && r.statusCode < 300;
-
-  static Map<String, dynamic> _decodeJson(http.Response r) {
+    Map<String, dynamic> data = {};
     try {
-      final decoded = jsonDecode(r.body);
-      if (decoded is Map<String, dynamic>) return decoded;
-      return {"success": false, "message": "Unexpected response"};
+      data = jsonDecode(res.body) as Map<String, dynamic>;
     } catch (_) {
-      return {
-        "success": false,
-        "message": "Non-JSON response (${r.statusCode})",
-        "raw": r.body,
-      };
+      throw Exception('Resolve hospital failed: unexpected server response (${res.statusCode})');
     }
+
+    if (res.statusCode >= 200 && res.statusCode < 300 && data["success"] == true) {
+      final id = data["hospitalId"] ?? data["id"];
+      if (id == null) throw Exception("Resolve hospital failed: missing hospitalId");
+      return id.toString();
+    }
+
+    throw Exception(data["message"] ?? "Resolve hospital failed");
   }
 }
