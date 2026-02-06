@@ -1,13 +1,6 @@
 const { ApiError } = require("../utils/ApiError");
-const {
-  EmergencyTrip,
-  Ambulance,
-  Patient,
-  GPSLog,
-  Driver,
-  Hospital,
-  User, // ✅ added
-} = require("../models");
+const { EmergencyTrip, Ambulance, Patient, GPSLog, Driver, Hospital, User } = require("../models");
+const { Op } = require("sequelize");
 
 function haversineKm(lat1, lon1, lat2, lon2) {
   const toRad = (d) => (d * Math.PI) / 180;
@@ -29,15 +22,16 @@ async function incoming(req, res, next) {
     });
 
     const trips = await EmergencyTrip.findAll({
-      where: { hospital_id: req.user.hospital_id },
+      where: {
+        hospital_id: req.user.hospital_id,
+        // ✅ Show only active statuses on web
+        status: { [Op.in]: ["PATIENT_ONBOARD", "ON_WAY", "ON_THE_WAY", "REACHED_HOSPITAL"] },
+      },
       include: [
         { model: Ambulance, as: "ambulance", attributes: ["vehicle_number", "type"] },
         { model: Driver, as: "driver", attributes: ["name", "phone"] },
         { model: Patient, as: "patient", attributes: ["name"] },
-
-        // ✅ 4) staff join add
         { model: User, as: "staff", attributes: ["name", "phone"], required: false },
-
         {
           model: GPSLog,
           as: "gps_logs",
@@ -52,18 +46,13 @@ async function incoming(req, res, next) {
 
     const items = trips.map((t) => {
       const last = t.gps_logs?.[0] || null;
-
       const lastGps = last
-        ? {
-            lat: Number(last.latitude),
-            lng: Number(last.longitude),
-            updatedAt: last.createdAt,
-          }
+        ? { lat: Number(last.latitude), lng: Number(last.longitude), updatedAt: last.createdAt }
         : null;
 
       const severity = t.emergency_level === "RED" ? "CRITICAL" : "NORMAL";
 
-      // ✅ status mapping for Dashboard KPI
+      // ✅ normalize
       const status = t.status === "ON_THE_WAY" ? "ON_WAY" : t.status;
 
       let distanceKm = null;
@@ -75,14 +64,7 @@ async function incoming(req, res, next) {
         lastGps?.lat != null &&
         lastGps?.lng != null
       ) {
-        distanceKm = haversineKm(
-          lastGps.lat,
-          lastGps.lng,
-          Number(hospital.latitude),
-          Number(hospital.longitude)
-        );
-
-        // Rough ETA: 35 km/h average
+        distanceKm = haversineKm(lastGps.lat, lastGps.lng, Number(hospital.latitude), Number(hospital.longitude));
         const avgSpeedKmh = 35;
         etaSec = Math.round((distanceKm / avgSpeedKmh) * 3600);
       }
@@ -91,19 +73,13 @@ async function incoming(req, res, next) {
         id: t.id,
         severity,
         status,
-
-        // ✅ Dashboard search & cards
         patientName: t.patient?.name || "Unknown Patient",
         vehicleNumber: t.ambulance?.vehicle_number || "N/A",
         ambulanceType: t.ambulance?.type || null,
-
         driverName: t.driver?.name || null,
         driverPhone: t.driver?.phone || null,
-
-        // ✅ 5) Response me staff fields bhejo
         staffName: t.staff?.name || null,
         staffPhone: t.staff?.phone || null,
-
         distanceKm,
         etaSec,
         lastGps,
@@ -116,4 +92,29 @@ async function incoming(req, res, next) {
   }
 }
 
-module.exports = { incoming };
+async function nearbyHospitals(req, res, next) {
+  try {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const radiusKm = Number(req.query.radiusKm || 10);
+    if (!lat || !lng) throw new ApiError(400, "lat,lng required");
+
+    const hospitals = await Hospital.findAll({
+      attributes: ["id", "name", "phone", "latitude", "longitude", "is_registered"],
+      limit: 500,
+    });
+
+    const items = hospitals
+      .filter((h) => h.latitude != null && h.longitude != null)
+      .map((h) => ({ ...h.toJSON(), distanceKm: haversineKm(lat, lng, Number(h.latitude), Number(h.longitude)) }))
+      .filter((x) => x.distanceKm <= radiusKm)
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .slice(0, 50);
+
+    res.json({ success: true, items });
+  } catch (e) {
+    next(e);
+  }
+}
+
+module.exports = { incoming, nearbyHospitals };

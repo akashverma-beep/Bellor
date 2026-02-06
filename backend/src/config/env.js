@@ -29,6 +29,12 @@ const env = {
   JWT_SECRET: required("JWT_SECRET"),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "7d",
   BCRYPT_SALT_ROUNDS: parseInt(process.env.BCRYPT_SALT_ROUNDS || "10", 10),
+  TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID || "",
+  TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN || "",
+  TWILIO_PHONE_FROM: process.env.TWILIO_PHONE_FROM || "",
+  TWILIO_WHATSAPP_FROM: process.env.TWILIO_WHATSAPP_FROM || "",
+  GOOGLE_MAPS_KEY: process.env.GOOGLE_MAPS_KEY || "",
+  TRACK_BASE_URL: process.env.TRACK_BASE_URL || "",
 
 };
 

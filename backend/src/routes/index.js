@@ -9,6 +9,8 @@ const ambulanceRoutes = require("./ambulance.routes");
 const driverRoutes = require("./driver.routes");
 const relativeRoutes = require("./relative.routes");
 const doctorRoutes = require("./doctor.routes");
+const tripRoutes = require("./trip.routes");
+const trackRoutes = require("./track.routes");
 
 router.use("/health", healthRoutes);
 router.use("/auth", authRoutes);
@@ -17,7 +19,10 @@ router.use("/hospital", hospitalRoutes);
 router.use("/ambulances", ambulanceRoutes);
 router.use("/drivers", driverRoutes);
 router.use("/relative", relativeRoutes);  
-router.use("/doctor", doctorRoutes);    
+router.use("/doctor", doctorRoutes); 
+router.use("/trips", tripRoutes);   
+router.use("/trip", tripRoutes);
+router.use("/track", trackRoutes);
 
 
 

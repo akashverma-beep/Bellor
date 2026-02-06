@@ -4,6 +4,8 @@ import '../services/ambulance_api.dart';
 import '../services/driver_api.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'emergency_level_screen.dart';
+
 class AmbulanceSelectionScreen extends StatefulWidget {
   final String staffName;
   final String staffRole;
@@ -112,15 +114,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
 
   Future<void> _loadAmbulancesAndDrivers() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString("token");
-
-      if (token == null || token.isEmpty) {
-        throw Exception("Token missing. Please login again.");
-      }
-
-    final ambulances = await AmbulanceApi.getAmbulances(token);
-    final drivers = await DriverApi.getDrivers(token);
+      final ambulances = await AmbulanceApi.getAmbulances(onlyAvailable: true);
+      final drivers = await DriverApi.getDrivers(onlyAvailable: true);
 
       setState(() {
         _allAmbulances = List<Map<String, dynamic>>.from(ambulances);
@@ -152,134 +147,21 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
       return;
     }
 
-    // Navigate to next screen or perform action
-    _showSuccessDialog();
-  }
-
-  void _showSuccessDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Container(
-            width: 350,
-            padding: const EdgeInsets.all(32),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.fromRGBO(0, 204, 136, 0.9),
-                  Color(0xFF00AA6D),
-                  Color(0xFF008855),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: _successGreen.withOpacity(0.6),
-                  blurRadius: 40,
-                  spreadRadius: 10,
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        Colors.white.withOpacity(0.9),
-                        Colors.white.withOpacity(0.7),
-                      ],
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.check_circle,
-                    size: 60,
-                    color: Color(0xFF00CC88),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'ASSIGNMENT CONFIRMED',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Ambulance and driver assigned successfully',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () => Navigator.pop(context),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 16,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.white.withOpacity(0.9),
-                            Colors.white.withOpacity(0.7),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'PROCEED TO DASHBOARD',
-                              style: TextStyle(
-                                color: Color(0xFF00CC88),
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                          SizedBox(width: 8),
-                          Icon(
-                            Icons.arrow_forward,
-                            color: Color(0xFF00CC88),
-                            size: 20,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    // Navigate to Emergency Level Screen
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EmergencyLevelScreen(
+          selectedAmbulance: _selectedAmbulance!,
+          selectedDriver: _selectedDriver!,
+          staffName: widget.staffName,
+          staffRole: widget.staffRole,
+        ),
+      ),
     );
   }
+
+
 
   void _showSnackBar(String message, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(

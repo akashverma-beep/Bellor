@@ -1,19 +1,18 @@
 import 'dart:convert';
+import 'package:ambulance_app/services/auth_api.dart';
 import 'package:http/http.dart' as http;
 import '../../config/api_constants.dart';
 
 class DriverApi {
-  static Future<List<Map<String, dynamic>>> getDrivers(String token) async {
-    final uri = Uri.parse(ApiConstants.drivers);
+  static Future<List<Map<String, dynamic>>> getDrivers({bool onlyAvailable = true}) async {
+    final url = onlyAvailable
+        ? "${ApiConstants.drivers}?onlyAvailable=true"
+        : ApiConstants.drivers;
 
-    final res = await http.get(
-      uri,
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer $token",
-      },
-    );
+    final uri = Uri.parse(url);
+    final headers = await AuthApi.authHeaders();
 
+    final res = await http.get(uri, headers: headers);
     final data = jsonDecode(res.body);
 
     if (res.statusCode >= 200 && res.statusCode < 300) {

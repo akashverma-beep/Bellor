@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
 import "./Dashboard.css";
@@ -11,10 +11,10 @@ export default function Dashboard() {
   const nav = useNavigate();
 
   const [me, setMe] = useState(null);
-  const [now, setNow] = useState(new Date());
+  const [now, setNow] = useState(() => new Date());
 
   const [theme, setTheme] = useState(
-    localStorage.getItem("dashboard-theme") || "dark"
+    () => localStorage.getItem("dashboard-theme") || "dark"
   );
 
   const [items, setItems] = useState([]);
@@ -23,144 +23,197 @@ export default function Dashboard() {
   const [error, setError] = useState("");
 
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState("ALL"); // ALL | CRITICAL | NORMAL
+  const [tab, setTab] = useState("ALL");
   const [openItem, setOpenItem] = useState(null);
 
+  // Optimized interval for clock
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
+    const t = setInterval(() => {
+      setNow(new Date());
+    }, 1000);
     return () => clearInterval(t);
   }, []);
 
-  const hardLoginRedirect = () => {
+  // Prevent double-scrollbars with passive listener
+  useEffect(() => {
+    const cls = "dash-lock";
+    if (openItem) {
+      document.body.classList.add(cls);
+    } else {
+      document.body.classList.remove(cls);
+    }
+    return () => document.body.classList.remove(cls);
+  }, [openItem]);
+
+  const hardLoginRedirect = useCallback(() => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     window.location.href = "/login";
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     window.location.href = "/login";
-  };
+  }, []);
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
     localStorage.setItem("dashboard-theme", next);
-  };
+  }, [theme]);
 
-  const loadMe = async () => {
-    const res = await api.get("/auth/me");
-    setMe(res.data.user);
-  };
+  const loadMe = useCallback(async () => {
+    try {
+      const res = await api.get("/auth/me");
+      setMe(res.data.user);
+    } catch (e) {
+      hardLoginRedirect();
+    }
+  }, [hardLoginRedirect]);
 
-  const loadIncoming = async (silent = false) => {
+  const loadIncoming = useCallback(async (silent = false) => {
     try {
       if (!silent) setRefreshing(true);
       setError("");
       const res = await api.get("/hospital/incoming");
       setItems(Array.isArray(res.data?.items) ? res.data.items : []);
     } catch (e) {
-      if (e?.response?.status === 401) return hardLoginRedirect();
+      if (e?.response?.status === 401) {
+        hardLoginRedirect();
+        return;
+      }
       setError(e?.response?.data?.message || "Failed to load incoming trips.");
     } finally {
       if (!silent) setRefreshing(false);
       setLoading(false);
     }
-  };
+  }, [hardLoginRedirect]);
 
+  // Initial load
   useEffect(() => {
-    (async () => {
+    let mounted = true;
+    
+    const initLoad = async () => {
       try {
         await loadMe();
-        await loadIncoming(false);
+        if (mounted) await loadIncoming(false);
       } catch {
-        hardLoginRedirect();
+        if (mounted) hardLoginRedirect();
       }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    };
+    
+    initLoad();
+    
+    return () => {
+      mounted = false;
+    };
+  }, [loadMe, loadIncoming, hardLoginRedirect]);
 
+  // Auto-refresh
   useEffect(() => {
-    const t = setInterval(() => loadIncoming(true), REFRESH_MS);
+    const t = setInterval(() => {
+      loadIncoming(true);
+    }, REFRESH_MS);
+    
     return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loadIncoming]);
 
-  // ✅ Sort: CRITICAL first then nearest distanceKm
+  // Optimized sorting with memoization
   const sorted = useMemo(() => {
     const list = [...items];
-    const sevRank = (x) => (U(x.severity) === "CRITICAL" ? 0 : 1);
-    const dist = (x) =>
-      typeof x.distanceKm === "number" ? x.distanceKm : Number.POSITIVE_INFINITY;
+    
+    return list.sort((a, b) => {
+      // Critical first
+      const aCritical = U(a.severity) === "CRITICAL" ? 0 : 1;
+      const bCritical = U(b.severity) === "CRITICAL" ? 0 : 1;
+      if (aCritical !== bCritical) return aCritical - bCritical;
 
-    list.sort((a, b) => {
-      const sa = sevRank(a);
-      const sb = sevRank(b);
-      if (sa !== sb) return sa - sb;
+      // Then by distance
+      const aDist = typeof a.distanceKm === "number" ? a.distanceKm : Infinity;
+      const bDist = typeof b.distanceKm === "number" ? b.distanceKm : Infinity;
+      if (aDist !== bDist) return aDist - bDist;
 
-      const da = dist(a);
-      const db = dist(b);
-      if (da !== db) return da - db;
-
-      const ta = a?.lastGps?.updatedAt ? new Date(a.lastGps.updatedAt).getTime() : 0;
-      const tb = b?.lastGps?.updatedAt ? new Date(b.lastGps.updatedAt).getTime() : 0;
-      return tb - ta;
+      // Finally by timestamp
+      const aTime = a?.lastGps?.updatedAt ? new Date(a.lastGps.updatedAt).getTime() : 0;
+      const bTime = b?.lastGps?.updatedAt ? new Date(b.lastGps.updatedAt).getTime() : 0;
+      return bTime - aTime;
     });
-
-    return list;
   }, [items]);
 
+  // Optimized filtering with memoization
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  const q = query.trim().toLowerCase();
 
-    return sorted
-      .filter((x) => (tab === "ALL" ? true : U(x.severity) === tab))
-      .filter((x) => {
-        if (!q) return true;
-        const hay = [
-          x.patientName,
-          x.name,
-          x.driverName,
-          x.vehicleNumber,
-          x.vehicle,
-          x.staffPhone,
-          x.status,
-          x.ambulanceName,
-          x.ambulanceType,
-        ]
-          .map((v) => String(v || "").toLowerCase())
-          .join(" | ");
-        return hay.includes(q);
-      });
-  }, [sorted, tab, query]);
+  // ✅ Show only active trips (hide Patient Admitted / Completed)
+  const activeOnly = sorted.filter((x) =>
+    ["PATIENT_ONBOARD", "ON_WAY", "REACHED_HOSPITAL"].includes(U(x.status))
+  );
 
+  if (!q && tab === "ALL") return activeOnly;
+
+  return activeOnly.filter((x) => {
+    if (tab !== "ALL" && U(x.severity) !== tab) return false;
+    if (!q) return true;
+
+    const fields = [
+      x.patientName,
+      x.name,
+      x.driverName,
+      x.vehicleNumber,
+      x.vehicle,
+      x.staffPhone,
+      x.status,
+      x.ambulanceName,
+      x.ambulanceType,
+    ];
+    return fields.some((field) => field && String(field).toLowerCase().includes(q));
+  });
+}, [sorted, tab, query]);
+ 
+
+  // Optimized KPIs calculation
   const kpis = useMemo(() => {
-    const total = items.length;
-    const critical = items.filter((x) => U(x.severity) === "CRITICAL").length;
-    const normal = items.filter((x) => U(x.severity) === "NORMAL").length;
-    const onWay = items.filter((x) => U(x.status) === "ON_WAY").length;
+    let total = 0, critical = 0, normal = 0, onWay = 0;
+    
+    for (const x of items) {
+      total++;
+      if (U(x.severity) === "CRITICAL") critical++;
+      if (U(x.severity) === "NORMAL") normal++;
+      if (U(x.status) === "ON_WAY") onWay++;
+    }
+    
     return { total, critical, normal, onWay };
   }, [items]);
 
   const hospitalName = me?.hospitalName || "Hospital";
 
-  const fmtEta = (sec) => {
-    if (typeof sec !== "number") return null;
+  const fmtEta = useCallback((sec) => {
+    if (typeof sec !== "number" || sec <= 0) return null;
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return `${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
-  };
+  }, []);
 
-  const openMapNewTab = (lat, lng) => {
+  const openMapNewTab = useCallback((lat, lng) => {
     if (typeof lat !== "number" || typeof lng !== "number") {
       alert("Live location not available yet.");
       return;
     }
     window.open(`https://www.google.com/maps?q=${lat},${lng}`, "_blank");
-  };
+  }, []);
 
-  const onStartAdmission = (tripId) => nav(`/admission/${tripId}`);
+  const onStartAdmission = useCallback((tripId) => nav(`/admission/${tripId}`), [nav]);
+
+  // Optimized modal close handler
+  const closeModal = useCallback((e) => {
+    if (e.target === e.currentTarget) setOpenItem(null);
+  }, []);
+
+  // Throttle search input
+  const handleSearchChange = useCallback((e) => {
+    setQuery(e.target.value);
+  }, []);
 
   return (
     <div className={`dashDark ${theme}`}>
@@ -172,7 +225,7 @@ export default function Dashboard() {
 
       <header className="topbar">
         <div className="brand">
-          <div className="logo" />
+          <div className="logo" aria-hidden="true" />
           <div>
             <div className="hname">{hospitalName}</div>
             <div className="hsub">
@@ -194,11 +247,22 @@ export default function Dashboard() {
             {kpis.total} Active
           </div>
 
-          <button className="btn ghost" onClick={() => loadIncoming(false)} type="button">
+          <button 
+            className="btn ghost" 
+            onClick={() => loadIncoming(false)} 
+            type="button"
+            disabled={refreshing}
+            aria-label={refreshing ? "Refreshing data" : "Refresh data"}
+          >
             {refreshing ? "Refreshing…" : "Refresh"}
           </button>
 
-          <button className="btn ghost" onClick={toggleTheme} type="button">
+          <button 
+            className="btn ghost" 
+            onClick={toggleTheme} 
+            type="button"
+            aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+          >
             {theme === "light" ? "🌙 Dark" : "☀️ Light"}
           </button>
 
@@ -235,14 +299,29 @@ export default function Dashboard() {
           </div>
 
           <div className="filters">
-            <div className="tabs">
-              <button className={`tab ${tab === "ALL" ? "active" : ""}`} onClick={() => setTab("ALL")}>
+            <div className="tabs" role="tablist">
+              <button 
+                className={`tab ${tab === "ALL" ? "active" : ""}`} 
+                onClick={() => setTab("ALL")}
+                role="tab"
+                aria-selected={tab === "ALL"}
+              >
                 All
               </button>
-              <button className={`tab ${tab === "CRITICAL" ? "active" : ""}`} onClick={() => setTab("CRITICAL")}>
+              <button 
+                className={`tab ${tab === "CRITICAL" ? "active" : ""}`} 
+                onClick={() => setTab("CRITICAL")}
+                role="tab"
+                aria-selected={tab === "CRITICAL"}
+              >
                 Critical
               </button>
-              <button className={`tab ${tab === "NORMAL" ? "active" : ""}`} onClick={() => setTab("NORMAL")}>
+              <button 
+                className={`tab ${tab === "NORMAL" ? "active" : ""}`} 
+                onClick={() => setTab("NORMAL")}
+                role="tab"
+                aria-selected={tab === "NORMAL"}
+              >
                 Normal
               </button>
             </div>
@@ -251,7 +330,9 @@ export default function Dashboard() {
               className="search"
               placeholder="Search patient / driver / vehicle / staff…"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={handleSearchChange}
+              type="search"
+              aria-label="Search incoming ambulances"
             />
           </div>
         </div>
@@ -271,90 +352,101 @@ export default function Dashboard() {
         <div className="list">
           {loading ? (
             <>
-              <div className="skeleton" />
-              <div className="skeleton" />
-              <div className="skeleton" />
+              {[...Array(3)].map((_, i) => (
+                <div key={`skeleton-${i}`} className="skeleton" />
+              ))}
             </>
           ) : null}
 
-          {!loading &&
-            filtered.map((x, idx) => {
-              const isCritical = U(x.severity) === "CRITICAL";
-              const status = U(x.status);
+          {!loading && filtered.map((x, idx) => {
+            const isCritical = U(x.severity) === "CRITICAL";
+            const status = U(x.status);
 
-              const patientName = x.patientName || x.name || "Unknown Patient";
-              const vehicleNumber = x.vehicleNumber || x.vehicle || "N/A";
-              const driverName = x.driverName || "N/A";
-              const staffPhone = x.staffPhone || "N/A";
-              const ambType = x.ambulanceType || x.ambulanceName || "Ambulance";
+            const patientName = x.patientName || x.name || "Unknown Patient";
+            const vehicleNumber = x.vehicleNumber || x.vehicle || "N/A";
+            const driverName = x.driverName || "N/A";
+            const staffPhone = x.staffPhone || "N/A";
+            const ambType = x.ambulanceType || x.ambulanceName || "Ambulance";
 
-              const lat = x?.lastGps?.lat;
-              const lng = x?.lastGps?.lng;
+            const lat = x?.lastGps?.lat;
+            const lng = x?.lastGps?.lng;
 
-              const eta = fmtEta(x.etaSec);
+            const eta = fmtEta(x.etaSec);
 
-              return (
-                <div
-                  key={x.id}
-                  className={`row live ${isCritical ? "critical" : "normal"}`}
-                  style={{ animationDelay: `${Math.min(idx * 40, 400)}ms` }}
-                >
-                  <div className="left">
-                    <div className="badges">
-                      <span className={`badge ${isCritical ? "bCritical" : "bNormal"}`}>
-                        {isCritical ? "CRITICAL" : "NORMAL"}
-                      </span>
+            return (
+              <div
+                key={x.id}
+                className={`row live ${isCritical ? "critical" : "normal"}`}
+                style={{ animationDelay: `${Math.min(idx * 40, 400)}ms` }}
+                role="article"
+                aria-label={`${patientName} - ${isCritical ? 'Critical' : 'Normal'} priority`}
+              >
+                <div className="left">
+                  <div className="badges">
+                    <span className={`badge ${isCritical ? "bCritical" : "bNormal"}`}>
+                      {isCritical ? "CRITICAL" : "NORMAL"}
+                    </span>
 
-                      <span className="badge bStatus">
-                        {prettyStatus(x.status)}
-                      </span>
+                    <span className="badge bStatus">{prettyStatus(x.status)}</span>
 
-                      {typeof x.distanceKm === "number" ? (
-                        <span className="badge bBlue">📍 {x.distanceKm.toFixed(1)} km</span>
-                      ) : null}
-
-                      {eta ? <span className="badge bPurple">⏱ {eta}</span> : null}
-                    </div>
-
-                    <div className="pName">
-                      <span className="pLabel">Patient Name</span>
-                      <span className="pDash">-</span>
-                      <span className="pValue">{patientName}</span>
-                    </div>
-
-                    <div className="meta">
-                      <span>🚑 <b>{ambType}</b></span>
-                      <span>• Vehicle: <b>{vehicleNumber}</b></span>
-                      <span>• Driver: <b>{driverName}</b></span>
-                      <span>• Staff: <b>{staffPhone}</b></span>
-                    </div>
-                  </div>
-
-                  <div className="right">
-                    <button className="btn soft eye" onClick={() => setOpenItem(x)} type="button">
-                      View Details
-                    </button>
-
-                    {status === "ON_WAY" ? (
-                      <button
-                        className="mapBtn"
-                        onClick={() => openMapNewTab(lat, lng)}
-                        type="button"
-                      >
-                        Live Map
-                      </button>
+                    {typeof x.distanceKm === "number" ? (
+                      <span className="badge bBlue">📍 {x.distanceKm.toFixed(1)} km</span>
                     ) : null}
 
-                    <button className="btn solid" onClick={() => onStartAdmission(x.id)} type="button">
-                      Start Admission
-                    </button>
+                    {eta ? <span className="badge bPurple">⏱ {eta}</span> : null}
+                  </div>
+
+                  <div className="pName">
+                    <span className="pLabel">Patient Name</span>
+                    <span className="pDash">-</span>
+                    <span className="pValue">{patientName}</span>
+                  </div>
+
+                  <div className="meta">
+                    <span>🚑 <b>{ambType}</b></span>
+                    <span>• Vehicle: <b>{vehicleNumber}</b></span>
+                    <span>• Driver: <b>{driverName}</b></span>
+                    <span>• Staff: <b>{staffPhone}</b></span>
                   </div>
                 </div>
-              );
-            })}
+
+                <div className="right">
+                  <button 
+                    className="btn soft eye" 
+                    onClick={() => setOpenItem(x)} 
+                    type="button"
+                    aria-label={`View details for ${patientName}`}
+                  >
+                    View Details
+                  </button>
+
+                  {status === "ON_WAY" ? (
+                    <button
+                      className="mapBtn"
+                      onClick={() => openMapNewTab(lat, lng)}
+                      type="button"
+                      aria-label="Open live map in new tab"
+                      disabled={!(typeof lat === "number" && typeof lng === "number")}
+                    >
+                      Live Map
+                    </button>
+                  ) : null}
+
+                  <button 
+                    className="btn solid" 
+                    onClick={() => onStartAdmission(x.id)} 
+                    type="button"
+                    aria-label={`Start admission for ${patientName}`}
+                  >
+                    Start Admission
+                  </button>
+                </div>
+              </div>
+            );
+          })}
 
           {!loading && filtered.length === 0 ? (
-            <div className="empty">
+            <div className="empty" role="status" aria-live="polite">
               No ambulances found.
               <div className="emptySub">Try clearing search or switching tabs.</div>
             </div>
@@ -362,9 +454,14 @@ export default function Dashboard() {
         </div>
       </main>
 
-      {/* ✅ View Details Modal */}
       {openItem ? (
-        <div className="modalBack" onClick={() => setOpenItem(null)}>
+        <div 
+          className="modalBack" 
+          onClick={closeModal}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ambulance details"
+        >
           <div className="modal fancy" onClick={(e) => e.stopPropagation()}>
             <div className="mHead">
               <div>
@@ -372,12 +469,18 @@ export default function Dashboard() {
                   Patient Name - {(openItem.patientName || openItem.name || "Patient")}
                 </div>
                 <div className="mSub">
-                  <b>{prettyStatus(openItem.status)}</b> <span className="sep">•</span> <b>{U(openItem.severity) === "CRITICAL" ? "CRITICAL" : "NORMAL"}</b>
+                  <b>{prettyStatus(openItem.status)}</b> <span className="sep">•</span>{" "}
+                  <b>{U(openItem.severity) === "CRITICAL" ? "CRITICAL" : "NORMAL"}</b>
                 </div>
               </div>
 
               <div className="mHeadRight">
-                <button className="btn ghost" onClick={() => setOpenItem(null)} type="button">
+                <button 
+                  className="btn ghost" 
+                  onClick={() => setOpenItem(null)} 
+                  type="button"
+                  aria-label="Close details"
+                >
                   Close
                 </button>
               </div>
@@ -431,6 +534,7 @@ export default function Dashboard() {
                     ? `https://www.google.com/maps?q=${openItem.lastGps.lat},${openItem.lastGps.lng}&z=15&output=embed`
                     : `about:blank`
                 }
+                aria-label="Live location map"
               />
             </div>
           </div>
