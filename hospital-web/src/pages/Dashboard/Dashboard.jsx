@@ -163,7 +163,7 @@ export default function Dashboard() {
   const onStartAdmission = (tripId) => nav(`/admission/${tripId}`);
 
   return (
-    <div className={`dashDark ${theme}`}>
+    <div className={`dashDark ${theme}`} style={{ overflow: "hidden" }}>
       <div className="bg-orbs" aria-hidden="true">
         <span className="orb o1" />
         <span className="orb o2" />
@@ -227,7 +227,7 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <main className="panel">
+      <main className="panel" style={{ overflow: "auto" }}>
         <div className="panelHead">
           <div>
             <div className="title">Incoming Ambulances</div>

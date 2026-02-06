@@ -12,7 +12,7 @@ async function listPatients(req, res, next) {
     if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
 
     const trips = await EmergencyTrip.findAll({
-      where: { hospital_id: req.user.hospital_id },
+      where: { hospital_id: req.user.hospital_id, staff_id: req.user.id },
       include: [
         { model: Patient, as: "patient", attributes: ["id", "name", "age", "gender", "symptoms", "diagnosis"] },
         { model: Ambulance, as: "ambulance", attributes: ["vehicle_number", "type"], required: false },

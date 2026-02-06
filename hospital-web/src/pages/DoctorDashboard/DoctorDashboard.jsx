@@ -33,6 +33,8 @@ export default function DoctorDashboard() {
   const [filter, setFilter] = useState("ALL");
   const [openId, setOpenId] = useState(null);
   const [patients, setPatients] = useState([]);
+  const [doctorName, setDoctorName] = useState("Doctor");
+  const [hospitalName, setHospitalName] = useState("Hospital");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -48,6 +50,9 @@ export default function DoctorDashboard() {
   const loadPatients = async () => {
     try {
       setError("");
+      const meRes = await api.get("/auth/me");
+      setDoctorName(meRes.data?.user?.name || "Doctor");
+      setHospitalName(meRes.data?.user?.hospitalName || "Hospital");
       const res = await api.get("/doctor/patients");
       setPatients(Array.isArray(res.data?.patients) ? res.data.patients : []);
     } catch (err) {
@@ -118,10 +123,9 @@ export default function DoctorDashboard() {
           </div>
 
           <div className="doc2-meta">
-            {/* FORCED NAME */}
-            <div className="doc2-name">Dr. Rajesh Mehta</div>
+            <div className="doc2-name">{doctorName}</div>
 
-            <div className="doc2-sub">Cardiologist • City General Hospital</div>
+            <div className="doc2-sub">{hospitalName}</div>
           </div>
         </div>
 
@@ -221,7 +225,6 @@ export default function DoctorDashboard() {
 
                     <div className="rowBadges">
                       <span className={`pill ${isCritical ? "pillRed" : "pillGreen"}`}>{p.status}</span>
-                      <span className="pill pillGray">{p.caseType}</span>
                       {/* <span className="pill pillBlue">ID: {p.id}</span> */}
                     </div>
                   </div>
