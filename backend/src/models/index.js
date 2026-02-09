@@ -14,6 +14,7 @@ EmergencyTrip.belongsTo(Driver, { foreignKey: "driver_id", as: "driver" });
 EmergencyTrip.belongsTo(Patient, { foreignKey: "patient_id", as: "patient" });
 EmergencyTrip.belongsTo(Hospital, { foreignKey: "hospital_id", as: "hospital" });
 EmergencyTrip.belongsTo(User, { foreignKey: "staff_id", as: "staff" });
+Patient.belongsTo(User, { foreignKey: "doctor_id", as: "doctor" });
 
 
 GPSLog.belongsTo(EmergencyTrip, { foreignKey: "trip_id", as: "trip" });

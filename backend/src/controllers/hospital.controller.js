@@ -116,4 +116,36 @@ async function incoming(req, res, next) {
   }
 }
 
-module.exports = { incoming };
+async function assignDoctor(req, res, next) {
+  try {
+    const { patientId, doctorId } = req.body || {};
+
+    if (!patientId || !doctorId) {
+      throw new ApiError(400, "patientId and doctorId are required");
+    }
+
+    const doctor = await User.findByPk(doctorId);
+    if (!doctor || String(doctor.role).toUpperCase() !== "DOCTOR") {
+      throw new ApiError(404, "Doctor not found");
+    }
+
+    if (doctor.hospital_id !== req.user.hospital_id) {
+      throw new ApiError(403, "Doctor is not in your hospital");
+    }
+
+    const patient = await Patient.findByPk(patientId);
+    if (!patient) throw new ApiError(404, "Patient not found");
+
+    if (patient.hospital_id && patient.hospital_id !== req.user.hospital_id) {
+      throw new ApiError(403, "Patient is not in your hospital");
+    }
+
+    await patient.update({ doctor_id: doctorId });
+
+    res.json({ success: true, patientId, doctorId });
+  } catch (e) {
+    next(e);
+  }
+}
+
+module.exports = { incoming, assignDoctor };

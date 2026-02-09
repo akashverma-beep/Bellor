@@ -54,6 +54,7 @@ export default function DoctorDashboard() {
       setDoctorName(meRes.data?.user?.name || "Doctor");
       setHospitalName(meRes.data?.user?.hospitalName || "Hospital");
       const res = await api.get("/doctor/patients");
+      console.log("Doctor patients response:", res.data);
       setPatients(Array.isArray(res.data?.patients) ? res.data.patients : []);
     } catch (err) {
       if (err?.response?.status === 401) {
