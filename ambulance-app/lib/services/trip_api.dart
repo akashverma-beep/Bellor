@@ -4,48 +4,66 @@ import '../config/api_constants.dart';
 import 'auth_api.dart';
 
 class TripApi {
+
   static Future<Map<String, dynamic>> createTrip({
-    required String emergencyLevel, // "RED" or "GREEN"
-    required String ambulanceId,
-    required String driverId,
-    String? selectedHospitalId, // only for GREEN
-    required Map<String, dynamic> patient,
-    required String relativePhone,
-    required double lat,
-    required double lng,
-  }) async {
-    final uri = Uri.parse("${ApiConstants.baseUrl}/api/trips");
-    final headers = await AuthApi.authHeaders();
-    headers["Content-Type"] = "application/json";
+  required String emergencyLevel, // "RED" or "GREEN"
+  required String ambulanceId,
+  required String driverId,
 
-    final body = {
-      "emergencyLevel": emergencyLevel,
-      "ambulanceId": ambulanceId,
-      "driverId": driverId,
-      if (selectedHospitalId != null) "selectedHospitalId": selectedHospitalId,
-      "patient": patient,
-      "relativePhone": relativePhone,
-      "currentLocation": {"lat": lat, "lng": lng},
-    };
+  String? selectedHospitalId, // ✅ only UUID
+  Map<String, dynamic>? selectedHospital, // ✅ {placeId,name,address,lat,lng,rating,userRatingCount,source}
 
-    final res = await http.post(uri, headers: headers, body: jsonEncode(body));
+  required Map<String, dynamic> patient,
+  required String relativePhone,
+  required double lat,
+  required double lng,
+}) async {
+  final uri = Uri.parse("${ApiConstants.baseUrl}/api/trips");
+  final headers = await AuthApi.authHeaders();
+  headers["Content-Type"] = "application/json";
 
-    Map<String, dynamic> data = {};
-    try {
-      data = jsonDecode(res.body) as Map<String, dynamic>;
-    } catch (_) {
-      throw Exception('Trip create failed: unexpected server response (${res.statusCode})');
-    }
+  final body = {
+    "emergencyLevel": emergencyLevel,
+    "ambulanceId": ambulanceId,
+    "driverId": driverId,
 
-    if (res.statusCode >= 200 && res.statusCode < 300 && data["success"] == true) {
-      return data;
-    }
-    throw Exception(data["message"] ?? "Trip create failed");
+    if (selectedHospitalId != null) "selectedHospitalId": selectedHospitalId,
+    if (selectedHospital != null) "selectedHospital": selectedHospital,
+
+    "patient": patient,
+    "relativePhone": relativePhone,
+    "currentLocation": {"lat": lat, "lng": lng},
+  };
+
+  final res = await http.post(uri, headers: headers, body: jsonEncode(body));
+
+  Map<String, dynamic> data = {};
+  
+  try {
+    data = jsonDecode(res.body) as Map<String, dynamic>;
+  } catch (_) {
+    throw Exception('Trip create failed: unexpected server response (${res.statusCode})');
   }
 
-  /// ✅ When hospital is coming from Google/OSM list (place), backend must convert it into DB Hospital
-  /// Expected backend: POST /api/places/resolve  -> { success:true, hospitalId:"uuid" }
-  static Future<String> resolveHospitalIdFromPlace({
+  if (res.statusCode >= 200 && res.statusCode < 300 && data["success"] == true) {
+    return data;
+  }
+  throw Exception(data["message"] ?? "Trip create failed");
+}
+
+  static Future<Map<String, dynamic>> getTripById(String id) async {
+  final uri = Uri.parse("${ApiConstants.baseUrl}/api/trips/$id");
+  final headers = await AuthApi.authHeaders();
+  final res = await http.get(uri, headers: headers);
+
+  final data = jsonDecode(res.body);
+  if (res.statusCode >= 200 && res.statusCode < 300 && data["success"] == true) {
+    return data;
+  }
+  throw Exception(data["message"] ?? "Trip fetch failed");
+}
+
+   static Future<String> resolveHospitalIdFromPlace({
     required Map<String, dynamic> place,
   }) async {
     final uri = Uri.parse("${ApiConstants.baseUrl}/api/places/resolve");

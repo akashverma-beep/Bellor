@@ -48,7 +48,6 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
   static const Color _warningAmber = Color(0xFFFFAA33);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
-  static final Color _glassWhite = Colors.white.withOpacity(0.08);
   static final Color _glassBorder = Colors.white.withOpacity(0.19);
 
   @override
@@ -169,7 +168,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final bool isSmallScreen = constraints.maxWidth < 400;
-                  final bool isVerySmallScreen = constraints.maxWidth < 350;
+
 
                   return IntrinsicHeight(
                     child: Row(
@@ -581,7 +580,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
       },
     );
   }
-  
+
   Widget _buildTripSummary() {
     return AnimatedBuilder(
       animation: _controller,
@@ -844,7 +843,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
       ),
     );
   }
-  
+
   Widget _buildActionButton() {
     return AnimatedBuilder(
       animation: _controller,
@@ -923,27 +922,29 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
       },
     );
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         children: [
-          // Background
+          // Background Gradient
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
                 colors: [
                   _darkBg,
                   const Color(0xFF0D1B2A),
                   const Color(0xFF1B263B),
                 ],
+                stops: const [0.0, 0.5, 1.0],
               ),
             ),
           ),
 
-          // Success animation particles
+          // Success Particles
           Positioned.fill(
             child: AnimatedBuilder(
               animation: _controller,
@@ -955,110 +956,92 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
             ),
           ),
 
-          // Main content
-          Center(
+          // Main Content
+          SafeArea(
             child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Padding(
+              physics: const ClampingScrollPhysics(),
+              child: Container(
+                constraints: const BoxConstraints(
+                  minHeight: 700,
+                ),
                 padding: const EdgeInsets.all(20),
-                child: Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxWidth: 600),
-                  padding: const EdgeInsets.all(32),
-                  decoration: BoxDecoration(
-                    color: _cardBg.withOpacity(0.8),
-                    borderRadius: BorderRadius.circular(32),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
-                        blurRadius: 40,
-                        spreadRadius: 5,
-                        offset: const Offset(0, 20),
-                      ),
-                    ],
-                    border: Border.all(
-                      color: _glassBorder,
-                      width: 1,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Header
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: _buildHeader(),
                     ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Header
-                      _buildHeader(),
-                      const SizedBox(height: 40),
+                    const SizedBox(height: 30),
 
-                      // Success Animation
-                      _buildSuccessAnimation(),
-                      const SizedBox(height: 40),
+                    // Success Animation
+                    _buildSuccessAnimation(),
+                    const SizedBox(height: 30),
 
-                      // Success Message
-                      AnimatedBuilder(
-                        animation: _controller,
-                        builder: (context, child) {
-                          return Transform.translate(
-                            offset: Offset(0, _slideAnimation.value),
-                            child: Opacity(
-                              opacity: _fadeAnimation.value,
-                              child: Column(
-                                children: [
-                                  Text(
-                                    'MISSION ACCOMPLISHED!',
+                    // Success Message
+                    AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, child) {
+                        return Transform.translate(
+                          offset: Offset(0, _slideAnimation.value),
+                          child: Opacity(
+                            opacity: _fadeAnimation.value,
+                            child: Column(
+                              children: [
+                                ShaderMask(
+                                  shaderCallback: (bounds) {
+                                    return LinearGradient(
+                                      colors: [
+                                        _successGreen,
+                                        _accentCyan,
+                                      ],
+                                    ).createShader(bounds);
+                                  },
+                                  child: Text(
+                                    'MISSION COMPLETED!',
                                     style: TextStyle(
-                                      color: _successGreen,
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 1,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    'Patient safely delivered to hospital\nEmergency response completed successfully',
-                                    style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 16,
-                                      height: 1.5,
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 1.2,
                                     ),
                                     textAlign: TextAlign.center,
                                   ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 40),
-
-                      // Trip Summary
-                      _buildTripSummary(),
-                      const SizedBox(height: 40),
-
-                      // Action Button
-                      _buildActionButton(),
-                      const SizedBox(height: 20),
-
-                      // Footer note
-                      AnimatedBuilder(
-                        animation: _controller,
-                        builder: (context, child) {
-                          return Transform.translate(
-                            offset: Offset(0, _slideAnimation.value),
-                            child: Opacity(
-                              opacity: _fadeAnimation.value,
-                              child: Text(
-                                'Ready for the next emergency response',
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.6),
-                                  fontSize: 12,
-                                  fontStyle: FontStyle.italic,
                                 ),
-                              ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Patient safely delivered to hospital\nEmergency response completed successfully',
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.9),
+                                    fontSize: 16,
+                                    height: 1.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
                             ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 35),
+
+                    // Trip Summary
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: _buildTripSummary(),
+                    ),
+                    const SizedBox(height: 35),
+
+                    // Action Button
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: _buildActionButton(),
+                    ),
+
+                  ],
                 ),
               ),
             ),
@@ -1077,25 +1060,22 @@ class _SuccessParticlesPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Color(0xFF00CC88).withOpacity(0.3)
-      ..style = PaintingStyle.fill;
-
     final random = Random(42);
-    final particleCount = 20;
+    final particleCount = 25;
 
     for (int i = 0; i < particleCount; i++) {
-      final progress = (animationValue * 2 + i / particleCount) % 1.0;
-      if (progress > 0.5) continue;
+      final progress = (animationValue * 1.5 + i / particleCount) % 1.0;
+      if (progress > 0.8) continue;
 
       final x = size.width * random.nextDouble();
       final y = size.height * random.nextDouble();
-      final radius = 2 + 3 * random.nextDouble();
-      final alpha = (1 - progress * 2) * 0.5;
+      final radius = 1.5 + 2.5 * random.nextDouble();
+      final alpha = (1 - progress / 0.8) * 0.4;
 
       final particlePaint = Paint()
         ..color = Color(0xFF00CC88).withOpacity(alpha)
-        ..style = PaintingStyle.fill;
+        ..style = PaintingStyle.fill
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 0.5);
 
       canvas.drawCircle(Offset(x, y), radius, particlePaint);
     }

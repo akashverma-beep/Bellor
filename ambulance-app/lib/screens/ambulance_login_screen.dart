@@ -132,7 +132,6 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
 
     try {
       // Call your backend API for authentication
-      // Replace this with your actual API call
       final authResult = await _authenticateWithBackend(
         _usernameController.text,
         _passwordController.text,
@@ -180,39 +179,42 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
     }
   }
 
-  // Replace this method with your actual API call
   Future<Map<String, dynamic>> _authenticateWithBackend(
       String username,
       String password,
       ) async {
-    final data = await AuthApi.login(
-      identifier: username, // phone OR email
-      password: password,
-    );
-
-    if (data["success"] == true) {
-      final token = data["token"];
-      final user = data["user"] as Map<String, dynamic>;
-
-      await Session.save(
-        token,
-        jsonEncode(user), // poora user object
+    try {
+      final data = await AuthApi.login(
+        identifier: username, // phone OR email
+        password: password,
       );
 
+      if (data["success"] == true) {
+        final token = data["token"];
+        final user = data["user"] as Map<String, dynamic>;
+
+        // Session me save karein
+        await Session.save(
+          token,
+          jsonEncode(user), // poora user object
+        );
+
+        return {
+          "success": true,
+          "name": user["name"] ?? "User",
+          "role": user["role"],
+          "userData": user,
+        };
+      }
 
       return {
-        "success": true,
-        "name": user["name"] ?? "User",
-        "role": user["role"],
+        "success": false,
+        "message": data["message"] ?? "Invalid credentials",
       };
+    } catch (e) {
+      rethrow;
     }
-
-    return {
-      "success": false,
-      "message": data["message"] ?? "Invalid credentials",
-    };
   }
-
 
   void _showSuccessAnimation(String staffName, String staffRole) {
     showDialog(
@@ -347,25 +349,19 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                             ),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: Row(
+                          child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    'ENTER DASHBOARD',
-                                    style: const TextStyle(
-                                      color: Color(0xFF00CC88),
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
+                              Text(
+                                'ENTER DASHBOARD',
+                                style: TextStyle(
+                                  color: Color(0xFF00CC88),
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              const Icon(
+                              SizedBox(width: 6),
+                              Icon(
                                 Icons.arrow_forward,
                                 color: Color(0xFF00CC88),
                                 size: 20,
@@ -440,89 +436,104 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
   }
 
   Widget _buildLogoSection() {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        // Outer glow ring
-        AnimatedBuilder(
-          animation: _pulseController,
-          builder: (context, child) {
-            return Container(
-              width: 160 + _pulseController.value * 20,
-              height: 160 + _pulseController.value * 20,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    _ambulanceGlowAnimation.value!.withOpacity(0.2),
-                    Colors.transparent,
-                  ],
-                  stops: const [0.1, 0.8],
-                ),
-              ),
-            );
-          },
-        ),
+    return AnimatedBuilder(
+      animation: _pulseController,
+      builder: (context, child) {
+        double scale = 1.0 + _pulseController.value * 0.05;
+        double glowOpacity = 0.4 + _pulseController.value * 0.2;
 
-        // Inner glow ring
-        AnimatedBuilder(
-          animation: _logoBreathAnimation,
-          builder: (context, child) {
-            return Transform.scale(
-              scale: _logoBreathAnimation.value,
+        return Transform.scale(
+          scale: scale,
+          child: Container(
+            width: 160,
+            height: 160,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  _accentCyan.withOpacity(glowOpacity),
+                  _primaryBlue.withOpacity(glowOpacity * 0.6),
+                  Colors.transparent,
+                ],
+                stops: const [0.1, 0.3, 0.8],
+              ),
+            ),
+            child: Center(
               child: Container(
-                width: 120,
-                height: 120,
+                width: 150,
+                height: 150,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      _primaryBlue.withOpacity(0.8),
-                      _secondaryBlue.withOpacity(0.6),
-                      _accentCyan.withOpacity(0.4),
+                      _primaryBlue,
+                      _secondaryBlue,
+                      _accentCyan,
                     ],
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: _accentCyan.withOpacity(0.4),
+                      color: _accentCyan.withOpacity(0.6),
                       blurRadius: 30,
-                      spreadRadius: 5,
+                      spreadRadius: 6,
+                    ),
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 15,
+                      offset: const Offset(0, 8),
                     ),
                   ],
                 ),
+                child: Center(
+                  child: Container(
+                    width: 135,
+                    height: 135,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.white.withOpacity(0.9),
+                          blurRadius: 25,
+                          spreadRadius: 4,
+                        ),
+                      ],
+                    ),
+                    child: ClipOval(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Colors.white,
+                              Colors.white.withOpacity(0.9),
+                            ],
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Center(
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              fit: BoxFit.contain,
+                              width: 110,
+                              height: 110,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            );
-          },
-        ),
-
-        // Logo container
-        Container(
-          width: 100,
-          height: 100,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Colors.white, Color(0xFFE3F2FD)],
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.white.withOpacity(0.4),
-                blurRadius: 20,
-                spreadRadius: 3,
-              ),
-            ],
           ),
-          child: const Icon(
-            Icons.local_hospital_rounded,
-            size: 50,
-            color: _emergencyRed,
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -758,88 +769,67 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: AnimatedBuilder(
-        animation: _masterAnimationController,
-        builder: (context, child) {
-          return Transform.scale(
-            scale: _scaleInAnimation.value,
-            child: Opacity(
-              opacity: _fadeInAnimation.value,
-              child: Transform.translate(
-                offset: Offset(0, _slideUpAnimation.value),
-                child: child,
-              ),
-            ),
-          );
-        },
-        child: Stack(
-          children: [
-            // Background
-            _buildAnimatedBackground(),
+      // Keyboard aane par layout ko "squeeze" hone se bachane ke liye
+      resizeToAvoidBottomInset: true,
+      body: Stack(
+        children: [
+          _buildAnimatedBackground(),
 
-            // Main content
-            Center(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Container(
-                    width: double.infinity,
-                    constraints: const BoxConstraints(maxWidth: 400),
-                    padding: const EdgeInsets.all(32),
-                    decoration: BoxDecoration(
-                      color: _cardBg.withOpacity(0.8),
-                      borderRadius: BorderRadius.circular(32),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.3),
-                          blurRadius: 40,
-                          spreadRadius: 5,
-                          offset: const Offset(0, 20),
+          // AnimatedBuilder ko sirf content par lagayein, pure background par nahi
+          AnimatedBuilder(
+            animation: _masterAnimationController,
+            builder: (context, child) {
+              return Opacity(
+                opacity: _fadeInAnimation.value,
+                child: Transform.translate(
+                  offset: Offset(0, _slideUpAnimation.value),
+                  child: child,
+                ),
+              );
+            },
+            child: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  // Bouncing scroll smooth feel deta hai
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildLogoSection(),
+                      const SizedBox(height: 32),
+                      _buildTitleSection(),
+                      const SizedBox(height: 40),
+
+                      // Inputs ko ek ConstrainedBox me rakhein taaki tablet/web pe zyada wide na ho
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 400),
+                        child: Column(
+                          children: [
+                            _buildInputField(
+                              label: "EMAIL OR PHONE",
+                              icon: Icons.person,
+                              controller: _usernameController,
+                            ),
+                            const SizedBox(height: 24),
+                            _buildInputField(
+                              label: "PASSWORD",
+                              icon: Icons.lock,
+                              controller: _passwordController,
+                              isPassword: true,
+                            ),
+                            const SizedBox(height: 40),
+                            _buildLoginButton(),
+                          ],
                         ),
-                      ],
-                      border: Border.all(
-                        color: _glassBorder,
-                        width: 1,
                       ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Logo Section
-                        _buildLogoSection(),
-                        const SizedBox(height: 32),
-
-                        // Title Section
-                        _buildTitleSection(),
-                        const SizedBox(height: 40),
-
-                        // Input Fields
-                        _buildInputField(
-                          label: "EMAIL OR PHONE",
-                          icon: Icons.person,
-                          controller: _usernameController,
-                        ),
-                        const SizedBox(height: 24),
-
-                        _buildInputField(
-                          label: "PASSWORD",
-                          icon: Icons.lock,
-                          controller: _passwordController,
-                          isPassword: true,
-                        ),
-                        const SizedBox(height: 40),
-
-                        // Login Button
-                        _buildLoginButton(),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

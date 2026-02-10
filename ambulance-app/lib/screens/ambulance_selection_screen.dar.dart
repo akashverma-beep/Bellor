@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/ambulance_api.dart';
 import '../services/driver_api.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
 
 import 'emergency_level_screen.dart';
 
@@ -39,11 +39,12 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   // Search controllers
   final TextEditingController _ambulanceSearchController = TextEditingController();
   final TextEditingController _driverSearchController = TextEditingController();
-
+  final FocusNode _ambulanceSearchFocus = FocusNode();
+  final FocusNode _driverSearchFocus = FocusNode();
   // Debounce timers
   Timer? _ambulanceSearchDebounce;
   Timer? _driverSearchDebounce;
-  static const Duration _searchDebounceDuration = Duration(milliseconds: 250);
+  static const Duration _searchDebounceDuration = Duration(milliseconds: 300);
 
   // Dropdown states
   bool _isAmbulanceDropdownOpen = false;
@@ -122,6 +123,28 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
 
     // Fetch data from API
     _loadAmbulancesAndDrivers();
+
+    _ambulanceSearchFocus.addListener(() {
+      if (!_ambulanceSearchFocus.hasFocus) {
+        if (_ambulanceSearchController.text.isEmpty) {
+          // Close dropdown when search loses focus and is empty
+          if (_isAmbulanceDropdownOpen) {
+            _toggleAmbulanceDropdown();
+          }
+        }
+      }
+    });
+
+    _driverSearchFocus.addListener(() {
+      if (!_driverSearchFocus.hasFocus) {
+        if (_driverSearchController.text.isEmpty) {
+          // Close dropdown when search loses focus and is empty
+          if (_isDriverDropdownOpen) {
+            _toggleDriverDropdown();
+          }
+        }
+      }
+    });
   }
 
   Future<void> _loadAmbulancesAndDrivers() async {
@@ -147,9 +170,38 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
     _textGlowController.dispose();
     _ambulanceSearchController.dispose();
     _driverSearchController.dispose();
+    _ambulanceSearchFocus.dispose();
+    _driverSearchFocus.dispose();
     _ambulanceSearchDebounce?.cancel();
     _driverSearchDebounce?.cancel();
     super.dispose();
+  }
+
+  // Clear search text with proper focus handling
+  void _clearAmbulanceSearch() {
+    _ambulanceSearchController.clear();
+    _filterAmbulances('');
+    // Keep focus on search field after clearing
+    if (_isAmbulanceDropdownOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _ambulanceSearchFocus.requestFocus();
+        }
+      });
+    }
+  }
+
+  void _clearDriverSearch() {
+    _driverSearchController.clear();
+    _filterDrivers('');
+    // Keep focus on search field after clearing
+    if (_isDriverDropdownOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _driverSearchFocus.requestFocus();
+        }
+      });
+    }
   }
 
   void _handleContinue() {
@@ -255,18 +307,40 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
     return _iconMap[name] ?? Icons.local_hospital;
   }
 
-  // Debounced handlers
+  // Debounced handlers with improved performance
   void _onAmbulanceSearchChanged(String query) {
+    // Cancel previous timer
     _ambulanceSearchDebounce?.cancel();
-    _ambulanceSearchDebounce = Timer(_searchDebounceDuration, () {
+
+    // If query is empty, filter immediately
+    if (query.isEmpty) {
       _filterAmbulances(query);
+      return;
+    }
+
+    // Use a timer for debouncing with a delay
+    _ambulanceSearchDebounce = Timer(_searchDebounceDuration, () {
+      if (mounted) {
+        _filterAmbulances(query);
+      }
     });
   }
 
   void _onDriverSearchChanged(String query) {
+    // Cancel previous timer
     _driverSearchDebounce?.cancel();
-    _driverSearchDebounce = Timer(_searchDebounceDuration, () {
+
+    // If query is empty, filter immediately
+    if (query.isEmpty) {
       _filterDrivers(query);
+      return;
+    }
+
+    // Use a timer for debouncing with a delay
+    _driverSearchDebounce = Timer(_searchDebounceDuration, () {
+      if (mounted) {
+        _filterDrivers(query);
+      }
     });
   }
 
@@ -276,6 +350,13 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
       _isAmbulanceDropdownOpen = !_isAmbulanceDropdownOpen;
       if (_isAmbulanceDropdownOpen) {
         _isDriverDropdownOpen = false;
+
+        // Don't automatically open keyboard
+        // Let user tap on search field if they want to search
+      } else {
+        _ambulanceSearchFocus.unfocus();
+        _ambulanceSearchController.clear();
+        _filterAmbulances('');
       }
     });
   }
@@ -285,6 +366,32 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
       _isDriverDropdownOpen = !_isDriverDropdownOpen;
       if (_isDriverDropdownOpen) {
         _isAmbulanceDropdownOpen = false;
+
+        // Don't automatically open keyboard
+        // Let user tap on search field if they want to search
+      } else {
+        _driverSearchFocus.unfocus();
+        _driverSearchController.clear();
+        _filterDrivers('');
+      }
+    });
+  }
+
+  // Handle search field tap with smooth keyboard opening
+  void _handleAmbulanceSearchTap() {
+    // Request focus after a small delay to avoid hang
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isAmbulanceDropdownOpen) {
+        _ambulanceSearchFocus.requestFocus();
+      }
+    });
+  }
+
+  void _handleDriverSearchTap() {
+    // Request focus after a small delay to avoid hang
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isDriverDropdownOpen) {
+        _driverSearchFocus.requestFocus();
       }
     });
   }
@@ -296,110 +403,250 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
         opacity: _fadeInAnimation,
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           decoration: BoxDecoration(
             gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
               colors: [
-                _primaryBlue.withOpacity(0.15),
-                _accentCyan.withOpacity(0.08),
+                _primaryBlue.withOpacity(0.25),
+                _accentCyan.withOpacity(0.15),
+                _darkBg.withOpacity(0.1),
               ],
+              stops: const [0.0, 0.5, 1.0],
             ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _glassBorder, width: 1.5),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _glassBorder, width: 2.0),
             boxShadow: [
               BoxShadow(
+                color: _primaryBlue.withOpacity(0.3),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+                spreadRadius: 2,
+              ),
+              BoxShadow(
                 color: Colors.black.withOpacity(0.2),
-                blurRadius: 15,
-                offset: const Offset(0, 5),
+                blurRadius: 30,
+                offset: const Offset(0, 15),
               ),
             ],
           ),
           child: Row(
             children: [
-              // Ambulance Icon with Badge
-              Container(
-                padding: const EdgeInsets.all(12),
+              // Animated Ambulance Icon
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 500),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                     colors: [
-                      _primaryBlue.withOpacity(0.9),
-                      _secondaryBlue.withOpacity(0.7),
+                      _primaryBlue.withOpacity(0.95),
+                      _secondaryBlue.withOpacity(0.85),
+                      _accentCyan.withOpacity(0.7),
                     ],
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: _primaryBlue.withOpacity(0.4),
-                      blurRadius: 12,
+                      color: _primaryBlue.withOpacity(0.5),
+                      blurRadius: 15,
+                      offset: const Offset(0, 4),
+                      spreadRadius: 2,
+                    ),
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
                     ),
                   ],
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.3),
+                    width: 1.5,
+                  ),
                 ),
                 child: const Icon(
                   Icons.local_hospital_rounded,
                   color: Colors.white,
-                  size: 24,
+                  size: 26,
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 18),
 
-              // Staff Info
+              // Staff Info with Enhanced Design
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'AMBULANCE STAFF',
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.2,
+                    // Top Badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            _primaryBlue.withOpacity(0.3),
+                            _accentCyan.withOpacity(0.2),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: _accentCyan.withOpacity(0.4),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.verified_rounded,
+                            color: _accentCyan,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'AMBULANCE STAFF',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.95),
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.5,
+                              shadows: [
+                                Shadow(
+                                  color: Colors.black.withOpacity(0.3),
+                                  blurRadius: 2,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.staffName.toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.3,
-                      ),
+                    const SizedBox(height: 10),
+
+                    // Staff Name with Glow Effect
+                    AnimatedBuilder(
+                      animation: _textGlowController,
+                      builder: (context, child) {
+                        return Text(
+                          widget.staffName.toUpperCase(),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.5,
+                            height: 1.1,
+                            shadows: [
+                              Shadow(
+                                color: _accentCyan.withOpacity(0.5 * _textGlowAnimation.value),
+                                blurRadius: 15,
+                                offset: const Offset(0, 0),
+                              ),
+                              Shadow(
+                                color: _primaryBlue.withOpacity(0.3 * _textGlowAnimation.value),
+                                blurRadius: 10,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
+
+                    // Role Info (if available)
+                    // if (widget.staffRole.isNotEmpty)
+                    //   Padding(
+                    //     padding: const EdgeInsets.only(top: 6),
+                    //     child: Row(
+                    //       children: [
+                    //         Container(
+                    //           width: 6,
+                    //           height: 6,
+                    //           decoration: BoxDecoration(
+                    //             shape: BoxShape.circle,
+                    //             color: _successGreen,
+                    //             boxShadow: [
+                    //               BoxShadow(
+                    //                 color: _successGreen.withOpacity(0.6),
+                    //                 blurRadius: 4,
+                    //               ),
+                    //             ],
+                    //           ),
+                    //         ),
+                    //         const SizedBox(width: 8),
+                    //         Text(
+                    //           widget.staffRole,
+                    //           style: TextStyle(
+                    //             color: Colors.white.withOpacity(0.8),
+                    //             fontSize: 13,
+                    //             fontWeight: FontWeight.w600,
+                    //             fontStyle: FontStyle.italic,
+                    //           ),
+                    //         ),
+                    //       ],
+                    //     ),
+                    //   ),
                   ],
                 ),
               ),
 
-              // Emergency Icon with Notification
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [
-                      _emergencyRed.withOpacity(0.2),
-                      _emergencyRed.withOpacity(0.3),
-                    ],
-                  ),
-                  border: Border.all(color: _emergencyRed.withOpacity(0.4), width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _emergencyRed.withOpacity(0.2),
-                      blurRadius: 8,
+              // Emergency Icon with Pulsing Animation
+              AnimatedBuilder(
+                animation: _textGlowController,
+                builder: (context, child) {
+                  return Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          _emergencyRed.withOpacity(0.8 * _textGlowAnimation.value),
+                          _emergencyRed.withOpacity(0.3 * _textGlowAnimation.value),
+                          _emergencyRed.withOpacity(0.1 * _textGlowAnimation.value),
+                        ],
+                        stops: const [0.0, 0.6, 1.0],
+                      ),
+                      border: Border.all(
+                        color: _emergencyRed.withOpacity(0.5 * _textGlowAnimation.value),
+                        width: 2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _emergencyRed.withOpacity(0.4 * _textGlowAnimation.value),
+                          blurRadius: 15,
+                          spreadRadius: 2,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: Stack(
-                  children: [
-                    const Icon(
-                      Icons.emergency_rounded,
-                      color: Colors.white,
-                      size: 20,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Outer Pulse Ring
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.2 * _textGlowAnimation.value),
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                        // Emergency Icon
+                        const Icon(
+                          Icons.emergency_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                      ],
                     ),
-
-                  ],
-                ),
+                  );
+                },
               ),
             ],
           ),
@@ -537,7 +784,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
           ),
         ),
 
-        // Main container - Now wrapped with GestureDetector
+        // Main container
         GestureDetector(
           onTap: _toggleAmbulanceDropdown,
           child: Container(
@@ -699,26 +946,41 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Search bar
+                        // Search bar with clear button - FIXED: Removed AbsorbPointer
                         Padding(
                           padding: const EdgeInsets.all(12),
-                          child: TextField(
-                            controller: _ambulanceSearchController,
-                            onChanged: _onAmbulanceSearchChanged,
-                            style: const TextStyle(color: Colors.white, fontSize: 14),
-                            decoration: InputDecoration(
-                              hintText: 'Search ambulance by number, type...',
-                              hintStyle: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
-                              prefixIcon: Icon(Icons.search_rounded, color: Colors.white.withOpacity(0.8), size: 20),
-                              filled: true,
-                              fillColor: _glassWhite,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide.none,
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
+                          child: GestureDetector(
+                            // Only handle tap to focus, not interfere with clear button
+                            onTap: _handleAmbulanceSearchTap,
+                            child: TextField(
+                              controller: _ambulanceSearchController,
+                              focusNode: _ambulanceSearchFocus,
+                              onChanged: _onAmbulanceSearchChanged,
+                              style: const TextStyle(color: Colors.white, fontSize: 14),
+                              decoration: InputDecoration(
+                                hintText: 'Search ambulance by number, type...',
+                                hintStyle: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
+                                prefixIcon: Icon(Icons.search_rounded, color: Colors.white.withOpacity(0.8), size: 20),
+                                suffixIcon: _ambulanceSearchController.text.isNotEmpty
+                                    ? IconButton(
+                                  icon: Icon(
+                                    Icons.clear_rounded,
+                                    color: Colors.white.withOpacity(0.8),
+                                    size: 20,
+                                  ),
+                                  onPressed: _clearAmbulanceSearch,
+                                )
+                                    : null,
+                                filled: true,
+                                fillColor: _glassWhite,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
                               ),
                             ),
                           ),
@@ -752,6 +1014,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                           )
                               : ListView.builder(
                             shrinkWrap: true,
+                            physics: const BouncingScrollPhysics(),
                             padding: const EdgeInsets.only(bottom: 12),
                             itemCount: _filteredAmbulances.length,
                             itemBuilder: (context, index) {
@@ -770,6 +1033,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                       _isAmbulanceDropdownOpen = false;
                                       _ambulanceSearchController.clear();
                                       _filterAmbulances('');
+                                      // Close keyboard when item is selected
+                                      _ambulanceSearchFocus.unfocus();
                                     });
                                   },
                                   borderRadius: BorderRadius.circular(10),
@@ -951,7 +1216,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
           ),
         ),
 
-        // Main container - Now wrapped with GestureDetector
+        // Main container
         GestureDetector(
           onTap: _toggleDriverDropdown,
           child: Container(
@@ -1111,26 +1376,41 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Search bar
+                        // Search bar with clear button - FIXED: Removed AbsorbPointer
                         Padding(
                           padding: const EdgeInsets.all(12),
-                          child: TextField(
-                            controller: _driverSearchController,
-                            onChanged: _onDriverSearchChanged,
-                            style: const TextStyle(color: Colors.white, fontSize: 14),
-                            decoration: InputDecoration(
-                              hintText: 'Search driver by name, phone...',
-                              hintStyle: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
-                              prefixIcon: Icon(Icons.search_rounded, color: Colors.white.withOpacity(0.8), size: 20),
-                              filled: true,
-                              fillColor: _glassWhite,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide.none,
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
+                          child: GestureDetector(
+                            // Only handle tap to focus, not interfere with clear button
+                            onTap: _handleDriverSearchTap,
+                            child: TextField(
+                              controller: _driverSearchController,
+                              focusNode: _driverSearchFocus,
+                              onChanged: _onDriverSearchChanged,
+                              style: const TextStyle(color: Colors.white, fontSize: 14),
+                              decoration: InputDecoration(
+                                hintText: 'Search driver by name, phone...',
+                                hintStyle: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
+                                prefixIcon: Icon(Icons.search_rounded, color: Colors.white.withOpacity(0.8), size: 20),
+                                suffixIcon: _driverSearchController.text.isNotEmpty
+                                    ? IconButton(
+                                  icon: Icon(
+                                    Icons.clear_rounded,
+                                    color: Colors.white.withOpacity(0.8),
+                                    size: 20,
+                                  ),
+                                  onPressed: _clearDriverSearch,
+                                )
+                                    : null,
+                                filled: true,
+                                fillColor: _glassWhite,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
                               ),
                             ),
                           ),
@@ -1164,6 +1444,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                           )
                               : ListView.builder(
                             shrinkWrap: true,
+                            physics: const BouncingScrollPhysics(),
                             padding: const EdgeInsets.only(bottom: 12),
                             itemCount: _filteredDrivers.length,
                             itemBuilder: (context, index) {
@@ -1182,6 +1463,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                       _isDriverDropdownOpen = false;
                                       _driverSearchController.clear();
                                       _filterDrivers('');
+                                      // Close keyboard when item is selected
+                                      _driverSearchFocus.unfocus();
                                     });
                                   },
                                   borderRadius: BorderRadius.circular(10),
@@ -1503,8 +1786,10 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           Container(
@@ -1526,36 +1811,45 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
           // Main Content
           Positioned.fill(
             child: SafeArea(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 120),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Header
-                    _buildHeader(),
-                    const SizedBox(height: 28),
+                    // Fixed Header Section (No Scroll)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                      child: Column(
+                        children: [
+                          _buildHeader(),
+                          const SizedBox(height: 28),
+                          _buildSectionTitle(),
+                          const SizedBox(height: 28),
+                        ],
+                      ),
+                    ),
 
-                    // Title Section
-                    _buildSectionTitle(),
-                    const SizedBox(height: 28),
-
-                    // Ambulance Selection
-                    _buildAmbulanceDropdown(),
-                    const SizedBox(height: 24),
-
-                    // Driver Selection
-                    _buildDriverDropdown(),
-
-                    // Extra space at bottom for fixed footer
-                    SizedBox(height: MediaQuery.of(context).size.height * 0.15),
+                    // Scrollable Selection Section
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Column(
+                          children: [
+                            _buildAmbulanceDropdown(),
+                            const SizedBox(height: 24),
+                            _buildDriverDropdown(),
+                            const SizedBox(height: 50),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
           ),
 
-          // Fixed Footer at Bottom
+          // Fixed Footer
           Positioned(
             left: 0,
             right: 0,

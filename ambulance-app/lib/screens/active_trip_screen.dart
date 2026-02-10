@@ -11,7 +11,6 @@ import '../services/auth_api.dart';
 import '../config/api_constants.dart';
 import '../services/trip_api.dart';
 
-
 class ActiveTripScreen extends StatefulWidget {
   final String emergencyType;
   final String tripId;
@@ -69,12 +68,23 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   bool _isSharingLink = false;
   bool _isCalling = false;
 
+  // Hospital data loaded from DB
+  Map<String, dynamic>? _hospital;
+
   // Timer for ETA countdown
   Timer? _etaTimer;
   Timer? _elapsedTimer;
 
   IO.Socket? _socket;
   StreamSubscription<Position>? _posSub;
+
+  // ✅ FIXED: Add progress tracking variables
+  double? _startDistanceMeters;
+  double _remainingMeters = 0;
+  double? _bestRemainingMeters;      // ✅ minimum remaining seen (monotonic)
+  double _progress = 0.0;            // ✅ stored progress
+  Position? _lastPos;                // ✅ last GPS
+  DateTime? _lastCalcAt;             // ✅ throttle
 
   // Theme Colors
   static const Color _primaryBlue = Color(0xFF0066CC);
@@ -116,6 +126,63 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     },
   ];
 
+  Future<void> _loadTrip() async {
+    try {
+      final data = await TripApi.getTripById(widget.tripId);
+      final trip = data["trip"];
+
+      final h = trip["hospital"];
+      if (!mounted) return;
+      
+      // Calculate initial distance
+      double totalDist = 8.5; // default
+      if (h["distance"] != null) {
+        if (h["distance"] is double) {
+          totalDist = h["distance"];
+        } else if (h["distance"] is int) {
+          totalDist = (h["distance"] as int).toDouble();
+        } else if (h["distance"] is String) {
+          totalDist = double.tryParse(h["distance"]) ?? 8.5;
+        }
+      }
+      
+      setState(() {
+        _hospital = {
+          "id": h["id"],
+          "name": h["name"],
+          "address": h["address"] ?? "",
+          "lat": double.tryParse("${h["latitude"]}") ?? h["lat"],
+          "lng": double.tryParse("${h["longitude"]}") ?? h["lng"],
+          "distance": totalDist,
+        };
+        // Initialize progress tracking
+        _remainingMeters = totalDist * 1000;
+        _bestRemainingMeters = _remainingMeters;
+      });
+    } catch (_) {
+      // Fallback to selectedHospital if DB load fails
+      if (mounted) {
+        double totalDist = 8.5;
+        if (widget.selectedHospital?['distance'] != null) {
+          if (widget.selectedHospital!['distance'] is double) {
+            totalDist = widget.selectedHospital!['distance'];
+          } else if (widget.selectedHospital!['distance'] is int) {
+            totalDist = (widget.selectedHospital!['distance'] as int).toDouble();
+          } else if (widget.selectedHospital!['distance'] is String) {
+            totalDist = double.tryParse(widget.selectedHospital!['distance']) ?? 8.5;
+          }
+        }
+        
+        setState(() {
+          _hospital = widget.selectedHospital;
+          // Initialize progress tracking
+          _remainingMeters = totalDist * 1000;
+          _bestRemainingMeters = _remainingMeters;
+        });
+      }
+    }
+  }
+
   Future<void> _initRealtime() async {
     _socket = SocketService.connect();
 
@@ -123,7 +190,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
       // join rooms
       _socket!.emit("join:trip", {"tripId": widget.tripId});
 
-      final hospitalId = widget.selectedHospital?['id'];
+      final hospitalId = _hospital?['id'] ?? widget.selectedHospital?['id'];
       if (hospitalId != null) {
         _socket!.emit("join:hospital", {"hospitalId": hospitalId});
       }
@@ -140,11 +207,84 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
         distanceFilter: 5,
       ),
     ).listen((pos) {
+      // Update location to socket
       _socket?.emit("location:update", {
         "tripId": widget.tripId,
         "lat": pos.latitude,
         "lng": pos.longitude,
       });
+
+      // ✅ FIXED: Stationary lock + smoothing + monotonic progress
+      _calculateProgressAndETA(pos);
+    });
+  }
+
+  // ✅ FIXED: New function with stationary lock and monotonic progress
+  void _calculateProgressAndETA(Position pos) {
+    final now = DateTime.now();
+
+    // ✅ throttle (avoid too many tiny updates)
+    if (_lastCalcAt != null && now.difference(_lastCalcAt!).inSeconds < 2) {
+      return;
+    }
+    _lastCalcAt = now;
+
+    final h = _hospital ?? widget.selectedHospital;
+    final lat2 = (h?["lat"] as num?)?.toDouble();
+    final lng2 = (h?["lng"] as num?)?.toDouble();
+    if (lat2 == null || lng2 == null) return;
+
+    // Calculate current distance to hospital
+    final distM = Geolocator.distanceBetween(
+      pos.latitude,
+      pos.longitude,
+      lat2,
+      lng2,
+    );
+
+    // ✅ ignore jitter if user not moving
+    final movedMeters = (_lastPos == null)
+        ? 0.0
+        : Geolocator.distanceBetween(
+            _lastPos!.latitude,
+            _lastPos!.longitude,
+            pos.latitude,
+            pos.longitude,
+          );
+
+    final isStationary = (pos.speed < 0.5) && (movedMeters < 15); // ✅ tune: 15m
+    _lastPos = pos;
+
+    // ✅ Set start distance once (first stable reading)
+    _startDistanceMeters ??= distM;
+
+    // ✅ If stationary: do NOT update progress/remaining (freezes UI)
+    if (isStationary) {
+      return;
+    }
+
+    // ✅ Monotonic remaining: only allow remaining to decrease (prevents jitter back/forth)
+    _bestRemainingMeters ??= distM;
+    if (distM < _bestRemainingMeters!) {
+      _bestRemainingMeters = distM;
+    }
+
+    // ✅ use bestRemaining for UI
+    _remainingMeters = _bestRemainingMeters!;
+
+    // ✅ progress from distance
+    final total = _startDistanceMeters ?? 0;
+    final p = (total <= 0) ? 0.0 : (1 - (_remainingMeters / total)).clamp(0.0, 1.0);
+
+    // ✅ ETA based on remaining distance + real speed (fallback only if moving)
+    final speed = (pos.speed > 1.0) ? pos.speed : 8.0; // ~28km/h fallback
+    final etaSec = _remainingMeters / speed;
+    final etaMin = (etaSec / 60).ceil();
+
+    if (!mounted) return;
+    setState(() {
+      _progress = p; // ✅ store stable progress
+      _etaMinutes = etaMin.clamp(0, 999);
     });
   }
 
@@ -218,6 +358,11 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     // Start ETA timer
     _startEtaTimer();
     _startElapsedTimer();
+    
+    // Load trip data from DB
+    _loadTrip();
+    
+    // Initialize real-time features
     _initRealtime();
 
     // Set initial status to PATIENT_ONBOARD in database
@@ -305,10 +450,14 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
       setState(() {
         _currentStatus = newStatus;
 
-        // If reached hospital, update ETA to 0
+        // If reached hospital, update ETA to 0 and progress to 100%
         if (newStatus == 'Reached Hospital') {
           _etaMinutes = 0;
           _etaTimer?.cancel();
+          // ✅ FIXED: Set progress to 100% when reached hospital
+          _progress = 1.0;
+          _remainingMeters = 0;
+          _bestRemainingMeters = 0;
         }
       });
 
@@ -319,7 +468,6 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
       );
     }
   }
-
 
   void _handleNavigation() async {
     setState(() {
@@ -332,7 +480,6 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     setState(() {
       _isNavigating = false;
     });
-
   }
 
   void _handleShareLink() async {
@@ -346,7 +493,6 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     setState(() {
       _isSharingLink = false;
     });
-
   }
 
   void _handleCall() async {
@@ -360,7 +506,6 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     setState(() {
       _isCalling = false;
     });
-
   }
 
   void _completeTrip() {
@@ -381,7 +526,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
               patientName: widget.patientName,
               relativeMobile: widget.relativeMobile,
               tripDuration: _elapsedSeconds,
-              selectedHospital: widget.selectedHospital,
+              selectedHospital: _hospital ?? widget.selectedHospital,
             ),
           );
         },
@@ -540,11 +685,11 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
               // Patient name and emergency type
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start, // ✅ Top alignment
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Patient info section - Flexible
                   Flexible(
-                    fit: FlexFit.tight, // ✅ Takes available space
+                    fit: FlexFit.tight,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -566,8 +711,8 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
-                          maxLines: 2, // ✅ Allow 2 lines
-                          overflow: TextOverflow.ellipsis, // ✅ Show ... if too long
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
                         Container(
@@ -592,11 +737,11 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                     ),
                   ),
 
-                  const SizedBox(width: 16), // ✅ Spacing between sections
+                  const SizedBox(width: 16),
 
-                  // ETA Circle - Fixed width
+                  // ETA Circle - Fixed width with progress animation
                   SizedBox(
-                    width: 80, // ✅ Fixed width
+                    width: 80,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
@@ -618,15 +763,16 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             ),
                           ),
                         ),
-                        // Progress circle
+                        // Progress circle with animation
                         SizedBox(
                           width: 80,
                           height: 80,
-                          child: AnimatedBuilder(
-                            animation: _etaController,
-                            builder: (context, child) {
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: _progress),
+                            duration: const Duration(milliseconds: 700),
+                            builder: (context, v, _) {
                               return CircularProgressIndicator(
-                                value: _etaCountdown.value,
+                                value: v,
                                 strokeWidth: 4,
                                 backgroundColor: Colors.transparent,
                                 valueColor: AlwaysStoppedAnimation(_primaryColor),
@@ -964,25 +1110,15 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   }
  
   Widget _buildDestinationInfo() {
-    final hospital = widget.selectedHospital;
+    // Use hospital data loaded from DB or fallback to selectedHospital
+    final hospital = _hospital ?? widget.selectedHospital;
 
-    // Properly parse distance
-    double totalDistance = 8.5; // default value
-    if (hospital?['distance'] != null) {
-      if (hospital!['distance'] is double) {
-        totalDistance = hospital['distance'];
-      } else if (hospital['distance'] is int) {
-        totalDistance = (hospital['distance'] as int).toDouble();
-      } else if (hospital['distance'] is String) {
-        totalDistance = double.tryParse(hospital['distance']) ?? 8.5;
-      }
-    }
-
-    // For ETA calculation
+    // ✅ FIXED: Calculate distances using progress tracking variables
+    final totalKm = ((_startDistanceMeters ?? 0) / 1000.0);
+    final remainingKm = (_remainingMeters / 1000.0);
+    final traveledKm = (totalKm - remainingKm).clamp(0.0, totalKm);
+    final percentageComplete = _progress;
     final eta = _etaMinutes;
-    final percentageComplete = 0.3; // Assuming 30% of the trip is complete
-    final traveledDistance = totalDistance * percentageComplete;
-    final remainingDistance = totalDistance - traveledDistance;
 
     return SlideTransition(
       position: _slideAnimation,
@@ -1038,7 +1174,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                               ),
                             ),
                             Text(
-                              '${totalDistance.toStringAsFixed(1)} km',
+                              '${totalKm.toStringAsFixed(1)} km',
                               style: TextStyle(
                                 color: Colors.white.withOpacity(0.8),
                                 fontSize: 10,
@@ -1102,7 +1238,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                 ],
               ),
 
-              // Distance progress bar (optional)
+              // Distance progress bar
               const SizedBox(height: 16),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1118,7 +1254,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                         ),
                       ),
                       Text(
-                        '${(percentageComplete * 100).toStringAsFixed(0)}% complete', // Dynamic percentage
+                        '${(percentageComplete * 100).toStringAsFixed(0)}% complete',
                         style: TextStyle(
                           color: _primaryColor,
                           fontSize: 12,
@@ -1137,7 +1273,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                     child: Row(
                       children: [
                         Expanded(
-                          flex: (percentageComplete * 100).round(), // traveled percentage
+                          flex: (percentageComplete * 100).round(),
                           child: Container(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
@@ -1148,7 +1284,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                           ),
                         ),
                         Expanded(
-                          flex: 100 - (percentageComplete * 100).round(), // remaining percentage
+                          flex: 100 - (percentageComplete * 100).round(),
                           child: Container(),
                         ),
                       ],
@@ -1159,14 +1295,14 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Traveled: ${traveledDistance.toStringAsFixed(1)} km',
+                        'Traveled: ${traveledKm.toStringAsFixed(1)} km',
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.6),
                           fontSize: 10,
                         ),
                       ),
                       Text(
-                        'Remaining: ${remainingDistance.toStringAsFixed(1)} km',
+                        'Remaining: ${remainingKm > 0 ? remainingKm.toStringAsFixed(1) : "0.0"} km',
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.6),
                           fontSize: 10,
@@ -1243,7 +1379,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                           // Icon container
                           Container(
                             constraints: const BoxConstraints(
-                              maxWidth: 40, // ✅ Fixed width for icon
+                              maxWidth: 40,
                             ),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 300),
@@ -1262,7 +1398,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             ),
                           ),
 
-                          const SizedBox(width: 12), // ✅ Reduced spacing
+                          const SizedBox(width: 12),
 
                           // Status text - Flexible
                           Expanded(
@@ -1273,11 +1409,11 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                                   status['name'],
                                   style: TextStyle(
                                     color: isCurrent ? Colors.white : Colors.white.withOpacity(0.9),
-                                    fontSize: 15, // ✅ Slightly smaller font
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                   ),
-                                  maxLines: 1, // ✅ Prevent multiline
-                                  overflow: TextOverflow.ellipsis, // ✅ Show ... if too long
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 if (isCurrent)
                                   Padding(
@@ -1286,7 +1422,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                                       'Current Status',
                                       style: TextStyle(
                                         color: statusColor,
-                                        fontSize: 11, // ✅ Smaller font
+                                        fontSize: 11,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -1297,15 +1433,15 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
 
                           // Check icon (only show if completed)
                           if (isCompleted) ...[
-                            const SizedBox(width: 8), // ✅ Small spacing
+                            const SizedBox(width: 8),
                             Container(
                               constraints: const BoxConstraints(
-                                maxWidth: 24, // ✅ Fixed width for check icon
+                                maxWidth: 24,
                               ),
                               child: Icon(
                                 Icons.check_circle,
                                 color: _successGreen,
-                                size: 22, // ✅ Slightly smaller icon
+                                size: 22,
                               ),
                             ),
                           ],
@@ -1324,7 +1460,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                     onTap: _completeTrip,
                     child: Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12), // ✅ Added horizontal padding
+                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
@@ -1344,7 +1480,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Flexible( // ✅ Flexible for text
+                          Flexible(
                             child: Text(
                               'COMPLETE TRIP ',
                               style: const TextStyle(
@@ -1386,45 +1522,42 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: _darkBg,
+      // Content ko smoothly handle karne ke liye resizeToAvoidBottomInset true
+      resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
-          // Background
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  _darkBg,
-                  const Color(0xFF0D1B2A),
-                  const Color(0xFF1B263B),
-                ],
+          // 1. Full Screen Fixed Background
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)],
+                ),
               ),
             ),
           ),
 
-          // Animated emergency lights for RED
+          // 2. Animated emergency lights for RED (Original Logic)
           if (widget.emergencyType == 'RED')
             Positioned(
-              top: -100,
-              right: -100,
+              top: -50,
+              right: -50,
               child: AnimatedBuilder(
                 animation: _pulseController,
                 builder: (context, child) {
-                  return Transform.rotate(
-                    angle: _pulseController.value * 2 * pi,
-                    child: Container(
-                      width: 300,
-                      height: 300,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            _emergencyRed.withOpacity(_pulseController.value * 0.1),
-                            _emergencyRed.withOpacity(0),
-                          ],
-                          stops: const [0.1, 1.0],
-                        ),
+                  return Container(
+                    width: 300,
+                    height: 300,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          _emergencyRed.withOpacity(_pulseController.value * 0.15),
+                          _emergencyRed.withOpacity(0),
+                        ],
                       ),
                     ),
                   );
@@ -1432,62 +1565,42 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
               ),
             ),
 
-          // Main content
-          Center(
+          // 3. Main Content - Full Screen ScrollView
+          SafeArea(
             child: SingleChildScrollView(
+              // Smooth scrolling ke liye physics
               physics: const BouncingScrollPhysics(),
               child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxWidth: 600),
-                  padding: const EdgeInsets.all(32),
-                  decoration: BoxDecoration(
-                    color: _cardBg.withOpacity(0.8),
-                    borderRadius: BorderRadius.circular(32),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
-                        blurRadius: 40,
-                        spreadRadius: 5,
-                        offset: const Offset(0, 20),
-                      ),
-                    ],
-                    border: Border.all(
-                      color: _glassBorder,
-                      width: 1,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Header
-                      _buildHeader(),
-                      const SizedBox(height: 32),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch, // Full width content
+                  children: [
+                    // Header section
+                    _buildHeader(),
+                    const SizedBox(height: 24),
 
-                      // Active Trip Header
-                      _buildActiveTripHeader(),
-                      const SizedBox(height: 24),
+                    // Active Trip Header
+                    _buildActiveTripHeader(),
+                    const SizedBox(height: 24),
 
-                      // Destination Information
-                      _buildDestinationInfo(),
-                      const SizedBox(height: 24),
+                    // Destination Information
+                    _buildDestinationInfo(),
+                    const SizedBox(height: 24),
 
-                      // Patient Information
-                      _buildPatientInfo(),
-                      const SizedBox(height: 24),
+                    // Patient Information
+                    _buildPatientInfo(),
+                    const SizedBox(height: 24),
 
-                      // 5. Navigation Controls
-                      _buildNavigationControls(),
-                      const SizedBox(height: 24),
+                    // Navigation Controls
+                    _buildNavigationControls(),
+                    const SizedBox(height: 24),
 
-                      // Status Update
-                      _buildStatusUpdate(),
+                    // Status Update
+                    _buildStatusUpdate(),
 
-                      // Bottom spacing
-                      const SizedBox(height: 40),
-                    ],
-                  ),
+                    // Bottom spacing taaki content end tak clear dikhe
+                    const SizedBox(height: 40),
+                  ],
                 ),
               ),
             ),

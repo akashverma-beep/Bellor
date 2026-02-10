@@ -1,4 +1,5 @@
 import 'package:ambulance_app/screens/ambulance_login_screen.dart';
+import 'package:ambulance_app/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -21,7 +22,7 @@ class BellorApp extends StatelessWidget {
         fontFamily: 'Inter',
       ),
       debugShowCheckedModeBanner: false,
-      home: const AmbulanceLoginScreenV2(),
+      home: const HomeScreen(),
     );
   }
 }

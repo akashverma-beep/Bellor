@@ -14,6 +14,8 @@ const Hospital = sequelize.define(
     longitude: { type: DataTypes.DECIMAL(10, 7), allowNull: true },
 
     is_registered: { type: DataTypes.BOOLEAN, defaultValue: false },
+    address: { type: DataTypes.TEXT, allowNull: true },
+
 
     // ✅ NEW: Google places mapping
     google_place_id: { type: DataTypes.STRING(150), allowNull: true, unique: true },

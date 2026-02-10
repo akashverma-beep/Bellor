@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:math';
-import 'package:ambulance_app/screens/patient_registration_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:ambulance_app/services/trip_api.dart'; // ✅ TripApi import
+import 'package:ambulance_app/services/trip_api.dart';
 import 'active_trip_screen.dart';
 import 'hospital_selection_screen.dart';
 
@@ -39,6 +38,10 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   late Animation<double> _pulseAnimation;
   late AnimationController _pulseController;
 
+  // ✅ NEW: Flags for GREEN flow
+  bool _showPatientForm = false;
+  Map<String, dynamic>? _greenSelectedHospital;
+
   // Patient Details Form Fields
   final TextEditingController _patientNameController = TextEditingController();
   final TextEditingController _relativePhoneController = TextEditingController();
@@ -51,6 +54,13 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   bool _isContinueVisible = false;
   bool _isLoading = false;
   bool _showOptionalFields = false;
+  bool _isUuid(String s) {
+  final r = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+  );
+  return r.hasMatch(s.trim());
+}
+
 
   // For searchable dropdown
   final TextEditingController _searchController = TextEditingController();
@@ -122,8 +132,25 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   void initState() {
     super.initState();
 
-    // Initialize filtered conditions
+    // ✅ Initialize filtered conditions
     _filteredConditions = _currentConditions;
+
+    // ✅ GREEN second step (hospital already selected from EmergencyLevelScreen)
+    if (widget.emergencyType == "GREEN" && widget.selectedHospital != null) {
+      _greenSelectedHospital = widget.selectedHospital;
+      _showPatientForm = true; // ✅ Directly show patient form for second step
+
+      // Optional: condition prefill from hospital if available
+      final cid = widget.selectedHospital?["conditionId"] ?? widget.selectedHospital?["condition"];
+if (cid != null) {
+  final v = cid.toString();
+  final exists = _greenConditions.any((c) => c['id'] == v);
+  if (exists) _selectedCondition = v;
+}
+
+
+      Future.microtask(() => _validateForm());
+    }
 
     // Animation controllers
     _fadeController = AnimationController(
@@ -201,9 +228,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       } else {
         _filteredConditions = _currentConditions
             .where((condition) => condition['name']
-            .toString()
-            .toLowerCase()
-            .contains(query))
+                .toString()
+                .toLowerCase()
+                .contains(query))
             .toList();
       }
     });
@@ -229,10 +256,28 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     final isPhoneValid = _relativePhoneController.text.trim().length >= 10;
     final isConditionValid = _selectedCondition != null;
 
-    setState(() {
-      _isContinueVisible = isNameValid && isPhoneValid && isConditionValid;
-    });
-  }
+    // ✅ RED: Always require patient + condition
+    if (widget.emergencyType == "RED") {
+      setState(() {
+        _isContinueVisible = isNameValid && isPhoneValid && isConditionValid;
+      });
+      return;
+    }
+
+    // ✅ GREEN: Depends on flow step
+    if (widget.emergencyType == "GREEN") {
+      // if (!_showPatientForm) {
+      //   // Step 1: Only condition needed (hospital not selected yet)
+      //   setState(() => _isContinueVisible = isConditionValid);
+      // } else {
+        // Step 2: Patient + condition both needed
+        setState(() {
+          _isContinueVisible = isNameValid && isPhoneValid && isConditionValid;
+        });
+        return;
+      }
+    }
+  // }
 
   Future<void> _handleContinue() async {
     if (!_isContinueVisible) {
@@ -246,7 +291,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
 
     // Find selected condition details
     final selected = _currentConditions.firstWhere(
-          (c) => c['id'] == _selectedCondition,
+      (c) => c['id'] == _selectedCondition,
       orElse: () => _currentConditions.first,
     );
 
@@ -260,23 +305,46 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       'symptoms': _symptomsController.text.trim(),
     };
 
-    // ✅ GREEN flow: pehle hospital select karvao, trip baad me create hoga.
-    if (widget.emergencyType == 'GREEN') {
-      setState(() => _isLoading = false);
-      _navigateToHospitalSelection(selected, patientData);
+    // ✅ RED flow: trip immediately create (backend auto hospital select)
+    if (widget.emergencyType == 'RED') {
+      await _createTripAndNavigate(selected, patientData, null);
       return;
     }
 
-    // ✅ RED flow: trip immediately create (backend auto hospital select)
+    // ✅ GREEN flow
+    if (widget.emergencyType == 'GREEN') {
+      if (!_showPatientForm) {
+        // ✅ Step 1: Only condition selected, go to hospital selection
+        setState(() => _isLoading = false);
+        _navigateToHospitalSelection(selected, patientData);
+        return;
+      } else {
+        // ✅ Step 2: Hospital already selected, create trip
+        await _createTripAndNavigate(selected, patientData, _greenSelectedHospital);
+        return;
+      }
+    }
+
+    setState(() => _isLoading = false);
+  }
+
+  Future<void> _createTripAndNavigate(
+    Map<String, dynamic> condition,
+    Map<String, dynamic> patientData,
+    Map<String, dynamic>? selectedHospital,
+  ) async {
     try {
       // ✅ Location permission check
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
         setState(() => _isLoading = false);
-        _showSnackBar('Location permission denied. Please enable location access in settings.', _warningAmber);
+        _showSnackBar(
+            'Location permission denied. Please enable location access in settings.',
+            _warningAmber);
         return;
       }
 
@@ -285,41 +353,92 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         desiredAccuracy: LocationAccuracy.high,
       );
 
-      // ✅ Call backend: create trip (only for RED)
-      final res = await TripApi.createTrip(
-        emergencyLevel: widget.emergencyType, // RED
-        ambulanceId: widget.selectedAmbulance['id'],
-        driverId: widget.selectedDriver['id'],
-        selectedHospitalId: null, // RED me backend auto select karega
-        patient: {
-          "name": _patientNameController.text.trim(),
-          "phone": _patientPhoneController.text.trim(),
-          "age": _ageController.text.trim(),
-          "gender": _selectedGender ?? "",
-          "notes": _symptomsController.text.trim(),
-        },
-        relativePhone: _relativePhoneController.text.trim(),
-        lat: pos.latitude,
-        lng: pos.longitude,
-      );
+      // ✅ Resolve hospital ID for GREEN
+      String? hospitalId; // ✅ only UUID
+Map<String, dynamic>? selectedHospitalPayload; // ✅ for OSM/Google
+
+if (selectedHospital != null) {
+  final rawId = (selectedHospital["hospitalId"] ??
+          selectedHospital["id"] ??
+          "")
+      .toString();
+
+  // If UUID => send as selectedHospitalId
+  if (_isUuid(rawId)) {
+    hospitalId = rawId;
+    selectedHospitalPayload = null;
+  } else {
+    // Not UUID => send as selectedHospital object (backend will create/find hospital)
+    hospitalId = null;
+
+    selectedHospitalPayload = {
+      "placeId": (selectedHospital["placeId"] ?? rawId).toString(),
+      "name": (selectedHospital["name"] ?? "").toString(),
+      "address": (selectedHospital["address"] ?? "").toString(),
+      "lat": selectedHospital["lat"],
+      "lng": selectedHospital["lng"],
+      "rating": selectedHospital["rating"],
+      "userRatingCount": selectedHospital["userRatingCount"],
+      "source": (selectedHospital["source"] ?? "OSM").toString(),
+    };
+  }
+}
+
+
+      // ✅ Call backend: create trip
+  final pd = patientData ?? {};
+
+final res = await TripApi.createTrip(
+  emergencyLevel: widget.emergencyType, 
+  ambulanceId: widget.selectedAmbulance['id'],
+  driverId: widget.selectedDriver['id'],
+
+  selectedHospitalId: hospitalId,
+  selectedHospital: selectedHospitalPayload,
+
+  patient: {
+    "name": (pd['patientName'] ?? "").toString(),
+    "phone": (pd['patientPhone'] ?? "").toString(),
+    "age": (pd['age'] ?? "").toString(),
+    "gender": (pd['gender'] ?? "").toString(),
+    "notes": (pd['symptoms'] ?? "").toString(),
+  },
+  relativePhone: (pd['relativePhone'] ?? "").toString(),
+  lat: pos.latitude,
+  lng: pos.longitude,
+);
+
+
 
       // Validate response
       if (res["trip"] == null || res["trip"]["id"] == null) {
         setState(() => _isLoading = false);
-        _showSnackBar('Trip creation failed: invalid server response', _warningAmber);
+        _showSnackBar(
+            'Trip creation failed: invalid server response', _warningAmber);
         return;
       }
 
       final tripId = res["trip"]["id"].toString();
       setState(() => _isLoading = false);
-      _navigateToActiveTrip(tripId, selected, patientData);
+      
+      _navigateToActiveTrip(
+        tripId, 
+        condition, 
+        patientData, 
+        selectedHospital
+      );
     } catch (e) {
       setState(() => _isLoading = false);
       _showSnackBar("Trip create failed: $e", _warningAmber);
     }
   }
 
-  void _navigateToActiveTrip(String tripId, Map<String, dynamic> condition, Map<String, dynamic> patientData) {
+  void _navigateToActiveTrip(
+    String tripId,
+    Map<String, dynamic> condition,
+    Map<String, dynamic> patientData,
+    Map<String, dynamic>? selectedHospital,
+  ) {
     Navigator.push(
       context,
       PageRouteBuilder(
@@ -341,7 +460,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               patientAge: patientData['age']!,
               patientGender: patientData['gender'] ?? '',
               patientSymptoms: patientData['symptoms']!,
-              selectedHospital: widget.selectedHospital ?? {}, // ✅ Yeh dono RED/GREEN ke liye kaam karega
+              selectedHospital: selectedHospital ?? {},
             ),
           );
         },
@@ -349,8 +468,11 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     );
   }
 
-  void _navigateToHospitalSelection(Map<String, dynamic> condition, Map<String, dynamic> patientData) {
-    Navigator.push(
+  Future<void> _navigateToHospitalSelection(
+    Map<String, dynamic> condition,
+    Map<String, dynamic> patientData,
+  ) async {
+    final result = await Navigator.push<Map<String, dynamic>>(
       context,
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 800),
@@ -370,6 +492,15 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         },
       ),
     );
+    
+    if (result != null) {
+      // ✅ Hospital selected, update state and show patient form
+      setState(() {
+        _greenSelectedHospital = result;
+        _showPatientForm = true;
+        _validateForm();
+      });
+    }
   }
 
   void _showSnackBar(String message, Color color) {
@@ -383,7 +514,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                 shape: BoxShape.circle,
                 color: Colors.white.withOpacity(0.2),
               ),
-              child: const Icon(Icons.error_outline, color: Colors.white, size: 20),
+              child:
+                  const Icon(Icons.error_outline, color: Colors.white, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -446,16 +578,18 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                         ),
                         boxShadow: widget.emergencyType == 'RED'
                             ? [
-                          BoxShadow(
-                            color: _primaryColor.withOpacity(0.5),
-                            blurRadius: 15,
-                            spreadRadius: 3,
-                          ),
-                        ]
+                                BoxShadow(
+                                  color: _primaryColor.withOpacity(0.5),
+                                  blurRadius: 15,
+                                  spreadRadius: 3,
+                                ),
+                              ]
                             : null,
                       ),
                       child: Icon(
-                        widget.emergencyType == 'RED' ? Icons.emergency : Icons.medical_services,
+                        widget.emergencyType == 'RED'
+                            ? Icons.emergency
+                            : Icons.medical_services,
                         color: Colors.white,
                         size: 24,
                       ),
@@ -494,7 +628,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: _glassWhite,
                       borderRadius: BorderRadius.circular(12),
@@ -546,7 +681,6 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   }
 
   Widget _buildPatientDetailsSection() {
-    // SlideTransition और FadeTransition हटाएं
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -564,7 +698,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section Title (same as before)
+          // Section Title with hospital info for GREEN second step
           Row(
             children: [
               Icon(
@@ -573,15 +707,21 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                 size: 20,
               ),
               const SizedBox(width: 8),
-              const Text(
-                'Patient Details',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Patient Details',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
@@ -653,8 +793,10 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(12),
                   topRight: const Radius.circular(12),
-                  bottomLeft: _showOptionalFields ? Radius.zero : const Radius.circular(12),
-                  bottomRight: _showOptionalFields ? Radius.zero : const Radius.circular(12),
+                  bottomLeft:
+                      _showOptionalFields ? Radius.zero : const Radius.circular(12),
+                  bottomRight:
+                      _showOptionalFields ? Radius.zero : const Radius.circular(12),
                 ),
               ),
               child: Row(
@@ -665,12 +807,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                     size: 20,
                   ),
                   const SizedBox(width: 8),
-                  // FIXED: Using Flexible widget for text
                   Flexible(
                     child: Text(
-                      widget.emergencyType == 'RED'
-                          ? "FILL OTHER"
-                          : "FILL OTHER",
+                      widget.emergencyType == 'RED' ? "FILL OTHER" : "FILL OTHER",
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -681,12 +820,12 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                     ),
                   ),
                   const SizedBox(width: 8),
-                  // FIXED: Using Container with fixed width instead of padding
                   Container(
                     constraints: const BoxConstraints(
                       maxWidth: 70,
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(4),
@@ -889,8 +1028,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon,
-                color: isSelected ? Colors.white : Colors.white70,
-                size: 18),
+                color: isSelected ? Colors.white : Colors.white70, size: 18),
             const SizedBox(width: 6),
             Text(
               gender,
@@ -907,7 +1045,6 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   }
 
   Widget _buildConditionDropdown() {
-    // SlideTransition और FadeTransition हटाएं
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -945,17 +1082,19 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             decoration: InputDecoration(
               hintText: 'Search conditions...',
               hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
-              prefixIcon: Icon(Icons.search, color: Colors.white.withOpacity(0.7)),
+              prefixIcon:
+                  Icon(Icons.search, color: Colors.white.withOpacity(0.7)),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
-                icon: Icon(Icons.clear, color: Colors.white.withOpacity(0.7)),
-                onPressed: () {
-                  _searchController.clear();
-                  setState(() {
-                    _filteredConditions = _currentConditions;
-                  });
-                },
-              )
+                      icon: Icon(Icons.clear,
+                          color: Colors.white.withOpacity(0.7)),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {
+                          _filteredConditions = _currentConditions;
+                        });
+                      },
+                    )
                   : null,
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(
@@ -978,7 +1117,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             child: DropdownButton<String>(
               value: _selectedCondition,
               isExpanded: true,
-              icon: Icon(Icons.arrow_drop_down, color: Colors.white.withOpacity(0.7)),
+              icon: Icon(Icons.arrow_drop_down,
+                  color: Colors.white.withOpacity(0.7)),
               iconSize: 30,
               elevation: 16,
               style: const TextStyle(color: Colors.white, fontSize: 16),
@@ -995,7 +1135,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                 return DropdownMenuItem<String>(
                   value: condition['id'],
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     child: Row(
                       children: [
                         Icon(
@@ -1054,12 +1195,24 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
 
   Widget _buildContinueButton() {
     bool isButtonEnabled = _isContinueVisible && !_isLoading;
+    
+    // Button text based on flow
+    String buttonText;
+    if (widget.emergencyType == 'RED') {
+      buttonText = "PROCEED TO ACTIVE TRIP";
+    } else if (widget.emergencyType == 'GREEN' && !_showPatientForm) {
+      buttonText = "SELECT HOSPITAL & CONTINUE";
+    } else {
+      buttonText = "CREATE GREEN TRIP";
+    }
 
     return Stack(
       children: [
         // Button background - Always visible
         MouseRegion(
-          cursor: isButtonEnabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+          cursor: isButtonEnabled
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.basic,
           child: GestureDetector(
             onTap: () {
               if (isButtonEnabled) {
@@ -1077,24 +1230,24 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   end: Alignment.bottomRight,
                   colors: isButtonEnabled
                       ? [
-                    _primaryColor,
-                    _primaryColor.withOpacity(0.8),
-                  ]
+                          _primaryColor,
+                          _primaryColor.withOpacity(0.8),
+                        ]
                       : [
-                    Colors.grey.withOpacity(0.3),
-                    Colors.grey.withOpacity(0.2),
-                  ],
+                          Colors.grey.withOpacity(0.3),
+                          Colors.grey.withOpacity(0.2),
+                        ],
                 ),
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: isButtonEnabled
                     ? [
-                  BoxShadow(
-                    color: _primaryColor.withOpacity(0.5),
-                    blurRadius: 20,
-                    spreadRadius: 3,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
+                        BoxShadow(
+                          color: _primaryColor.withOpacity(0.5),
+                          blurRadius: 20,
+                          spreadRadius: 3,
+                          offset: const Offset(0, 8),
+                        ),
+                      ]
                     : [],
                 border: Border.all(
                   color: isButtonEnabled
@@ -1106,43 +1259,41 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               child: Center(
                 child: _isLoading
                     ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 3,
-                    color: Colors.white,
-                  ),
-                )
-                    : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        widget.emergencyType == 'RED'
-                            ? "PROCEED TO ACTIVE TRIP"
-                            : "SELECT HOSPITAL & CONTINUE",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: isButtonEnabled
-                              ? Colors.white
-                              : Colors.white.withOpacity(0.5),
-                          letterSpacing: 0.5,
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          color: Colors.white,
                         ),
-                        textAlign: TextAlign.center,
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: Text(
+                              buttonText,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: isButtonEnabled
+                                    ? Colors.white
+                                    : Colors.white.withOpacity(0.5),
+                                letterSpacing: 0.5,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Icon(
+                            Icons.arrow_forward,
+                            color: isButtonEnabled
+                                ? Colors.white
+                                : Colors.white.withOpacity(0.5),
+                            size: 20,
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Icon(
-                      Icons.arrow_forward,
-                      color: isButtonEnabled
-                          ? Colors.white
-                          : Colors.white.withOpacity(0.5),
-                      size: 20,
-                    ),
-                  ],
-                ),
               ),
             ),
           ),
@@ -1162,13 +1313,25 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     );
   }
 
-// Add this method to show error message when button is clicked without filling details
   void _showFillDetailsMessage() {
     // Count missing fields
     int missingCount = 0;
-    if (_patientNameController.text.trim().isEmpty) missingCount++;
-    if (_relativePhoneController.text.trim().length < 10) missingCount++;
-    if (_selectedCondition == null) missingCount++;
+    
+    if (widget.emergencyType == 'RED') {
+      if (_patientNameController.text.trim().isEmpty) missingCount++;
+      if (_relativePhoneController.text.trim().length < 10) missingCount++;
+      if (_selectedCondition == null) missingCount++;
+    } else if (widget.emergencyType == 'GREEN') {
+      if (!_showPatientForm) {
+        // Step 1: Only condition
+        if (_selectedCondition == null) missingCount++;
+      } else {
+        // Step 2: Patient + condition
+        if (_patientNameController.text.trim().isEmpty) missingCount++;
+        if (_relativePhoneController.text.trim().length < 10) missingCount++;
+        if (_selectedCondition == null) missingCount++;
+      }
+    }
 
     // Calculate width based on screen size
     double screenWidth = MediaQuery.of(context).size.width;
@@ -1177,7 +1340,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Container(
-          width: snackbarWidth, // ✅ Fixed width
+          width: snackbarWidth,
           height: 50,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
@@ -1251,7 +1414,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
           borderRadius: BorderRadius.circular(10),
         ),
         margin: EdgeInsets.only(
-          left: (screenWidth - snackbarWidth) / 2, // ✅ Center horizontally
+          left: (screenWidth - snackbarWidth) / 2,
           right: (screenWidth - snackbarWidth) / 2,
           bottom: 20,
         ),
@@ -1260,103 +1423,83 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // 1. Isko TRUE karein taaki Flutter native handling kare
+      resizeToAvoidBottomInset: true,
+      backgroundColor: _darkBg,
       body: Stack(
         children: [
-          // Background (same as before)
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  _darkBg,
-                  const Color(0xFF0D1B2A),
-                  const Color(0xFF1B263B),
-                ],
-              ),
-            ),
-          ),
-
-          // Animated emergency lights for RED (same as before)
-          if (widget.emergencyType == 'RED')
-            Positioned(
-              top: -100,
-              right: -100,
-              child: AnimatedBuilder(
-                animation: _pulseController,
-                builder: (context, child) {
-                  return Transform.rotate(
-                    angle: _pulseController.value * 2 * pi,
-                    child: Container(
-                      width: 300,
-                      height: 300,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            _emergencyRed.withOpacity(_pulseController.value * 0.2),
-                            _emergencyRed.withOpacity(0),
-                          ],
-                          stops: const [0.1, 1.0],
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-          // Main content - Fixed position, no sliding
-          Center(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxWidth: 600),
-                  padding: const EdgeInsets.all(32),
-                  decoration: BoxDecoration(
-                    color: _cardBg.withOpacity(0.8),
-                    borderRadius: BorderRadius.circular(32),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
-                        blurRadius: 40,
-                        spreadRadius: 5,
-                        offset: const Offset(0, 20),
-                      ),
-                    ],
-                    border: Border.all(
-                      color: _glassBorder,
-                      width: 1,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Header (FadeTransition रख सकते हैं अगर चाहें)
-                      _buildHeader(),
-                      const SizedBox(height: 32),
-                      // Patient Details Section - Fixed
-                      _buildPatientDetailsSection(),
-                      const SizedBox(height: 32),
-                      // Condition Dropdown Section - Fixed
-                      _buildConditionDropdown(),
-                      // Continue Button - Always visible
-                      const SizedBox(height: 40),
-                      _buildContinueButton(),
-                    ],
-                  ),
+          // FIXED BACKGROUND
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)],
                 ),
               ),
             ),
           ),
+
+          if (widget.emergencyType == 'RED')
+            _buildEmergencyGlowLogic(),
+
+          SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    // BouncingScrollPhysics se ios jaisa smooth feel aata hai
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHeader(),
+                        const SizedBox(height: 24),
+                        _buildPatientDetailsSection(),
+                        const SizedBox(height: 24),
+                        _buildConditionDropdown(),
+                        const SizedBox(height: 40),
+                        _buildContinueButton(),
+                        const SizedBox(height: 20),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+// Emergency Glow logic helper
+  Widget _buildEmergencyGlowLogic() {
+    return Positioned(
+      top: -50,
+      right: -50,
+      child: AnimatedBuilder(
+        animation: _pulseController,
+        builder: (context, child) {
+          return Container(
+            width: 300,
+            height: 300,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  _emergencyRed.withOpacity(_pulseController.value * 0.15),
+                  _emergencyRed.withOpacity(0),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
