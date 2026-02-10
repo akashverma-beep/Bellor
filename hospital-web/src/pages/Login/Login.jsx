@@ -6,6 +6,7 @@ import api from "../../utils/api";
 
 const Login = () => {
   const navigate = useNavigate();
+  const [selectedRole, setSelectedRole] = useState("Hospital");
 
   const [formData, setFormData] = useState({
     identifier: "",
@@ -67,70 +68,78 @@ const Login = () => {
   };
 
   return (
-    <div className="login-page">
-      {/* LEFT SECTION */}
-      <div className="login-left">
-        <div className="dialogue-box">
-          <h2>Hello!</h2>
-          <p>Please enter your details to continue</p>
+    <div className="login-overlay">
+      <div className="login-box">
+        <div className="logo-circle">
+          <img src={logoImg} alt="Bellor Logo" />
         </div>
-      </div>
 
-      {/* RIGHT SECTION */}
-      <div className="login-right">
-        <div className="login-box">
-          <div className="logo-circle">
-            <img src={logoImg} alt="Bellor Logo" />
+        <h3>LOGIN</h3>
+
+        <div className="role-switch" aria-label="Role selection">
+          {["Hospital", "Doctor"].map((role) => (
+            <button
+              key={role}
+              type="button"
+              className={`role-btn ${selectedRole === role ? "active" : ""}`}
+              onClick={() => setSelectedRole(role)}
+              disabled={loading}
+              aria-pressed={selectedRole === role}
+            >
+              {role}
+            </button>
+          ))}
+        </div>
+
+        <div className="login-hint">
+          <span className="hint-pill">Selected: {selectedRole}</span>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="input-group">
+            <label>Email / Phone</label>
+            <input
+              type="text"
+              name="identifier"
+              placeholder="Enter email or phone"
+              value={formData.identifier}
+              onChange={handleChange}
+              required
+              autoComplete="username"
+              disabled={loading}
+            />
           </div>
 
-          <h3>LOGIN</h3>
-
-          <form onSubmit={handleSubmit}>
-            <div className="input-group">
-              <label>Email / Phone</label>
+          <div className="input-group">
+            <label>Password</label>
+            <div className="password-wrapper">
               <input
-                type="text"
-                name="identifier"
-                placeholder="Enter email or phone"
-                value={formData.identifier}
+                type={showPassword ? "text" : "password"}
+                name="password"
+                placeholder="Enter password"
+                value={formData.password}
                 onChange={handleChange}
                 required
-                autoComplete="username"
+                autoComplete="current-password"
                 disabled={loading}
               />
+              <button
+                type="button"
+                className="show-password-btn"
+                onClick={togglePasswordVisibility}
+                disabled={loading}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
             </div>
+          </div>
 
-            <div className="input-group">
-              <label>Password</label>
-              <div className="password-wrapper">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  placeholder="Enter password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  required
-                  autoComplete="current-password"
-                  disabled={loading}
-                />
-                <button
-                  type="button"
-                  className="show-password-btn"
-                  onClick={togglePasswordVisibility}
-                  disabled={loading}
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
-            </div>
+          <button type="submit" className="login-btn" disabled={loading}>
+            {loading ? "Logging in..." : `Login as ${selectedRole}`}
+          </button>
+        </form>
 
-            <button type="submit" className="login-btn" disabled={loading}>
-              {loading ? "Logging in..." : "Login"}
-            </button>
-          </form>
-
-          <span className="forgot">Forgot password?</span>
-        </div>
+        <span className="forgot">Forgot password?</span>
       </div>
     </div>
   );
