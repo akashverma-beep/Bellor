@@ -87,6 +87,19 @@ export default function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Define the handleSearchChange function
+  function handleSearchChange(event) {
+    const { value } = event.target;
+    console.log("Search query:", value);
+    // Add logic to handle search input changes
+  }
+
+  // Define the onAddDoctor function
+  function onAddDoctor() {
+    console.log("Add Doctor button clicked");
+    // Add logic to handle adding a new doctor
+  }
+
   // ✅ Sort: CRITICAL first then nearest distanceKm
   const sorted = useMemo(() => {
     const list = [...items];
@@ -247,12 +260,26 @@ export default function Dashboard() {
               </button>
             </div>
 
-            <input
-              className="search"
-              placeholder="Search patient / driver / vehicle / staff…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+            {/* UPDATED: Search + Add Doctor button (Option 2) */}
+            <div className="dashSearchRow">
+              <input
+                className="search"
+                placeholder="Search patient / driver / vehicle / staff…"
+                value={query}
+                onChange={handleSearchChange}
+                type="search"
+                aria-label="Search incoming ambulances"
+              />
+
+              <button
+                className="btn ghost addDoctorBtn"
+                type="button"
+                onClick={onAddDoctor}
+                aria-label="Add a new doctor"
+              >
+                + Add Doctor
+              </button>
+            </div>
           </div>
         </div>
 

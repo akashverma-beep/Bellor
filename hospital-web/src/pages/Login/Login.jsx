@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Login.css";
 import logoImg from "../../assets/images/logo.png";
@@ -15,30 +15,38 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
+  const handleChange = useCallback((e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  }, []);
 
-  const togglePasswordVisibility = () => {
+  const togglePasswordVisibility = useCallback(() => {
     setShowPassword((prev) => !prev);
-  };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (loading) return;
 
+    setLoading(true);
     try {
       const res = await api.post("/auth/login", {
-        identifier: formData.identifier,
+        identifier: formData.identifier.trim(),
         password: formData.password,
       });
 
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("user", JSON.stringify(res.data.user));
+      const user = res.data.user;
+      const token = res.data?.token;
 
+      if (token) {
+        localStorage.setItem("token", token);
+      }
+      if (user) {
+        localStorage.setItem("user", JSON.stringify(user));
+      }
       const role = res.data?.user?.role;
 
-if (role === "SUPER_ADMIN") {
+      if (role === "SUPER_ADMIN") {
         navigate("/super-admin");
       } else if (role === "HOSPITAL_ADMIN") {
         navigate("/dashboard");
@@ -48,7 +56,11 @@ if (role === "SUPER_ADMIN") {
         navigate("/dashboard");
       }
     } catch (err) {
-      alert(err.response?.data?.message || "Login failed");
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Login failed. Please try again.";
+      alert(msg);
     } finally {
       setLoading(false);
     }
@@ -83,6 +95,8 @@ if (role === "SUPER_ADMIN") {
                 value={formData.identifier}
                 onChange={handleChange}
                 required
+                autoComplete="username"
+                disabled={loading}
               />
             </div>
 
@@ -96,11 +110,14 @@ if (role === "SUPER_ADMIN") {
                   value={formData.password}
                   onChange={handleChange}
                   required
+                  autoComplete="current-password"
+                  disabled={loading}
                 />
                 <button
                   type="button"
                   className="show-password-btn"
                   onClick={togglePasswordVisibility}
+                  disabled={loading}
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
@@ -113,7 +130,6 @@ if (role === "SUPER_ADMIN") {
           </form>
 
           <span className="forgot">Forgot password?</span>
-
         </div>
       </div>
     </div>
