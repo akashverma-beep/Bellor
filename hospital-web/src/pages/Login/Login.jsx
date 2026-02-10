@@ -6,8 +6,6 @@ import api from "../../utils/api";
 
 const Login = () => {
   const navigate = useNavigate();
-  const [selectedRole, setSelectedRole] = useState("Hospital");
-
   const [formData, setFormData] = useState({
     identifier: "",
     password: "",
@@ -36,16 +34,13 @@ const Login = () => {
         password: formData.password,
       });
 
-      const user = res.data.user;
+      const user = res.data?.user;
       const token = res.data?.token;
 
-      if (token) {
-        localStorage.setItem("token", token);
-      }
-      if (user) {
-        localStorage.setItem("user", JSON.stringify(user));
-      }
-      const role = res.data?.user?.role;
+      if (token) localStorage.setItem("token", token);
+      if (user) localStorage.setItem("user", JSON.stringify(user));
+
+      const role = user?.role;
 
       if (role === "SUPER_ADMIN") {
         navigate("/super-admin");
@@ -75,25 +70,6 @@ const Login = () => {
         </div>
 
         <h3>LOGIN</h3>
-
-        <div className="role-switch" aria-label="Role selection">
-          {["Hospital", "Doctor"].map((role) => (
-            <button
-              key={role}
-              type="button"
-              className={`role-btn ${selectedRole === role ? "active" : ""}`}
-              onClick={() => setSelectedRole(role)}
-              disabled={loading}
-              aria-pressed={selectedRole === role}
-            >
-              {role}
-            </button>
-          ))}
-        </div>
-
-        <div className="login-hint">
-          <span className="hint-pill">Selected: {selectedRole}</span>
-        </div>
 
         <form onSubmit={handleSubmit}>
           <div className="input-group">
@@ -135,7 +111,7 @@ const Login = () => {
           </div>
 
           <button type="submit" className="login-btn" disabled={loading}>
-            {loading ? "Logging in..." : `Login as ${selectedRole}`}
+            {loading ? "Logging in..." : "Login"}
           </button>
         </form>
 
