@@ -1,13 +1,10 @@
 const { ApiError } = require("../utils/ApiError");
+const { EmergencyTrip, Ambulance, Patient, GPSLog, Driver, Hospital, User } = require("../models");
+
 const {
-  EmergencyTrip,
-  Ambulance,
-  Patient,
-  GPSLog,
-  Driver,
-  Hospital,
-  User, // ✅ added
-} = require("../models");
+  nearbyHospitals: placesNearby,
+  searchHospitals: placesSearch,
+} = require("../services/places.service");
 
 function haversineKm(lat1, lon1, lat2, lon2) {
   const toRad = (d) => (d * Math.PI) / 180;
@@ -20,6 +17,7 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+// ✅ Hospital dashboard incoming trips
 async function incoming(req, res, next) {
   try {
     if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
@@ -34,10 +32,7 @@ async function incoming(req, res, next) {
         { model: Ambulance, as: "ambulance", attributes: ["vehicle_number", "type"] },
         { model: Driver, as: "driver", attributes: ["name", "phone"] },
         { model: Patient, as: "patient", attributes: ["name"] },
-
-        // ✅ 4) staff join add
         { model: User, as: "staff", attributes: ["name", "phone"], required: false },
-
         {
           model: GPSLog,
           as: "gps_logs",
@@ -52,18 +47,11 @@ async function incoming(req, res, next) {
 
     const items = trips.map((t) => {
       const last = t.gps_logs?.[0] || null;
-
       const lastGps = last
-        ? {
-            lat: Number(last.latitude),
-            lng: Number(last.longitude),
-            updatedAt: last.createdAt,
-          }
+        ? { lat: Number(last.latitude), lng: Number(last.longitude), updatedAt: last.createdAt }
         : null;
 
       const severity = t.emergency_level === "RED" ? "CRITICAL" : "NORMAL";
-
-      // ✅ status mapping for Dashboard KPI
       const status = t.status === "ON_THE_WAY" ? "ON_WAY" : t.status;
 
       let distanceKm = null;
@@ -81,8 +69,6 @@ async function incoming(req, res, next) {
           Number(hospital.latitude),
           Number(hospital.longitude)
         );
-
-        // Rough ETA: 35 km/h average
         const avgSpeedKmh = 35;
         etaSec = Math.round((distanceKm / avgSpeedKmh) * 3600);
       }
@@ -91,26 +77,112 @@ async function incoming(req, res, next) {
         id: t.id,
         severity,
         status,
-
-        // ✅ Dashboard search & cards
         patientName: t.patient?.name || "Unknown Patient",
         vehicleNumber: t.ambulance?.vehicle_number || "N/A",
         ambulanceType: t.ambulance?.type || null,
-
         driverName: t.driver?.name || null,
         driverPhone: t.driver?.phone || null,
-
-        // ✅ 5) Response me staff fields bhejo
         staffName: t.staff?.name || null,
         staffPhone: t.staff?.phone || null,
-
         distanceKm,
         etaSec,
         lastGps,
       };
     });
 
-    res.json({ success: true, items });
+    return res.json({ success: true, items });
+  } catch (e) {
+    next(e);
+  }
+}
+
+// ✅ Existing DB nearby (optional endpoint if you want only DB hospitals)
+async function nearbyHospitalsDB(req, res, next) {
+  try {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const radiusKm = Number(req.query.radiusKm || 10);
+
+    if (!lat || !lng) throw new ApiError(400, "lat,lng required");
+
+    const hospitals = await Hospital.findAll({
+      attributes: [
+        "id",
+        "name",
+        "phone",
+        "latitude",
+        "longitude",
+        "is_registered",
+        "source",
+        "google_place_id",
+        "rating",
+        "user_rating_count",
+      ],
+      limit: 500,
+    });
+
+    const items = hospitals
+      .filter((h) => h.latitude != null && h.longitude != null)
+      .map((h) => {
+        const d = haversineKm(lat, lng, Number(h.latitude), Number(h.longitude));
+        return { ...h.toJSON(), distanceKm: d };
+      })
+      .filter((x) => x.distanceKm <= radiusKm)
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .slice(0, 50);
+
+    return res.json({ success: true, items });
+  } catch (e) {
+    next(e);
+  }
+}
+
+// ✅ NEW: Switchable Nearby (GOOGLE/OSM/AUTO + cache + limiter)
+async function placesNearbyController(req, res, next) {
+  try {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const radiusM = Number(req.query.radiusM || 15000);
+
+    if (!lat || !lng) throw new ApiError(400, "lat,lng required");
+
+    const items = await placesNearby({ lat, lng, radiusM });
+
+    const withDistance = (items || [])
+      .filter((p) => p.lat != null && p.lng != null)
+      .map((p) => ({
+        ...p,
+        distanceKm: haversineKm(lat, lng, Number(p.lat), Number(p.lng)),
+      }))
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+
+    return res.json({ success: true, items: withDistance });
+  } catch (e) {
+    next(e);
+  }
+}
+
+// ✅ NEW: Switchable Search (GOOGLE/OSM/AUTO + cache + limiter)
+async function placesSearchController(req, res, next) {
+  try {
+    const q = String(req.query.q || "").trim();
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+
+    if (!q) throw new ApiError(400, "q required");
+    if (!lat || !lng) throw new ApiError(400, "lat,lng required");
+
+    const items = await placesSearch({ q, lat, lng });
+
+    const withDistance = (items || [])
+      .filter((p) => p.lat != null && p.lng != null)
+      .map((p) => ({
+        ...p,
+        distanceKm: haversineKm(lat, lng, Number(p.lat), Number(p.lng)),
+      }))
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+
+    return res.json({ success: true, items: withDistance });
   } catch (e) {
     next(e);
   }
@@ -148,4 +220,9 @@ async function assignDoctor(req, res, next) {
   }
 }
 
-module.exports = { incoming, assignDoctor };
+module.exports = {
+  incoming,
+  nearbyHospitalsDB,
+  placesNearbyController,
+  placesSearchController,assignDoctor,
+};

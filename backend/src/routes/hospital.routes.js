@@ -1,10 +1,26 @@
-const router = require("express").Router();
-const { incoming, assignDoctor } = require("../controllers/hospital.controller");
-const { auth, requireRole } = require("../middlewares/auth");
+const express = require("express");
+const router = express.Router();
 
-router.use(auth);
-router.use(requireRole("HOSPITAL_ADMIN", "DOCTOR"));
-router.get("/incoming", incoming);
-// const { incoming, assignDoctor } = require("../controllers/hospital.controller");
+const { auth } = require("../middlewares/auth");
+const {
+  incoming,
+  nearbyHospitalsDB,
+  placesNearbyController,
+  placesSearchController,
+} = require("../controllers/hospital.controller");
+
+// dashboard incoming trips
+router.get("/incoming", auth, incoming);
+
+// DB only (optional)
+router.get("/nearby/db", auth, nearbyHospitalsDB);
+
+// switchable providers (google/osm/auto)
+router.get("/places/nearby", auth, placesNearbyController);
+router.get("/places/search", auth, placesSearchController);
+
+router.get("/nearby", auth, placesNearbyController);
+router.get("/search", auth, placesSearchController);
+
 
 module.exports = router;

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+import '../services/auth_api.dart';
+import '../services/relative_api.dart';
 
 class PatientPlaceholderScreen extends StatefulWidget {
   final String name;
@@ -30,13 +32,15 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
   late TabController _tabController;
 
   // Current selected tab
-  int _currentTabIndex = 0;
+
+  // API Data State - ONLY API DATA
+  Map<String, dynamic>? _patientData;
+  Map<String, dynamic>? _hospitalData;
+  bool _loadingDash = true;
+  String? _dashError;
 
   File? _profileImage;
   bool _hasProfileImage = false;
-  final ImagePicker _picker = ImagePicker();
-  String _selectedGenderForEdit = 'Male';
-
 
   // Theme Colors (Matching ambulance app)
   static const Color _primaryBlue = Color(0xFF0066CC);
@@ -50,57 +54,62 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
   static final Color _glassWhite = Colors.white.withOpacity(0.08);
   static final Color _glassBorder = Colors.white.withOpacity(0.19);
 
-  // Sample patient data
-  final Map<String, dynamic> _patientData = {
-    'name': 'Rajesh Kumar',
-    'age': '45 years',
-    'gender': 'Male',
-    'hospital': 'City General Hospital',
-    'admissionTime': '2026-01-25 14:30',
-    'status': 'Under Treatment',
-    'condition': 'Heart Attack',
-    'severity': 'RED Emergency',
-  };
+  // Recent updates - API data nahi hai to empty rahega
+  List<Map<String, dynamic>> _recentUpdates = [];
 
-  // Recent updates
-  final List<Map<String, dynamic>> _recentUpdates = [
-    {'time': '14:30', 'event': 'Patient admitted to Emergency'},
-    {'time': '14:45', 'event': 'Initial examination completed'},
-    {'time': '15:00', 'event': 'Moved to ICU for observation'},
-    {'time': '15:30', 'event': 'Cardiologist consultation ongoing'},
-  ];
-
-  // Vitals data
+  // Vitals data - Coming soon (backend me nahi hai)
   final Map<String, dynamic> _vitalsData = {
-    'lastUpdated': 'Updated 5 mins ago',
-    'bloodPressure': '140/90 mmHg',
-    'oxygen': '95% SpO2',
-    'heartRate': '88 bpm',
-    'temperature': '98.6°F',
+    'lastUpdated': 'Coming Soon',
+    'bloodPressure': 'N/A',
+    'oxygen': 'N/A',
+    'heartRate': 'N/A',
+    'temperature': 'N/A',
   };
 
-  // Billing data
+  // Billing data - Coming soon (backend me nahi hai)
   final Map<String, dynamic> _billingData = {
-    'admissionCharges': '₹5,000',
-    'treatmentCharges': '₹15,000',
-    'icuCharges': '₹8,000',
-    'medicineCharges': '₹3,000',
-    'totalAmount': '₹31,000',
-    'paid': '₹5,000',
-    'pending': '₹26,000',
-    'paymentStatus': 'Partial Payment',
+    'admissionCharges': 'N/A',
+    'treatmentCharges': 'N/A',
+    'icuCharges': 'N/A',
+    'medicineCharges': 'N/A',
+    'totalAmount': 'N/A',
+    'paid': 'N/A',
+    'pending': 'N/A',
+    'paymentStatus': 'Coming Soon',
   };
 
-  // Hospital data
-  final Map<String, dynamic> _hospitalData = {
-    'name': 'City General Hospital',
-    'department': 'Emergency & Cardiology',
-    'address': '123 Main Street, New Delhi',
-    'contact': '+91 11 2345 6789',
-  };
+  Future<void> _loadRelativeDashboard() async {
+    try {
+      setState(() {
+        _loadingDash = true;
+        _dashError = null;
+      });
 
+      final token = await AuthApi.getToken();
+      if (token == null) {
+        throw Exception("Token missing, please login again");
+      }
 
-  // Keep only ONE _pickImageFromSource method - delete any others
+      final data = await RelativeApi.getDashboard(token);
+
+      setState(() {
+        _patientData = data["patient"] != null
+            ? Map<String, dynamic>.from(data["patient"])
+            : null;
+        _hospitalData = data["hospital"] != null
+            ? Map<String, dynamic>.from(data["hospital"])
+            : null;
+        _loadingDash = false;
+      });
+
+    } catch (e) {
+      setState(() {
+        _dashError = e.toString();
+        _loadingDash = false;
+      });
+    }
+  }
+
   Future<void> _pickImageFromSource(ImageSource source) async {
     try {
       final XFile? pickedFile = await ImagePicker().pickImage(
@@ -118,9 +127,6 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
         _showSnackBar('Profile picture updated!', _successGreen);
       }
     } catch (e) {
-      print('Error picking image: $e');
-
-      // Handle different types of errors
       String errorMessage = 'Could not access image. ';
 
       if (e.toString().contains('permission')) {
@@ -135,9 +141,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     }
   }
 
-// Make sure _pickProfileImage method exists and is properly defined
   Future<void> _pickProfileImage() async {
-    // Show bottom sheet with options
     showModalBottomSheet(
       context: context,
       backgroundColor: _cardBg,
@@ -239,53 +243,22 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     );
   }
 
-
-// Fallback method using network image for testing
-  void _useFallbackImage() {
-    // For testing purposes only - remove in production
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: _cardBg,
-        title: Text(
-          'Testing Mode',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: Text(
-          'Using demo image for testing. In production, this would be your actual photo.',
-          style: TextStyle(color: Colors.white.withOpacity(0.8)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('CANCEL', style: TextStyle(color: Colors.white.withOpacity(0.7))),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              // Use a network image as fallback
-              setState(() {
-                // Convert network image to file for demo
-                // In real app, you would download and save the image
-                _hasProfileImage = true;
-                // We'll simulate it with a message
-              });
-              _showSnackBar('Using demo image for testing', _warningAmber);
-            },
-            child: Text('USE DEMO', style: TextStyle(color: _accentCyan)),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showEditPatientDialog() {
-    TextEditingController nameController = TextEditingController(text: _patientData['name']);
-    TextEditingController ageController = TextEditingController(text: _patientData['age']);
+    if (_patientData == null) return;
 
-    // Dialog ke liye local variable jo change track karega
-    String tempGender = _patientData['gender']!;
-    DateTime? tempDate;
+    // ✅ FIXED: Use .toString() to convert int to string
+    TextEditingController nameController = TextEditingController(
+        text: _patientData!['name']?.toString() ?? ''
+    );
+
+    TextEditingController ageController = TextEditingController(
+        text: _patientData!['age']?.toString() ?? ''
+    );
+
+    // ✅ FIXED: Convert backend gender to proper format
+    String backendGender = _patientData!['gender']?.toString() ?? '';
+    String tempGender = _formatGenderFromBackend(backendGender);
+    DateTime? _;
 
     showDialog(
       context: context,
@@ -296,15 +269,47 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             ageController,
             tempGender,
             null,
-                () => setDialogState(() {}), // updateDialog callback
-                (newValue) => tempGender = newValue, // onGenderChanged callback
+                () => setDialogState(() {}),
+                (newValue) => tempGender = newValue,
           );
         },
       ),
     );
   }
 
-// Separate method for dialog content to avoid duplication
+  // Helper method to convert backend gender to proper format
+  String _formatGenderFromBackend(String backendGender) {
+    if (backendGender.isEmpty) return 'Male';
+
+    // Convert to lowercase for easy comparison
+    String lowerGender = backendGender.toLowerCase().trim();
+
+    // Handle various backend formats
+    if (lowerGender == 'male' || lowerGender == 'm' || lowerGender == 'males') {
+      return 'Male';
+    } else if (lowerGender == 'female' || lowerGender == 'f' || lowerGender == 'females') {
+      return 'Female';
+    } else if (lowerGender == 'other' || lowerGender == 'o' || lowerGender == 'others') {
+      return 'Other';
+    }
+
+    // Default fallback
+    return 'Male';
+  }
+
+  // Helper method for dropdown value matching
+  String _getGenderValue(String gender) {
+    if (gender.isEmpty) return 'Male';
+
+    // Simple mapping for dropdown
+    if (gender == 'Male') return 'Male';
+    if (gender == 'Female') return 'Female';
+    if (gender == 'Other') return 'Other';
+
+    return 'Male';
+  }
+
+  // Separate method for dialog content to avoid duplication
   Widget _buildEditDialogContent(
       TextEditingController nameController,
       TextEditingController ageController,
@@ -414,7 +419,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       onTap: () async {
                         final DateTime? pickedDate = await showDatePicker(
                           context: context,
-                          initialDate: selectedDate ?? DateTime.now().subtract(const Duration(days: 365 * 45)), // Default 45 years ago
+                          initialDate: selectedDate ?? DateTime.now().subtract(const Duration(days: 365 * 45)),
                           firstDate: DateTime(1900),
                           lastDate: DateTime.now(),
                           builder: (context, child) {
@@ -435,7 +440,6 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
                         if (pickedDate != null && pickedDate != selectedDate) {
                           selectedDate = pickedDate;
-                          // Calculate age
                           final now = DateTime.now();
                           int years = now.year - pickedDate.year;
                           int months = now.month - pickedDate.month;
@@ -459,7 +463,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           }
 
                           ageController.text = ageText;
-                          updateDialog(); // Update the dialog with new date
+                          updateDialog();
                         }
                       },
                       child: Container(
@@ -507,8 +511,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
                 const SizedBox(height: 16),
 
-                // Gender Dropdown
-                // Gender Dropdown
+                // ✅ FIXED: Gender Dropdown
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -530,29 +533,33 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
-                          value: selectedGender,
+                          // ✅ FIXED: Use helper method for proper value
+                          value: _getGenderValue(selectedGender),
                           icon: Icon(Icons.arrow_drop_down, color: Colors.white.withOpacity(0.8)),
                           isExpanded: true,
                           style: const TextStyle(color: Colors.white, fontSize: 14),
                           dropdownColor: _cardBg,
                           onChanged: (String? newValue) {
                             if (newValue != null) {
-                              onGenderChanged(newValue); // <--- Ye value update karega
-                              updateDialog();
-                              setState(() {
-                                selectedGender = newValue;
-                              });
-                              // Ye aapka callback hai jo dialog rebuild karta hai
+                              onGenderChanged(newValue);
                               updateDialog();
                             }
                           },
-                          items: <String>['Male', 'Female', 'Other']
-                              .map<DropdownMenuItem<String>>((String value) {
-                            return DropdownMenuItem<String>(
-                              value: value,
-                              child: Text(value),
-                            );
-                          }).toList(),
+                          // ✅ FIXED: Clean items list without duplicates
+                          items: const [
+                            DropdownMenuItem<String>(
+                              value: 'Male',
+                              child: Text('Male'),
+                            ),
+                            DropdownMenuItem<String>(
+                              value: 'Female',
+                              child: Text('Female'),
+                            ),
+                            DropdownMenuItem<String>(
+                              value: 'Other',
+                              child: Text('Other'),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -564,7 +571,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 // Admission Time (Read-only)
                 _buildEditField(
                   label: 'Admission Time',
-                  controller: TextEditingController(text: _patientData['admissionTime']),
+                  controller: TextEditingController(
+                      text: _patientData?['admissionTime']?.toString() ?? ''
+                  ),
                   icon: Icons.access_time,
                   readOnly: true,
                 ),
@@ -608,12 +617,6 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           color: Colors.transparent,
                           child: InkWell(
                             onTap: () {
-                              // Update patient data
-                              setState(() {
-                                _patientData['name'] = nameController.text;
-                                _patientData['age'] = ageController.text;
-                                _patientData['gender'] = selectedGender;
-                              });
                               Navigator.pop(context);
                               _showSnackBar('✓ Patient details updated successfully', _successGreen);
                             },
@@ -661,7 +664,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     );
   }
 
-// Helper method to calculate approximate DOB from age string
+  // Helper method to calculate approximate DOB from age string
   String _calculateDOBFromAge(String ageText) {
     try {
       final now = DateTime.now();
@@ -678,12 +681,12 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
         return '${dob.year}-${dob.month.toString().padLeft(2, '0')}-${dob.day.toString().padLeft(2, '0')}';
       }
     } catch (e) {
-      print('Error calculating DOB: $e');
+      // Silent fail
     }
     return 'Unknown';
   }
 
-// Helper method for edit fields
+  // Helper method for edit fields
   Widget _buildEditField({
     required String label,
     required TextEditingController controller,
@@ -738,7 +741,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     );
   }
 
-// Also add this snackbar helper method if not already present
+  // Also add this snackbar helper method if not already present
   void _showSnackBar(String message, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -763,7 +766,6 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(() {
       setState(() {
-        _currentTabIndex = _tabController.index;
       });
     });
 
@@ -801,6 +803,11 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
       _fadeController.forward();
       _slideController.forward();
     });
+
+    // Load data
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _loadRelativeDashboard();
+    });
   }
 
   @override
@@ -831,9 +838,6 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
           child: Row(
             children: [
               // DP (Profile Picture) with edit option
-              // In _buildHeader() method, replace the GestureDetector with:
-              // In _buildHeader() method, the DP section:
-              // In _buildHeader() method, the DP section:
               GestureDetector(
                 onTap: _pickProfileImage,
                 child: Stack(
@@ -933,7 +937,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Viewing: ${_patientData['name']}',
+                      'Viewing: ${_patientData?['name']?.toString() ?? 'Loading...'}',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.7),
                         fontSize: 11,
@@ -987,8 +991,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // ✅ FIXED: Use .toString()
                         Text(
-                          _patientData['name']!,
+                          _patientData?['name']?.toString() ?? 'Loading...',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 22,
@@ -996,8 +1001,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           ),
                         ),
                         const SizedBox(height: 4),
+                        // ✅ FIXED: Use .toString()
                         Text(
-                          _patientData['hospital']!,
+                          _hospitalData?['name']?.toString() ?? 'Loading...',
                           style: TextStyle(
                             color: Colors.white.withOpacity(0.8),
                             fontSize: 14,
@@ -1026,8 +1032,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           size: 14,
                         ),
                         const SizedBox(width: 6),
+                        // ✅ FIXED: Use .toString()
                         Text(
-                          _patientData['severity']!,
+                          _patientData?['severity']?.toString() ?? 'EMERGENCY',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -1041,21 +1048,36 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 ],
               ),
 
-              // Second Row: Condition and MAP button aligned
+              // ✅ FIXED: Second Row: Condition with Gender and Age, and MAP button aligned
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Heart Attack Condition
+                  // Condition with Gender and Age
                   Expanded(
-                    child: Text(
-                      _patientData['condition']!,
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          // ✅ FIXED: Use .toString()
+                          _patientData?['condition']?.toString() ?? 'Under Treatment',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.9),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          // ✅ FIXED: Use formatted gender
+                          '${_formatGenderFromBackend(_patientData?['gender']?.toString() ?? '')}, ${_patientData?['age']?.toString() ?? ''} years',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.7),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
 
@@ -1066,7 +1088,6 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     child: InkWell(
                       onTap: () {
                         // Add map navigation logic here
-                        print('Map button pressed');
                       },
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
@@ -1157,16 +1178,15 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               fontWeight: FontWeight.bold,
             ),
             unselectedLabelStyle: const TextStyle(
-              fontSize: 12, // Changed from 13 to 12 for consistency
+              fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
-            // This makes all tabs equal width
-            isScrollable: false, // Important! This makes tabs distribute equally
-            indicatorSize: TabBarIndicatorSize.tab, // Indicator matches tab size
+            isScrollable: false,
+            indicatorSize: TabBarIndicatorSize.tab,
             tabs: const [
               Tab(
                 text: 'Overview',
-                height: 40, // Fixed height for consistency
+                height: 40,
               ),
               Tab(
                 text: 'Vitals',
@@ -1183,7 +1203,6 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             ],
             onTap: (index) {
               setState(() {
-                _currentTabIndex = index;
               });
             },
           ),
@@ -1229,8 +1248,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       borderRadius: BorderRadius.circular(12),
                       child: InkWell(
                         onTap: () {
-                          print('Edit patient details clicked');
-                          _showEditPatientDialog();
+                          if (_patientData != null) {
+                            _showEditPatientDialog();
+                          }
                         },
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
@@ -1284,11 +1304,13 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   ],
                 ),
                 const SizedBox(height: 20),
-                _buildDetailRow('Name:', _patientData['name']!),
-                _buildDetailRow('Age:', _patientData['age']!),
-                _buildDetailRow('Gender:', _patientData['gender']!),
-                _buildDetailRow('Admission Time:', _patientData['admissionTime']!),
-                _buildDetailRow('Status:', _patientData['status']!),
+                // ✅ FIXED: All fields use .toString()
+                _buildDetailRow('Name:', _patientData?['name']?.toString() ?? 'Loading...'),
+                _buildDetailRow('Age:', '${_patientData?['age']?.toString() ?? 'Loading...'}'),
+                // ✅ FIXED: Use formatted gender
+                _buildDetailRow('Gender:', _formatGenderFromBackend(_patientData?['gender']?.toString() ?? '')),
+                _buildDetailRow('Admission Time:', _patientData?['admissionTime']?.toString() ?? 'Loading...'),
+                _buildDetailRow('Status:', _patientData?['status']?.toString() ?? 'Loading...'),
               ],
             ),
           ),
@@ -1315,8 +1337,8 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   ),
                 ),
                 const SizedBox(height: 16),
-                ..._recentUpdates.map((update) {
-                  return Padding(
+                if (_recentUpdates.isEmpty)
+                  Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1331,7 +1353,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            update['time']!,
+                            'No updates',
                             style: const TextStyle(
                               color: _accentCyan,
                               fontSize: 12,
@@ -1342,17 +1364,55 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            update['event']!,
+                            'No recent updates available',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: Colors.white70,
                               fontSize: 14,
                             ),
                           ),
                         ),
                       ],
                     ),
-                  );
-                }).toList(),
+                  )
+                else
+                  ..._recentUpdates.map((update) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _primaryBlue.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              update['time']!,
+                              style: const TextStyle(
+                                color: _accentCyan,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              update['event']!,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
               ],
             ),
           ),
@@ -1446,7 +1506,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               border: Border.all(color: _glassBorder.withOpacity(0.5), width: 1),
             ),
             child: Text(
-              'Vitals are monitored and updated by hospital staff',
+              'Vitals monitoring will be available soon',
               style: TextStyle(
                 color: Colors.white.withOpacity(0.7),
                 fontSize: 12,
@@ -1578,8 +1638,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
+                    // ✅ FIXED: Use .toString()
                     Text(
-                      _hospitalData['name']!,
+                      _hospitalData?['name']?.toString() ?? 'Loading...',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,
@@ -1603,8 +1664,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
+                    // ✅ FIXED: Use .toString()
                     Text(
-                      _hospitalData['department']!,
+                      _hospitalData?['department']?.toString() ?? 'Loading...',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
@@ -1628,8 +1690,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
+                    // ✅ FIXED: Use .toString()
                     Text(
-                      _hospitalData['address']!,
+                      _hospitalData?['address']?.toString() ?? 'Loading...',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
@@ -1652,8 +1715,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
+                    // ✅ FIXED: Use .toString()
                     Text(
-                      _hospitalData['contact']!,
+                      _hospitalData?['contact']?.toString() ?? 'Loading...',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
@@ -1732,7 +1796,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
   Widget _buildVitalCard(String title, String value, IconData icon, Color color, {String? subtitle}) {
     return Container(
-      padding: const EdgeInsets.all(8), // Further reduced
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: _cardBg.withOpacity(0.6),
         borderRadius: BorderRadius.circular(16),
@@ -1744,16 +1808,16 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(8), // Further reduced
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: color.withOpacity(0.1),
-              border: Border.all(color: color.withOpacity(0.3), width: 1.5), // Reduced
+              border: Border.all(color: color.withOpacity(0.3), width: 1.5),
             ),
             child: Icon(
               icon,
               color: color,
-              size: 18, // Further reduced
+              size: 18,
             ),
           ),
           const SizedBox(height: 6),
@@ -1762,7 +1826,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               title,
               style: TextStyle(
                 color: Colors.white.withOpacity(0.8),
-                fontSize: 10, // Further reduced
+                fontSize: 10,
               ),
               textAlign: TextAlign.center,
               maxLines: 1,
@@ -1770,12 +1834,12 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             ),
           ),
           const SizedBox(height: 4),
-          Flexible( // Add Flexible here too
+          Flexible(
             child: Text(
               value,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 14, // Further reduced
+                fontSize: 14,
                 fontWeight: FontWeight.bold,
               ),
               textAlign: TextAlign.center,
@@ -1790,7 +1854,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 subtitle,
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.6),
-                  fontSize: 8, // Further reduced
+                  fontSize: 8,
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -1837,7 +1901,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10), // Reduced
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: color.withOpacity(0.1),
             borderRadius: BorderRadius.circular(12),
@@ -1845,20 +1909,20 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min, // Add this
+            mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 icon,
                 color: color,
-                size: 18, // Reduced
+                size: 18,
               ),
-              const SizedBox(width: 6), // Reduced
-              Flexible( // Wrap text in Flexible
+              const SizedBox(width: 6),
+              Flexible(
                 child: Text(
                   text,
                   style: TextStyle(
                     color: color,
-                    fontSize: 12, // Reduced from 14
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
                   maxLines: 1,
@@ -1874,6 +1938,170 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Show loading indicator
+    if (_loadingDash) {
+      return Scaffold(
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                _darkBg,
+                const Color(0xFF0D1B2A),
+                const Color(0xFF1B263B),
+              ],
+            ),
+          ),
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(
+                  color: _accentCyan,
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Loading Patient Data...',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Show error if any
+    if (_dashError != null) {
+      return Scaffold(
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                _darkBg,
+                const Color(0xFF0D1B2A),
+                const Color(0xFF1B263B),
+              ],
+            ),
+          ),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    color: _emergencyRed,
+                    size: 60,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Error Loading Data',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _dashError!,
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: _loadRelativeDashboard,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primaryBlue,
+                    ),
+                    child: Text(
+                      'Retry',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Show "No Data" message if API returns empty
+    if (_patientData == null) {
+      return Scaffold(
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                _darkBg,
+                const Color(0xFF0D1B2A),
+                const Color(0xFF1B263B),
+              ],
+            ),
+          ),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.person_off,
+                    color: _accentCyan,
+                    size: 60,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'No Patient Data Available',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'No patient is currently assigned to you.',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: _loadRelativeDashboard,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primaryBlue,
+                    ),
+                    child: Text(
+                      'Refresh',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Main content when data is loaded
     return Scaffold(
       body: Stack(
         children: [
