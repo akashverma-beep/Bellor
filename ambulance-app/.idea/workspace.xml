@@ -10,22 +10,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="a777003e-d88e-41e8-a2f8-d0d74b344e6b" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/config/api_constants.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/config/api_constants.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/lib/main.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/main.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/screens/active_trip_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screens/active_trip_screen.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/screens/ambulance_login_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screens/ambulance_login_screen.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/screens/ambulance_selection_screen.dar.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screens/ambulance_selection_screen.dar.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/screens/condition_selection_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screens/condition_selection_screen.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/screens/emergency_level_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screens/emergency_level_screen.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/screens/hospital_selection_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screens/hospital_selection_screen.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/screens/patient_registration_screen.dart" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/screens/trip_completion_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screens/trip_completion_screen.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/services/trip_api.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/services/trip_api.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pubspec.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/pubspec.yaml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../backend/src/controllers/trip.controller.js" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/src/controllers/trip.controller.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../backend/src/models/Hospital.js" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/src/models/Hospital.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../backend/src/routes/trip.routes.js" beforeDir="false" afterPath="$PROJECT_DIR$/../backend/src/routes/trip.routes.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
