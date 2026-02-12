@@ -1,3 +1,4 @@
+const { Op } = require("sequelize");
 const { ApiError } = require("../utils/ApiError");
 const { EmergencyTrip, Ambulance, Patient, GPSLog, Driver, Hospital, User } = require("../models");
 
@@ -17,7 +18,82 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-// ✅ Hospital dashboard incoming trips
+function mapTripItem(t, hospital) {
+  const last = t.gps_logs?.[0] || null;
+  const lastGps = last
+    ? { lat: Number(last.latitude), lng: Number(last.longitude), updatedAt: last.createdAt }
+    : null;
+
+  const severity = t.emergency_level === "RED" ? "CRITICAL" : "NORMAL";
+  const status = t.status === "ON_THE_WAY" ? "ON_WAY" : t.status;
+
+  let distanceKm = null;
+  let etaSec = null;
+
+  if (
+    hospital?.latitude != null &&
+    hospital?.longitude != null &&
+    lastGps?.lat != null &&
+    lastGps?.lng != null
+  ) {
+    distanceKm = haversineKm(
+      lastGps.lat,
+      lastGps.lng,
+      Number(hospital.latitude),
+      Number(hospital.longitude)
+    );
+    const avgSpeedKmh = 35;
+    etaSec = Math.round((distanceKm / avgSpeedKmh) * 3600);
+  }
+
+  return {
+    id: t.id,
+    patientId: t.patient?.id || null,
+    severity,
+    status,
+    patientName: t.patient?.name || "Unknown Patient",
+    vehicleNumber: t.ambulance?.vehicle_number || "N/A",
+    ambulanceType: t.ambulance?.type || null,
+    driverName: t.driver?.name || null,
+    driverPhone: t.driver?.phone || null,
+    staffName: t.staff?.name || null,
+    staffPhone: t.staff?.phone || null,
+    distanceKm,
+    etaSec,
+    lastGps,
+  };
+}
+
+async function fetchTripsByStatus(hospitalId, statuses, patientWhere = null) {
+  return EmergencyTrip.findAll({
+    where: {
+      hospital_id: hospitalId,
+      status: Array.isArray(statuses) ? { [Op.in]: statuses } : statuses,
+    },
+    include: [
+      { model: Ambulance, as: "ambulance", attributes: ["vehicle_number", "type"] },
+      { model: Driver, as: "driver", attributes: ["name", "phone"] },
+      {
+        model: Patient,
+        as: "patient",
+        attributes: ["id", "name", "discharge_status"],
+        required: Boolean(patientWhere),
+        where: patientWhere || undefined,
+      },
+      { model: User, as: "staff", attributes: ["name", "phone"], required: false },
+      {
+        model: GPSLog,
+        as: "gps_logs",
+        separate: true,
+        limit: 1,
+        order: [["createdAt", "DESC"]],
+      },
+    ],
+    order: [["createdAt", "DESC"]],
+    limit: 200,
+  });
+}
+
 async function incoming(req, res, next) {
   try {
     if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
@@ -26,69 +102,29 @@ async function incoming(req, res, next) {
       attributes: ["id", "name", "latitude", "longitude"],
     });
 
-    const trips = await EmergencyTrip.findAll({
-      where: { hospital_id: req.user.hospital_id },
-      include: [
-        { model: Ambulance, as: "ambulance", attributes: ["vehicle_number", "type"] },
-        { model: Driver, as: "driver", attributes: ["name", "phone"] },
-        { model: Patient, as: "patient", attributes: ["name"] },
-        { model: User, as: "staff", attributes: ["name", "phone"], required: false },
-        {
-          model: GPSLog,
-          as: "gps_logs",
-          separate: true,
-          limit: 1,
-          order: [["createdAt", "DESC"]],
-        },
-      ],
-      order: [["createdAt", "DESC"]],
-      limit: 100,
+    const trips = await fetchTripsByStatus(req.user.hospital_id, [
+      "PATIENT_ONBOARD",
+      "ON_WAY",
+      "ON_THE_WAY",
+    ]);
+
+    const items = trips.map((t) => mapTripItem(t, hospital));
+    return res.json({ success: true, items });
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function arrived(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const hospital = await Hospital.findByPk(req.user.hospital_id, {
+      attributes: ["id", "name", "latitude", "longitude"],
     });
 
-    const items = trips.map((t) => {
-      const last = t.gps_logs?.[0] || null;
-      const lastGps = last
-        ? { lat: Number(last.latitude), lng: Number(last.longitude), updatedAt: last.createdAt }
-        : null;
-
-      const severity = t.emergency_level === "RED" ? "CRITICAL" : "NORMAL";
-      const status = t.status === "ON_THE_WAY" ? "ON_WAY" : t.status;
-
-      let distanceKm = null;
-      let etaSec = null;
-
-      if (
-        hospital?.latitude != null &&
-        hospital?.longitude != null &&
-        lastGps?.lat != null &&
-        lastGps?.lng != null
-      ) {
-        distanceKm = haversineKm(
-          lastGps.lat,
-          lastGps.lng,
-          Number(hospital.latitude),
-          Number(hospital.longitude)
-        );
-        const avgSpeedKmh = 35;
-        etaSec = Math.round((distanceKm / avgSpeedKmh) * 3600);
-      }
-
-      return {
-        id: t.id,
-        severity,
-        status,
-        patientName: t.patient?.name || "Unknown Patient",
-        vehicleNumber: t.ambulance?.vehicle_number || "N/A",
-        ambulanceType: t.ambulance?.type || null,
-        driverName: t.driver?.name || null,
-        driverPhone: t.driver?.phone || null,
-        staffName: t.staff?.name || null,
-        staffPhone: t.staff?.phone || null,
-        distanceKm,
-        etaSec,
-        lastGps,
-      };
-    });
+    const trips = await fetchTripsByStatus(req.user.hospital_id, ["REACHED_HOSPITAL", "REACHED"]);
+    const items = trips.map((t) => mapTripItem(t, hospital));
 
     return res.json({ success: true, items });
   } catch (e) {
@@ -96,7 +132,51 @@ async function incoming(req, res, next) {
   }
 }
 
-// ✅ Existing DB nearby (optional endpoint if you want only DB hospitals)
+async function admitted(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const hospital = await Hospital.findByPk(req.user.hospital_id, {
+      attributes: ["id", "name", "latitude", "longitude"],
+    });
+
+    const trips = await fetchTripsByStatus(
+      req.user.hospital_id,
+      "PATIENT_ADMITTED",
+      { discharge_status: "ADMITTED" }
+    );
+
+    const items = trips.map((t) => mapTripItem(t, hospital));
+    return res.json({ success: true, items });
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function dischargePatient(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const { patientId } = req.params;
+    if (!patientId) throw new ApiError(400, "patientId is required");
+
+    const patient = await Patient.findByPk(patientId);
+    if (!patient) throw new ApiError(404, "Patient not found");
+    if (patient.hospital_id && patient.hospital_id !== req.user.hospital_id) {
+      throw new ApiError(403, "Patient is not in your hospital");
+    }
+
+    await patient.update({ discharge_status: "DISCHARGED" });
+
+    return res.json({
+      success: true,
+      patient: { id: patient.id, discharge_status: patient.discharge_status },
+    });
+  } catch (e) {
+    next(e);
+  }
+}
+
 async function nearbyHospitalsDB(req, res, next) {
   try {
     const lat = Number(req.query.lat);
@@ -137,7 +217,6 @@ async function nearbyHospitalsDB(req, res, next) {
   }
 }
 
-// ✅ NEW: Switchable Nearby (GOOGLE/OSM/AUTO + cache + limiter)
 async function placesNearbyController(req, res, next) {
   try {
     const lat = Number(req.query.lat);
@@ -162,7 +241,6 @@ async function placesNearbyController(req, res, next) {
   }
 }
 
-// ✅ NEW: Switchable Search (GOOGLE/OSM/AUTO + cache + limiter)
 async function placesSearchController(req, res, next) {
   try {
     const q = String(req.query.q || "").trim();
@@ -183,6 +261,213 @@ async function placesSearchController(req, res, next) {
       .sort((a, b) => a.distanceKm - b.distanceKm);
 
     return res.json({ success: true, items: withDistance });
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function createDoctor(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const { doctorId, name, mobile, email, password } = req.body || {};
+
+    if (!doctorId || !name || !mobile) {
+      throw new ApiError(400, "doctorId, name and mobile are required");
+    }
+
+    const phone = String(mobile).trim();
+    if (!/^\d{10}$/.test(phone)) {
+      throw new ApiError(400, "Mobile number must be exactly 10 digits");
+    }
+
+    const exists = await User.findOne({ where: { phone } });
+    if (exists) throw new ApiError(409, "Phone already registered");
+
+    const tempPassword = String(password || doctorId).trim();
+    if (!tempPassword) {
+      throw new ApiError(400, "Could not derive a password for the doctor");
+    }
+
+    const user = await User.create({
+      name: String(name).trim(),
+      phone,
+      email: email ? String(email).trim() : null,
+      role: "DOCTOR",
+      hospital_id: req.user.hospital_id,
+      password_hash: tempPassword,
+    });
+
+    res.status(201).json({
+      success: true,
+      doctor: {
+        id: user.id,
+        name: user.name,
+        phone: user.phone,
+        email: user.email,
+        role: user.role,
+      },
+      tempPassword,
+    });
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function saveAdmission(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const { tripId } = req.params;
+    if (!tripId) throw new ApiError(400, "tripId is required");
+
+    const trip = await EmergencyTrip.findByPk(tripId);
+    if (!trip) throw new ApiError(404, "Trip not found");
+    if (trip.hospital_id !== req.user.hospital_id) {
+      throw new ApiError(403, "Trip is not in your hospital");
+    }
+
+    const {
+      name,
+      relative_phone,
+      age,
+      gender,
+      symptoms,
+      diagnosis,
+      treatment_summary,
+      discharge_status,
+      id_card_type,
+      id_card_number,
+    } = req.body || {};
+
+    if (!name || !String(name).trim()) throw new ApiError(400, "Patient name is required");
+    if (!relative_phone || !String(relative_phone).trim()) {
+      throw new ApiError(400, "Relative phone is required");
+    }
+
+    const cardType = id_card_type ? String(id_card_type).trim().toUpperCase() : null;
+    const cardNumber = id_card_number ? String(id_card_number).trim() : null;
+    if ((cardType && !cardNumber) || (!cardType && cardNumber)) {
+      throw new ApiError(400, "Both id_card_type and id_card_number are required together");
+    }
+
+    const patient = await Patient.findByPk(trip.patient_id);
+    if (!patient) throw new ApiError(404, "Patient not found");
+
+    await patient.update({
+      name: String(name).trim(),
+      relative_phone: String(relative_phone).trim(),
+      age: age === "" || age == null ? null : Number(age),
+      gender: gender || null,
+      symptoms: symptoms || null,
+      diagnosis: diagnosis || null,
+      treatment_summary: treatment_summary || null,
+      discharge_status: discharge_status || "ADMITTED",
+      id_card_type: cardType,
+      id_card_number: cardNumber,
+      hospital_id: req.user.hospital_id,
+      ambulance_id: trip.ambulance_id || patient.ambulance_id || null,
+      registered_by_staff_id: trip.staff_id || req.user.id,
+    });
+
+    if (String(trip.status || "").toUpperCase() !== "PATIENT_ADMITTED") {
+      trip.status = "PATIENT_ADMITTED";
+      await trip.save();
+    }
+
+    res.json({
+      success: true,
+      patient: {
+        id: patient.id,
+        name: patient.name,
+        relative_phone: patient.relative_phone,
+        id_card_type: patient.id_card_type,
+        id_card_number: patient.id_card_number,
+        discharge_status: patient.discharge_status,
+      },
+      trip: { id: trip.id, status: trip.status },
+    });
+  } catch (e) {
+    if (e?.name === "SequelizeUniqueConstraintError") {
+      return next(new ApiError(409, "This ID card is already registered for another patient"));
+    }
+    next(e);
+  }
+}
+
+async function listAdmissionDoctors(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const { tripId } = req.params;
+    if (!tripId) throw new ApiError(400, "tripId is required");
+
+    const trip = await EmergencyTrip.findByPk(tripId);
+    if (!trip) throw new ApiError(404, "Trip not found");
+    if (trip.hospital_id !== req.user.hospital_id) {
+      throw new ApiError(403, "Trip is not in your hospital");
+    }
+
+    const patient = await Patient.findByPk(trip.patient_id, { attributes: ["id", "doctor_id"] });
+    if (!patient) throw new ApiError(404, "Patient not found");
+
+    const doctors = await User.findAll({
+      where: { role: "DOCTOR", hospital_id: req.user.hospital_id },
+      attributes: ["id", "name", "phone", "email"],
+      order: [["name", "ASC"]],
+      limit: 500,
+    });
+
+    res.json({
+      success: true,
+      doctors: doctors.map((d) => ({
+        id: d.id,
+        name: d.name || "Doctor",
+        phone: d.phone || null,
+        email: d.email || null,
+      })),
+      assignedDoctorId: patient.doctor_id || null,
+    });
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function assignDoctorToAdmission(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const { tripId } = req.params;
+    const { doctorId } = req.body || {};
+    if (!tripId) throw new ApiError(400, "tripId is required");
+    if (!doctorId) throw new ApiError(400, "doctorId is required");
+
+    const trip = await EmergencyTrip.findByPk(tripId);
+    if (!trip) throw new ApiError(404, "Trip not found");
+    if (trip.hospital_id !== req.user.hospital_id) {
+      throw new ApiError(403, "Trip is not in your hospital");
+    }
+
+    const doctor = await User.findByPk(doctorId, {
+      attributes: ["id", "name", "role", "hospital_id"],
+    });
+    if (!doctor || String(doctor.role).toUpperCase() !== "DOCTOR") {
+      throw new ApiError(404, "Doctor not found");
+    }
+    if (doctor.hospital_id !== req.user.hospital_id) {
+      throw new ApiError(403, "Doctor is not in your hospital");
+    }
+
+    const patient = await Patient.findByPk(trip.patient_id);
+    if (!patient) throw new ApiError(404, "Patient not found");
+
+    await patient.update({ doctor_id: doctor.id });
+
+    res.json({
+      success: true,
+      patientId: patient.id,
+      doctor: { id: doctor.id, name: doctor.name || "Doctor" },
+    });
   } catch (e) {
     next(e);
   }
@@ -222,7 +507,15 @@ async function assignDoctor(req, res, next) {
 
 module.exports = {
   incoming,
+  arrived,
+  admitted,
+  dischargePatient,
   nearbyHospitalsDB,
   placesNearbyController,
-  placesSearchController,assignDoctor,
+  placesSearchController,
+  createDoctor,
+  saveAdmission,
+  listAdmissionDoctors,
+  assignDoctorToAdmission,
+  assignDoctor,
 };

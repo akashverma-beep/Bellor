@@ -209,6 +209,7 @@ async function createTrip(req, res, next) {
       gender: patient.gender || null,
       notes: patient.notes || null,
       relative_phone: relativePhone,
+      ambulance_id: ambulanceId,
 
       // ✅ FIX FOR YOUR ISSUE:
       hospital_id: hospital.id,
@@ -330,6 +331,7 @@ async function updateTripStatus(req, res, next) {
         {
           discharge_status: "ADMITTED",
           hospital_id: trip.hospital_id,
+          ambulance_id: trip.ambulance_id,
           registered_by_staff_id: trip.staff_id,
         },
         { where: { id: trip.patient_id } }
@@ -404,6 +406,7 @@ async function completeTrip(req, res, next) {
         {
           discharge_status: "ADMITTED",
           hospital_id: trip.hospital_id,
+          ambulance_id: trip.ambulance_id,
           registered_by_staff_id: trip.staff_id,
         },
         { where: { id: trip.patient_id } }

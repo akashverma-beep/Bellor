@@ -22,11 +22,15 @@ const Patient = sequelize.define(
 
     discharge_status: { type: DataTypes.STRING(30), allowNull: true },
 
+    id_card_type: { type: DataTypes.TEXT, allowNull: true },
+
+    id_card_number: { type: DataTypes.TEXT, allowNull: true },
+
     hospital_id: { type: DataTypes.UUID, allowNull: true },
 
     ambulance_id: { type: DataTypes.UUID, allowNull: true },
 
-    staff_id: { type: DataTypes.UUID, allowNull: true },
+    registered_by_staff_id: { type: DataTypes.UUID, allowNull: true },
 
     doctor_id: { type: DataTypes.UUID, allowNull: true }
   },
