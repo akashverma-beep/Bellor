@@ -215,7 +215,7 @@ export default function Dashboard() {
           distanceKm:
             typeof item.distanceKm === "number" ? item.distanceKm.toFixed(1) : "",
           etaSec: item.etaSec || "",
-          discharge_status: "ADMITTED",
+          discharge_status: "HOSPITAL_REACHED",
         },
       },
     });

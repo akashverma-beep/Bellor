@@ -329,7 +329,7 @@ async function updateTripStatus(req, res, next) {
     if (status === "PATIENT_ADMITTED" && trip.patient_id) {
       await Patient.update(
         {
-          discharge_status: "ADMITTED",
+          discharge_status: "HOSPITAL_REACHED",
           hospital_id: trip.hospital_id,
           ambulance_id: trip.ambulance_id,
           registered_by_staff_id: trip.staff_id,
@@ -337,6 +337,24 @@ async function updateTripStatus(req, res, next) {
         { where: { id: trip.patient_id } }
       );
     }
+
+    // ✅ patient admitted => mark resources AVAILABLE too
+if (status === "PATIENT_ADMITTED") {
+  if (trip.ambulance_id) {
+    await Ambulance.update(
+      { status: normalizeAmbulanceStatus("Available") },
+      { where: { id: trip.ambulance_id } }
+    );
+  }
+
+  if (trip.driver_id) {
+    await Driver.update(
+      { status: normalizeDriverStatus("Available") },
+      { where: { id: trip.driver_id } }
+    );
+  }
+}
+
 
     // ✅ realtime emit
     const io = req.app?.get?.("io");
@@ -404,7 +422,7 @@ async function completeTrip(req, res, next) {
     if (trip.patient_id) {
       await Patient.update(
         {
-          discharge_status: "ADMITTED",
+          discharge_status: "PATIENT_REACHED",
           hospital_id: trip.hospital_id,
           ambulance_id: trip.ambulance_id,
           registered_by_staff_id: trip.staff_id,
@@ -413,7 +431,6 @@ async function completeTrip(req, res, next) {
       );
     }
 
-    // ✅ Free resources (FIX: use "AVAILABLE" kind, not "Available")
     if (trip.ambulance_id) {
       await Ambulance.update(
         { status: normalizeAmbulanceStatus("Available") },

@@ -123,14 +123,19 @@ async function arrived(req, res, next) {
       attributes: ["id", "name", "latitude", "longitude"],
     });
 
-    const trips = await fetchTripsByStatus(req.user.hospital_id, ["REACHED_HOSPITAL", "REACHED"]);
-    const items = trips.map((t) => mapTripItem(t, hospital));
+    const trips = await fetchTripsByStatus(
+      req.user.hospital_id,
+      ["PATIENT_ADMITTED"],       
+      { discharge_status: "HOSPITAL_REACHED" } 
+    );
 
+    const items = trips.map((t) => mapTripItem(t, hospital));
     return res.json({ success: true, items });
   } catch (e) {
     next(e);
   }
 }
+
 
 async function admitted(req, res, next) {
   try {
@@ -162,20 +167,34 @@ async function dischargePatient(req, res, next) {
 
     const patient = await Patient.findByPk(patientId);
     if (!patient) throw new ApiError(404, "Patient not found");
-    if (patient.hospital_id && patient.hospital_id !== req.user.hospital_id) {
+
+    // ✅ ensure same hospital
+    if (patient.hospital_id && String(patient.hospital_id) !== String(req.user.hospital_id)) {
       throw new ApiError(403, "Patient is not in your hospital");
     }
 
-    await patient.update({ discharge_status: "DISCHARGED" });
+    // ✅ do update in DB (force update)
+    const [affected] = await Patient.update(
+      { discharge_status: "DISCHARGED" },
+      { where: { id: patientId } }
+    );
+
+    console.log("DISCHARGE affected rows:", affected);
+
+    const fresh = await Patient.findByPk(patientId, {
+      attributes: ["id", "discharge_status", "hospital_id"],
+    });
 
     return res.json({
       success: true,
-      patient: { id: patient.id, discharge_status: patient.discharge_status },
+      affected,
+      patient: fresh,
     });
   } catch (e) {
     next(e);
   }
 }
+
 
 async function nearbyHospitalsDB(req, res, next) {
   try {
