@@ -841,7 +841,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   AppText(
                     item.title,
                     style: const TextStyle(
-                      fontSize: 20,
+                      fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
                     ),
@@ -1052,7 +1052,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _calendarText,
                   style: TextStyle(
                     fontSize: 16,
-                    color: Colors.white.withOpacity(0.7),
+                    color: Color(0xFFB0B0B0),
                   ),
                 ),
               ],

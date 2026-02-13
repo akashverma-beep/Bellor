@@ -17,26 +17,24 @@ class BellorApp extends StatelessWidget {
   final LanguageController languageController;
 
   TextStyle? _normalizeTextStyle(
-    TextStyle? style,
-    double lineHeight, {
-    required bool isHindi,
-  }) {
+      TextStyle? style,
+      double lineHeight, {
+        required bool isHindi,
+      }) {
     if (style == null) {
       return null;
     }
 
+    // हिंदी के लिए हमेशा लेटर स्पेसिंग 0 करें
     final normalizedLetterSpacing = isHindi
-        ? ((style.letterSpacing ?? 0) > 0 ? 0.0 : style.letterSpacing)
+        ? 0.0  // हमेशा 0, चाहे पहले कुछ भी हो
         : style.letterSpacing;
 
     return style.copyWith(
-      height: style.height ?? lineHeight,
+      height: lineHeight,  // style.height की जगह lineHeight फोर्स करें
       letterSpacing: normalizedLetterSpacing,
-      leadingDistribution:
-          style.leadingDistribution ??
-          (isHindi
-              ? TextLeadingDistribution.proportional
-              : TextLeadingDistribution.even),
+      wordSpacing: isHindi ? 0.0 : style.wordSpacing,  // वर्ड स्पेसिंग भी 0
+      leadingDistribution: TextLeadingDistribution.proportional,  // हमेशा proportional
     );
   }
 
@@ -125,9 +123,12 @@ class BellorApp extends StatelessWidget {
   }
 
   ThemeData _buildTheme({required bool isHindi}) {
-    const hindiPrimaryFont = 'Noto Sans Devanagari';
+    // Hind फॉन्ट का इस्तेमाल करें
+    const hindiPrimaryFont = 'Hind';  // CHANGED TO HIND
     const englishPrimaryFont = 'Inter';
-    final lineHeight = isHindi ? 1.36 : 1.2;
+
+    // लाइन हाइट और बढ़ाएं
+    final lineHeight = isHindi ? 1.6 : 1.2;  // INCREASED TO 1.6
 
     final base = ThemeData(
       colorScheme: ColorScheme.fromSeed(
@@ -138,12 +139,14 @@ class BellorApp extends StatelessWidget {
       fontFamily: isHindi ? hindiPrimaryFont : englishPrimaryFont,
     );
 
+    // फॉलबैक फॉन्ट्स अपडेट करें
     const hindiFallbackFonts = <String>[
-      'Noto Sans Devanagari',
-      'Kohinoor Devanagari',
-      'Lohit Devanagari',
+      'Hind',  // Hind पहले
       'Nirmala UI',
       'Mangal',
+      'Kohinoor Devanagari',
+      'Lohit Devanagari',
+      'Noto Sans Devanagari',
       'sans-serif',
     ];
 
@@ -157,6 +160,7 @@ class BellorApp extends StatelessWidget {
       lineHeight,
       isHindi: isHindi,
     );
+
     final localizedPrimaryTextTheme = _applyLineHeight(
       base.primaryTextTheme.apply(
         fontFamily: isHindi ? hindiPrimaryFont : englishPrimaryFont,
@@ -168,12 +172,12 @@ class BellorApp extends StatelessWidget {
       isHindi: isHindi,
     );
 
+    // स्टेबल टेक्स्ट स्टाइल को और मजबूत बनाएं
     final stableTextStyle = TextStyle(
       height: lineHeight,
-      letterSpacing: isHindi ? 0 : null,
-      leadingDistribution: isHindi
-          ? TextLeadingDistribution.proportional
-          : TextLeadingDistribution.even,
+      letterSpacing: 0.0,  // हमेशा 0
+      wordSpacing: 0.0,     // वर्ड स्पेसिंग भी 0
+      leadingDistribution: TextLeadingDistribution.proportional,
     );
 
     return base.copyWith(
