@@ -208,9 +208,13 @@ export default function AdmissionDashboard() {
   };
 
   const isLight = theme === "light";
-  const shellCls = isLight
-    ? "bg-gradient-to-b from-sky-50 to-blue-50 text-slate-900"
-    : "bg-gradient-to-b from-slate-950 to-slate-900 text-slate-100";
+  const shellCls = isCritical
+    ? isLight
+      ? "bg-red-100 text-slate-900"
+      : "bg-red-900 text-slate-100"
+    : isLight
+      ? "bg-emerald-100 text-slate-900"
+      : "bg-emerald-900 text-slate-100";
 
   return (
     <div className={`min-h-screen overflow-y-auto p-4 ${shellCls} ${isPageLoaded ? "opacity-100" : "opacity-95"}`}>
@@ -241,16 +245,6 @@ export default function AdmissionDashboard() {
           <div>
             <div className="text-3xl font-black">Admission Dashboard</div>
             <div className={`mt-1 text-xs font-bold ${isLight ? "text-slate-600" : "text-slate-300"}`}>{passedHospital}</div>
-          </div>
-
-          <div
-            className={`rounded-full border px-3 py-2 text-xs font-black ${
-              isCritical
-                ? "border-red-400/30 bg-red-500/20 text-red-500"
-                : "border-emerald-400/30 bg-emerald-500/20 text-emerald-500"
-            }`}
-          >
-            {isCritical ? "RED EMERGENCY" : "GREEN EMERGENCY"} {patient.status?.replace("_", " ")}
           </div>
         </div>
 

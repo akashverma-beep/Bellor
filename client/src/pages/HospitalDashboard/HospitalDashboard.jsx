@@ -467,12 +467,13 @@ export default function Dashboard() {
             filtered.map((x, idx) => {
               const isCritical = U(x.severity) === "CRITICAL";
               const status = U(x.status);
+              const isCriticalLight = isCritical && isLight;
               const cardTone = isCritical
                 ? isLight
-                  ? "border-rose-300 bg-rose-100"
-                  : "border-rose-700 bg-rose-900"
+                  ? "border-red-700 bg-red-600"
+                  : "border-red-700 bg-red-900"
                 : isLight
-                  ? "border-emerald-300 bg-emerald-100"
+                  ? "border-emerald-700 bg-emerald-600"
                   : "border-emerald-700 bg-emerald-900";
               const statusPillTone = isLight
                 ? "border-slate-700 bg-slate-700 text-white"
@@ -483,6 +484,8 @@ export default function Dashboard() {
               const etaPillTone = isLight
                 ? "border-violet-700 bg-violet-700 text-white"
                 : "border-violet-300 bg-violet-300 text-slate-900";
+              const metaTone = isCriticalLight ? "text-red-100" : isLight ? "text-slate-700" : "text-slate-100";
+              const strongTone = isCriticalLight ? "text-white" : isLight ? "text-slate-900" : "text-white";
 
               const patientName = x.patientName || x.name || "Unknown Patient";
               const vehicleNumber = x.vehicleNumber || x.vehicle || "N/A";
@@ -499,7 +502,7 @@ export default function Dashboard() {
               return (
                 <div
                   key={x.id}
-                  className={`relative flex flex-col gap-4 rounded-2xl border p-5 shadow-xl md:flex-row md:items-center md:justify-between ${cardTone} ${isLight ? "text-slate-900" : "text-slate-100"}`}
+                  className={`relative flex flex-col gap-4 rounded-2xl border p-5 shadow-xl md:flex-row md:items-center md:justify-between ${cardTone} ${isCriticalLight ? "text-white" : isLight ? "text-slate-900" : "text-slate-100"}`}
                   style={{ animationDelay: `${Math.min(idx * 40, 400)}ms` }}
                 >
                   <div className="min-w-[320px] flex-1">
@@ -522,17 +525,17 @@ export default function Dashboard() {
                     </div>
 
                     <div className="mt-3 flex items-center gap-2">
-                      <span className={`text-sm font-bold ${isLight ? "text-slate-600" : "text-slate-300"}`}>Patient Name</span>
+                      <span className={`text-sm font-bold ${metaTone}`}>Patient Name</span>
                       <span>-</span>
-                      <span className="text-xl font-extrabold">{patientName}</span>
+                      <span className={`text-xl font-extrabold ${strongTone}`}>{patientName}</span>
                     </div>
 
-                    <div className={`mt-2 flex flex-wrap gap-3 text-xs font-semibold ${isLight ? "text-slate-600" : "text-slate-300"}`}>
-                      <span>Ambulance: <b className={isLight ? "text-slate-900" : "text-slate-100"}>{ambType}</b></span>
-                      <span>Vehicle: <b className={isLight ? "text-slate-900" : "text-slate-100"}>{vehicleNumber}</b></span>
-                      <span>Driver: <b className={isLight ? "text-slate-900" : "text-slate-100"}>{driverName}</b></span>
-                      <span>Staff: <b className={isLight ? "text-slate-900" : "text-slate-100"}>{staffName}</b></span>
-                      <span>Staff Phone: <b className={isLight ? "text-slate-900" : "text-slate-100"}>{staffPhone}</b></span>
+                    <div className={`mt-2 flex flex-wrap gap-3 text-xs font-semibold ${metaTone}`}>
+                      <span>Ambulance: <b className={strongTone}>{ambType}</b></span>
+                      <span>Vehicle: <b className={strongTone}>{vehicleNumber}</b></span>
+                      <span>Driver: <b className={strongTone}>{driverName}</b></span>
+                      <span>Staff: <b className={strongTone}>{staffName}</b></span>
+                      <span>Staff Phone: <b className={strongTone}>{staffPhone}</b></span>
                     </div>
                   </div>
 
@@ -566,7 +569,7 @@ export default function Dashboard() {
                       </button>
                     ) : (
                       <button
-                        className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white"
+                        className="rounded-xl bg-emerald-800 px-4 py-2 text-sm font-bold text-white"
                         onClick={() => onStartAdmission(x)}
                         type="button"
                       >
