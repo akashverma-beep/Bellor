@@ -217,7 +217,6 @@ build/
 .metadata
 =======
 >>>>>>> 31be160d4e99f1b821f6c409da7e5657344f22d5
->>>>>>> feature/akash
 
 # Build directories
 build/
@@ -299,8 +298,5 @@ docker-compose.override.yml
 ####################################
 .tmp/
 .cache/
-<<<<<<< HEAD
-=======
 .metadata
 >>>>>>> 31be160d4e99f1b821f6c409da7e5657344f22d5
->>>>>>> feature/akash

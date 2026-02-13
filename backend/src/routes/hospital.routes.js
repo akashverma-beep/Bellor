@@ -1,16 +1,26 @@
 const express = require("express");
 const router = express.Router();
 
-const { auth } = require("../middlewares/auth");
+const { auth, requireRole } = require("../middlewares/auth");
 const {
   incoming,
+  arrived,
+  admitted,
+  dischargePatient,
   nearbyHospitalsDB,
   placesNearbyController,
   placesSearchController,
+  createDoctor,
+  saveAdmission,
+  listAdmissionDoctors,
+  assignDoctorToAdmission,
 } = require("../controllers/hospital.controller");
 
 // dashboard incoming trips
 router.get("/incoming", auth, incoming);
+router.get("/arrived", auth, requireRole("HOSPITAL_ADMIN"), arrived);
+router.get("/admitted", auth, requireRole("HOSPITAL_ADMIN"), admitted);
+router.patch("/patients/:patientId/discharge", auth, requireRole("HOSPITAL_ADMIN"), dischargePatient);
 
 // DB only (optional)
 router.get("/nearby/db", auth, nearbyHospitalsDB);
@@ -21,6 +31,10 @@ router.get("/places/search", auth, placesSearchController);
 
 router.get("/nearby", auth, placesNearbyController);
 router.get("/search", auth, placesSearchController);
+router.post("/doctors", auth, requireRole("HOSPITAL_ADMIN"), createDoctor);
+router.post("/admissions/:tripId", auth, requireRole("HOSPITAL_ADMIN"), saveAdmission);
+router.get("/admissions/:tripId/doctors", auth, requireRole("HOSPITAL_ADMIN"), listAdmissionDoctors);
+router.post("/admissions/:tripId/assign-doctor", auth, requireRole("HOSPITAL_ADMIN"), assignDoctorToAdmission);
 
 
 module.exports = router;
