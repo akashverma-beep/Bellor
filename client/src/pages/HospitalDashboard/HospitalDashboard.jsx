@@ -20,6 +20,7 @@ export default function Dashboard() {
   const [items, setItems] = useState([]);
   const [arrivedItems, setArrivedItems] = useState([]);
   const [admittedItems, setAdmittedItems] = useState([]);
+  const [dischargedItems, setDischargedItems] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -68,15 +69,17 @@ export default function Dashboard() {
     try {
       setError("");
 
-      const [incomingRes, arrivedRes, admittedRes] = await Promise.all([
+      const [incomingRes, arrivedRes, admittedRes, dischargedRes] = await Promise.all([
         api.get("/hospital/incoming"),
         api.get("/hospital/arrived"),
         api.get("/hospital/admitted"),
+        api.get("/hospital/discharged"),
       ]);
 
       setItems(Array.isArray(incomingRes.data?.items) ? incomingRes.data.items : []);
       setArrivedItems(Array.isArray(arrivedRes.data?.items) ? arrivedRes.data.items : []);
       setAdmittedItems(Array.isArray(admittedRes.data?.items) ? admittedRes.data.items : []);
+      setDischargedItems(Array.isArray(dischargedRes.data?.items) ? dischargedRes.data.items : []);
     } catch (e) {
       if (e?.response?.status === 401) return hardLoginRedirect();
       setError(e?.response?.data?.message || "Failed to load dashboard data.");
@@ -115,8 +118,9 @@ export default function Dashboard() {
     if (viewMode === "DASHBOARD") return [];
     if (viewMode === "ARRIVED") return arrivedItems;
     if (viewMode === "ADMITTED") return admittedItems;
+    if (viewMode === "DISCHARGED") return dischargedItems;
     return items;
-  }, [viewMode, items, arrivedItems, admittedItems]);
+  }, [viewMode, items, arrivedItems, admittedItems, dischargedItems]);
 
   const sorted = useMemo(() => {
     const list = [...selectedItems];
@@ -167,7 +171,7 @@ export default function Dashboard() {
   }, [sorted, tab, query, viewMode]);
 
   const kpis = useMemo(() => {
-    const totalActive = items.length + arrivedItems.length + admittedItems.length;
+    const totalActive = items.length + arrivedItems.length + admittedItems.length + dischargedItems.length;
     const critical = items.filter((x) => U(x.severity) === "CRITICAL").length;
     const normal = items.filter((x) => U(x.severity) === "NORMAL").length;
     const onWay = items.filter((x) => U(x.status) === "ON_WAY").length;
@@ -178,8 +182,9 @@ export default function Dashboard() {
       onWay,
       arrived: arrivedItems.length,
       admitted: admittedItems.length,
+      discharged: dischargedItems.length,
     };
-  }, [items, arrivedItems, admittedItems]);
+  }, [items, arrivedItems, admittedItems, dischargedItems]);
 
   const hospitalName = me?.hospitalName || "Hospital";
 
@@ -248,6 +253,8 @@ export default function Dashboard() {
       ? "Arrived Patients"
       : viewMode === "ADMITTED"
         ? "Admitted Patients"
+        : viewMode === "DISCHARGED"
+          ? "Discharged Patients"
         : "Incoming Ambulances";
 
   const panelSubtitle =
@@ -257,6 +264,8 @@ export default function Dashboard() {
       ? "Patients who reached hospital"
       : viewMode === "ADMITTED"
         ? "Current admitted patients"
+        : viewMode === "DISCHARGED"
+          ? "Patients discharged from hospital"
         : "Live hospital reception view";
 
   const isLight = theme === "light";
@@ -273,6 +282,8 @@ export default function Dashboard() {
       ? "arrived"
       : viewMode === "ADMITTED"
         ? "admitted"
+        : viewMode === "DISCHARGED"
+          ? "discharged"
         : tab === "ALL"
           ? "all"
         : tab === "CRITICAL"
@@ -288,6 +299,7 @@ export default function Dashboard() {
         { id: "dashboard", label: "Dashboard", short: "DB" },
         { id: "arrived", label: "Arrived Patients", short: "AR" },
         { id: "admitted", label: "Admitted Patients", short: "AD" },
+        { id: "discharged", label: "Discharged Patients", short: "DC" },
       ],
     },
     {
@@ -321,6 +333,11 @@ export default function Dashboard() {
     }
     if (id === "admitted") {
       setViewMode("ADMITTED");
+      setTab("ALL");
+      return;
+    }
+    if (id === "discharged") {
+      setViewMode("DISCHARGED");
       setTab("ALL");
       return;
     }
@@ -567,6 +584,10 @@ export default function Dashboard() {
                       >
                         {dischargeBusyId === x.patientId ? "Discharging..." : "Discharge"}
                       </button>
+                    ) : viewMode === "DISCHARGED" ? (
+                      <span className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white">
+                        Discharged
+                      </span>
                     ) : (
                       <button
                         className="rounded-xl bg-emerald-800 px-4 py-2 text-sm font-bold text-white"

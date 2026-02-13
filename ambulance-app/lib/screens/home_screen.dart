@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ambulance_app/screens/ambulance_login_screen.dart';
 
+import 'package:ambulance_app/localization/language_controller.dart';
+import 'package:ambulance_app/localization/language_scope.dart';
+import 'package:ambulance_app/widgets/app_text.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -13,7 +17,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   // Language state
-  bool _isHindi = false;
+  late LanguageController _languageController;
+
+  bool get _isHindi => _languageController.isHindi;
 
   // Carousel state
   final PageController _pageController = PageController();
@@ -36,26 +42,24 @@ class _HomeScreenState extends State<HomeScreen> {
   static final Color _glassWhite = Colors.white.withOpacity(0.08);
 
   // Text strings based on language
-  String get _title => _isHindi ? 'बेल्लोर आपातकालीन चिकित्सा सेवाएं' : 'BELLOR Emergency Medical Services';
-  String get _helplineText => _isHindi ? 'इमरजेंसी हेल्पलाइन नंबर' : 'Emergency Helpline No.';
+  String get _title => 'BELLOR Emergency Medical Services';
+  String get _helplineText => 'Emergency Helpline No.';
   String get _helplineNumber => '+91 9009110048';
   String get _supportEmail => 'ambsevainfo@gmail.com';
-  String get _languagesText => _isHindi ? 'समर्थित भाषाएं' : 'Languages Supported';
-  String get _languages => _isHindi ? 'अंग्रेजी और हिंदी' : 'English and Hindi';
-  String get _loginButtonText => _isHindi ? 'लॉगिन' : 'LOGIN';
-  String get _section1Title => _isHindi ? 'सेवाएं' : 'Services';
-  String get _section2Title => _isHindi ? 'नवीनतम समाचार' : 'Latest News';
-  String get _section3Title => _isHindi ? 'स्वास्थ्य कैलेंडर' : 'Health Calendar';
-  String get _newsDate1 => _isHindi ? '20 जनवरी 2026' : 'Jan 20 2026';
-  String get _newsTitle1 => _isHindi ?
-  'केंद्रीय एम्बुलेस सेवाएं: सभी जिला एम्बुलेस के लिए नई बीपीएस ट्रैकिंग प्रणाली शाम की गई।' :
-  'Central Ambulance Services: New GPS tracking system implemented for all district ambulances.';
-  String get _newsDate2 => _isHindi ? '18 जनवरी 2026' : 'Jan 18 2026';
-  String get _newsTitle2 => _isHindi ?
-  'इंदिरा गति रूकने के मामलों के लिए आवश्यकता पत्रिके का प्रोटोकॉल अपडेट किया गया।' :
-  'Protocol updated for handling cardiac arrest cases with required documentation.';
-  String get _pdfView => _isHindi ? 'देखें' : 'View';
-  String get _calendarText => _isHindi ? 'आज कोई इवेंट शेड्यूल नहीं है' : 'No events scheduled today';
+  String get _languagesText => 'Languages Supported';
+  String get _languages => 'English and Hindi';
+  String get _loginButtonText => 'LOGIN';
+  String get _section1Title => 'Services';
+  String get _section2Title => 'Latest News';
+  String get _section3Title => 'Health Calendar';
+  String get _newsDate1 => 'Jan 20 2026';
+  String get _newsTitle1 =>
+      'Central Ambulance Services: New GPS tracking system implemented for all district ambulances.';
+  String get _newsDate2 => 'Jan 18 2026';
+  String get _newsTitle2 =>
+      'Protocol updated for handling cardiac arrest cases with required documentation.';
+  String get _pdfView => 'View';
+  String get _calendarText => 'No events scheduled today';
 
   // Service Items for carousel
   final List<ServiceItem> _serviceItems = [
@@ -75,6 +79,12 @@ class _HomeScreenState extends State<HomeScreen> {
       color: _successGreen,
     ),
   ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _languageController = context.language;
+  }
 
   @override
   void initState() {
@@ -132,7 +142,9 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: _darkBg,
       body: SafeArea(
         bottom: false, // Don't add bottom padding to body
-        child: _selectedIndex == 0 ? _buildHomeScreen() : _buildPlaceholderScreen(),
+        child: _selectedIndex == 0
+            ? _buildHomeScreen()
+            : _buildPlaceholderScreen(),
       ),
       bottomNavigationBar: _buildBottomNavigationBar(),
     );
@@ -183,10 +195,8 @@ class _HomeScreenState extends State<HomeScreen> {
             color: _accentCyan,
           ),
           const SizedBox(height: 20),
-          Text(
-            _selectedIndex == 1
-                ? (_isHindi ? 'खाता स्क्रीन' : 'Account Screen')
-                : (_isHindi ? 'सेटिंग स्क्रीन' : 'Settings Screen'),
+          AppText(
+            _selectedIndex == 1 ? 'Account Screen' : 'Settings Screen',
             style: const TextStyle(
               fontSize: 24,
               color: Colors.white,
@@ -194,10 +204,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Text(
+          AppText(
             _selectedIndex == 1
-                ? (_isHindi ? 'यह स्क्रीन जल्द ही आएगी' : 'This screen will be available soon')
-                : (_isHindi ? 'सेटिंग्स जल्द ही आएंगी' : 'Settings will be available soon'),
+                ? 'This screen will be available soon'
+                : 'Settings will be available soon',
             style: TextStyle(
               fontSize: 16,
               color: Colors.white.withOpacity(0.7),
@@ -217,8 +227,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: Text(
-              _isHindi ? 'होम पर वापस जाएं' : 'Back to Home',
+            child: AppText(
+              'Back to Home',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -241,10 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: _darkBg.withOpacity(0.95),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.1),
-            width: 1,
-          ),
+          border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.5),
@@ -267,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _buildBottomNavItem(
               index: 0,
               icon: Icons.home_rounded,
-              label: _isHindi ? 'होम' : 'Home',
+              label: 'Home',
               isSelected: _selectedIndex == 0,
             ),
 
@@ -275,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _buildBottomNavItem(
               index: 1,
               icon: Icons.person_rounded,
-              label: _isHindi ? 'खाता' : 'Account',
+              label: 'Account',
               isSelected: _selectedIndex == 1,
             ),
 
@@ -283,7 +290,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _buildBottomNavItem(
               index: 2,
               icon: Icons.settings_rounded,
-              label: _isHindi ? 'सेटिंग' : 'Settings',
+              label: 'Settings',
               isSelected: _selectedIndex == 2,
             ),
           ],
@@ -316,35 +323,34 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   gradient: isSelected
                       ? LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      _primaryBlue.withOpacity(0.8),
-                      _secondaryBlue.withOpacity(0.6),
-                    ],
-                  )
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            _primaryBlue.withOpacity(0.8),
+                            _secondaryBlue.withOpacity(0.6),
+                          ],
+                        )
                       : LinearGradient(
-                    colors: [
-                      Colors.transparent,
-                      Colors.transparent,
-                    ],
-                  ),
+                          colors: [Colors.transparent, Colors.transparent],
+                        ),
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: isSelected
                       ? [
-                    BoxShadow(
-                      color: _primaryBlue.withOpacity(0.3),
-                      blurRadius: 8,
-                      spreadRadius: 2,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
+                          BoxShadow(
+                            color: _primaryBlue.withOpacity(0.3),
+                            blurRadius: 8,
+                            spreadRadius: 2,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
                       : null,
                 ),
                 child: Center(
                   child: Icon(
                     icon,
-                    color: isSelected ? Colors.white : Colors.white.withOpacity(0.7),
+                    color: isSelected
+                        ? Colors.white
+                        : Colors.white.withOpacity(0.7),
                     size: isSelected ? 24 : 22,
                   ),
                 ),
@@ -356,13 +362,15 @@ class _HomeScreenState extends State<HomeScreen> {
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 200),
                 style: TextStyle(
-                  color: isSelected ? _accentCyan : Colors.white.withOpacity(0.7),
+                  color: isSelected
+                      ? _accentCyan
+                      : Colors.white.withOpacity(0.7),
                   fontSize: isSelected ? 11 : 10,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   letterSpacing: 0.2,
                 ),
                 textAlign: TextAlign.center,
-                child: Text(
+                child: AppText(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -452,7 +460,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Text(
+                    AppText(
                       'BELLOR',
                       style: TextStyle(
                         color: Colors.white,
@@ -477,12 +485,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     // Language Button
                     GestureDetector(
                       onTap: () {
-                        setState(() {
-                          _isHindi = !_isHindi;
-                        });
+                        _languageController.toggleLanguage();
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.15),
                           borderRadius: BorderRadius.circular(20),
@@ -493,14 +502,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         child: Row(
                           children: [
-                            Icon(
-                              Icons.language,
-                              color: Colors.white,
-                              size: 16,
-                            ),
+                            Icon(Icons.language, color: Colors.white, size: 16),
                             const SizedBox(width: 6),
-                            Text(
-                              _isHindi ? 'हिंदी' : 'ENG',
+                            AppText(
+                              _isHindi
+                                  ? 'ENG'
+                                  : '\u0939\u093f\u0902\u0926\u0940',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 14,
@@ -536,15 +543,19 @@ class _HomeScreenState extends State<HomeScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const AmbulanceLoginScreenV2(),
+                                builder: (context) =>
+                                    const AmbulanceLoginScreenV2(),
                               ),
                             );
                           },
                           borderRadius: BorderRadius.circular(20),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 0,
+                            ),
                             child: Center(
-                              child: Text(
+                              child: AppText(
                                 _loginButtonText,
                                 style: TextStyle(
                                   fontSize: 14,
@@ -582,20 +593,14 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: _glassWhite,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.1),
-              ),
+              border: Border.all(color: Colors.white.withOpacity(0.1)),
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.email_outlined,
-                  color: _accentCyan,
-                  size: 20,
-                ),
+                Icon(Icons.email_outlined, color: _accentCyan, size: 20),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     _supportEmail,
                     style: TextStyle(
                       fontSize: 16,
@@ -621,9 +626,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: _emergencyRed.withOpacity(0.3),
-              ),
+              border: Border.all(color: _emergencyRed.withOpacity(0.3)),
             ),
             child: Row(
               children: [
@@ -632,10 +635,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
-                      colors: [
-                        _emergencyRed,
-                        Colors.redAccent,
-                      ],
+                      colors: [_emergencyRed, Colors.redAccent],
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -645,18 +645,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.phone,
-                    color: Colors.white,
-                    size: 20,
-                  ),
+                  child: const Icon(Icons.phone, color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         _helplineText,
                         style: TextStyle(
                           fontSize: 14,
@@ -666,7 +662,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 4),
                       // Single line phone number with adjusted font size
-                      Text(
+                      AppText(
                         _helplineNumber,
                         style: const TextStyle(
                           fontSize: 20, // Reduced from 28 to 20
@@ -700,11 +696,7 @@ class _HomeScreenState extends State<HomeScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            _darkBg,
-            const Color(0xFF0D1B2A),
-            const Color(0xFF1B263B),
-          ],
+          colors: [_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)],
         ),
       ),
     );
@@ -717,7 +709,7 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Section Title
-          Text(
+          AppText(
             '1. $_section1Title',
             style: const TextStyle(
               fontSize: 20,
@@ -756,7 +748,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: List.generate(
                       _serviceItems.length,
-                          (index) => Container(
+                      (index) => Container(
                         width: 8,
                         height: 8,
                         margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -801,10 +793,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: item.color.withOpacity(0.3),
-          width: 1,
-        ),
+        border: Border.all(color: item.color.withOpacity(0.3), width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.2),
@@ -837,11 +826,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               child: Center(
-                child: Icon(
-                  item.icon,
-                  color: Colors.white,
-                  size: 40,
-                ),
+                child: Icon(item.icon, color: Colors.white, size: 40),
               ),
             ),
 
@@ -853,7 +838,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     item.title,
                     style: const TextStyle(
                       fontSize: 20,
@@ -862,8 +847,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    _isHindi ? '24/7 सेवा उपलब्ध' : 'Available 24/7',
+                  AppText(
+                    'Available 24/7',
                     style: TextStyle(
                       fontSize: 14,
                       color: Colors.white.withOpacity(0.8),
@@ -882,8 +867,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          _isHindi ? 'अधिक जानें' : 'Learn More',
+                        AppText(
+                          'Learn More',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 14,
@@ -915,7 +900,7 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Section Title
-          Text(
+          AppText(
             '2. $_section2Title',
             style: const TextStyle(
               fontSize: 20,
@@ -965,15 +950,13 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         color: _cardBg.withOpacity(0.5),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.1),
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Date
-          Text(
+          AppText(
             date,
             style: TextStyle(
               fontSize: 14,
@@ -985,7 +968,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 8),
 
           // Title
-          Text(
+          AppText(
             title,
             style: const TextStyle(
               fontSize: 16,
@@ -1002,28 +985,19 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: _primaryBlue.withOpacity(0.2),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: _primaryBlue.withOpacity(0.4),
-              ),
+              border: Border.all(color: _primaryBlue.withOpacity(0.4)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.picture_as_pdf,
-                  color: _accentCyan,
-                  size: 18,
-                ),
+                Icon(Icons.picture_as_pdf, color: _accentCyan, size: 18),
                 const SizedBox(width: 8),
-                Text(
+                AppText(
                   'PDF ($fileSize)',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.white, fontSize: 14),
                 ),
                 const SizedBox(width: 12),
-                Text(
+                AppText(
                   _pdfView,
                   style: TextStyle(
                     color: _accentCyan,
@@ -1046,7 +1020,7 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Section Title
-          Text(
+          AppText(
             '3. $_section3Title',
             style: const TextStyle(
               fontSize: 20,
@@ -1064,9 +1038,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: _cardBg.withOpacity(0.5),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.1),
-              ),
+              border: Border.all(color: Colors.white.withOpacity(0.1)),
             ),
             child: Column(
               children: [
@@ -1076,7 +1048,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   size: 40,
                 ),
                 const SizedBox(height: 12),
-                Text(
+                AppText(
                   _calendarText,
                   style: TextStyle(
                     fontSize: 16,
@@ -1098,9 +1070,5 @@ class ServiceItem {
   final IconData icon;
   final Color color;
 
-  ServiceItem({
-    required this.title,
-    required this.icon,
-    required this.color,
-  });
+  ServiceItem({required this.title, required this.icon, required this.color});
 }

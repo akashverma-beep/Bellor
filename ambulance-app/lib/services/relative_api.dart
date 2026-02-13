@@ -17,10 +17,14 @@ class RelativeApi {
 
       final data = jsonDecode(res.body);
 
-      if (res.statusCode >= 200 && res.statusCode < 300 && data["success"] == true) {
+      if (res.statusCode >= 200 &&
+          res.statusCode < 300 &&
+          data["success"] == true) {
         return Map<String, dynamic>.from(data["data"] ?? {});
       } else {
-        throw Exception(data["message"] ?? "Failed to fetch relative dashboard");
+        throw Exception(
+          data["message"] ?? "Failed to fetch relative dashboard",
+        );
       }
     } catch (e) {
       rethrow;

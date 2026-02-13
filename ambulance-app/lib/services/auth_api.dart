@@ -3,7 +3,6 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'session.dart';
 
-
 import '../config/api_constants.dart';
 
 class AuthApi {
@@ -25,16 +24,15 @@ class AuthApi {
     final res = await http.post(
       uri,
       headers: const {"Content-Type": "application/json"},
-      body: jsonEncode({
-        "identifier": identifier.trim(),
-        "password": password,
-      }),
+      body: jsonEncode({"identifier": identifier.trim(), "password": password}),
     );
 
     final data = _decodeJson(res.body);
 
     // ✅ Success
-    if (res.statusCode >= 200 && res.statusCode < 300 && data["success"] == true) {
+    if (res.statusCode >= 200 &&
+        res.statusCode < 300 &&
+        data["success"] == true) {
       final token = data["token"]?.toString() ?? "";
       if (token.isEmpty) {
         throw Exception("Token missing from server response");
@@ -61,10 +59,14 @@ class AuthApi {
 
     await prefs.setString(_kToken, token);
 
-    if (user["role"] != null) await prefs.setString(_kRole, user["role"].toString());
-    if (user["id"] != null) await prefs.setString(_kUserId, user["id"].toString());
-    if (user["name"] != null) await prefs.setString(_kUserName, user["name"].toString());
-    if (user["phone"] != null) await prefs.setString(_kUserPhone, user["phone"].toString());
+    if (user["role"] != null)
+      await prefs.setString(_kRole, user["role"].toString());
+    if (user["id"] != null)
+      await prefs.setString(_kUserId, user["id"].toString());
+    if (user["name"] != null)
+      await prefs.setString(_kUserName, user["name"].toString());
+    if (user["phone"] != null)
+      await prefs.setString(_kUserPhone, user["phone"].toString());
   }
 
   /// ✅ Get saved token
@@ -107,13 +109,17 @@ class AuthApi {
 
   /// ✅ /auth/me to validate token
   static Future<Map<String, dynamic>> me() async {
-    final uri = Uri.parse(ApiConstants.me); // make sure ApiConstants.me = /api/auth/me
+    final uri = Uri.parse(
+      ApiConstants.me,
+    ); // make sure ApiConstants.me = /api/auth/me
     final headers = await authHeaders();
 
     final res = await http.get(uri, headers: headers);
     final data = _decodeJson(res.body);
 
-    if (res.statusCode >= 200 && res.statusCode < 300 && data["success"] == true) {
+    if (res.statusCode >= 200 &&
+        res.statusCode < 300 &&
+        data["success"] == true) {
       // optionally refresh saved user fields
       final user = (data["user"] is Map)
           ? Map<String, dynamic>.from(data["user"] as Map)

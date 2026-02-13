@@ -4,7 +4,9 @@ import 'package:http/http.dart' as http;
 import '../../config/api_constants.dart';
 
 class DriverApi {
-  static Future<List<Map<String, dynamic>>> getDrivers({bool onlyAvailable = true}) async {
+  static Future<List<Map<String, dynamic>>> getDrivers({
+    bool onlyAvailable = true,
+  }) async {
     final url = onlyAvailable
         ? "${ApiConstants.drivers}?onlyAvailable=true"
         : ApiConstants.drivers;

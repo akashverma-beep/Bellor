@@ -2,6 +2,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:ambulance_app/widgets/app_text.dart';
+
 class TripCompletionScreen extends StatefulWidget {
   final String emergencyType;
   final Map<String, dynamic> condition;
@@ -61,13 +63,17 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
 
     _scaleAnimation = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.5, end: 1.1)
-            .chain(CurveTween(curve: Curves.easeOut)),
+        tween: Tween<double>(
+          begin: 0.5,
+          end: 1.1,
+        ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 50,
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: 1.1, end: 1.0)
-            .chain(CurveTween(curve: Curves.easeIn)),
+        tween: Tween<double>(
+          begin: 1.1,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.easeIn)),
         weight: 50,
       ),
     ]).animate(_controller);
@@ -140,15 +146,15 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
           child: Opacity(
             opacity: _fadeAnimation.value,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), // Reduced padding
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ), // Reduced padding
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    _darkBg.withOpacity(0.8),
-                    _cardBg.withOpacity(0.9),
-                  ],
+                  colors: [_darkBg.withOpacity(0.8), _cardBg.withOpacity(0.9)],
                 ),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: _glassBorder, width: 1.5),
@@ -169,7 +175,6 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                 builder: (context, constraints) {
                   final bool isSmallScreen = constraints.maxWidth < 400;
 
-
                   return IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -186,10 +191,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                           ),
                           decoration: BoxDecoration(
                             border: Border(
-                              right: BorderSide(
-                                color: _glassBorder,
-                                width: 1,
-                              ),
+                              right: BorderSide(color: _glassBorder, width: 1),
                             ),
                           ),
                           child: Column(
@@ -203,10 +205,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   gradient: LinearGradient(
-                                    colors: [
-                                      _primaryBlue,
-                                      _secondaryBlue,
-                                    ],
+                                    colors: [_primaryBlue, _secondaryBlue],
                                   ),
                                   boxShadow: [
                                     BoxShadow(
@@ -247,7 +246,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text(
+                                    AppText(
                                       'AMBULANCE',
                                       style: TextStyle(
                                         color: Colors.white.withOpacity(0.95),
@@ -259,7 +258,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                                       textAlign: TextAlign.center,
                                       maxLines: 1,
                                     ),
-                                    Text(
+                                    AppText(
                                       'STAFF',
                                       style: TextStyle(
                                         color: Colors.white.withOpacity(0.95),
@@ -281,12 +280,12 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                         const SizedBox(width: 12),
 
                         // Middle Section - Staff Info (Enhanced)
-                        Expanded( // Added Expanded here
+                        Expanded(
+                          // Added Expanded here
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-
                               // Name with improved styling
                               Container(
                                 padding: const EdgeInsets.only(
@@ -311,15 +310,18 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                                       size: 18,
                                     ),
                                     const SizedBox(width: 6),
-                                    Expanded( // Added Expanded here
+                                    Expanded(
+                                      // Added Expanded here
                                       child: Column(
                                         crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Text(
+                                          AppText(
                                             'DRIVER',
                                             style: TextStyle(
-                                              color: Colors.white.withOpacity(0.6),
+                                              color: Colors.white.withOpacity(
+                                                0.6,
+                                              ),
                                               fontSize: isSmallScreen ? 8 : 9,
                                               fontWeight: FontWeight.w700,
                                               letterSpacing: 1.0,
@@ -329,11 +331,13 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                                           const SizedBox(height: 2),
                                           FittedBox(
                                             fit: BoxFit.scaleDown,
-                                            child: Text(
+                                            child: AppText(
                                               widget.staffName.toUpperCase(),
                                               style: TextStyle(
                                                 color: Colors.white,
-                                                fontSize: isSmallScreen ? 18 : 22,
+                                                fontSize: isSmallScreen
+                                                    ? 18
+                                                    : 22,
                                                 fontWeight: FontWeight.w900,
                                                 letterSpacing: 0.3,
                                                 height: 1.0,
@@ -350,7 +354,6 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                               ),
 
                               // Experience/Details Row
-
                             ],
                           ),
                         ),
@@ -438,7 +441,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                                   children: [
                                     FittedBox(
                                       fit: BoxFit.scaleDown,
-                                      child: Text(
+                                      child: AppText(
                                         'TRIP',
                                         style: TextStyle(
                                           color: Colors.white,
@@ -453,7 +456,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                                     ),
                                     FittedBox(
                                       fit: BoxFit.scaleDown,
-                                      child: Text(
+                                      child: AppText(
                                         'COMPLETED',
                                         style: TextStyle(
                                           color: Colors.white,
@@ -474,7 +477,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                               const SizedBox(height: 4),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: Text(
+                                child: AppText(
                                   'Success!',
                                   style: TextStyle(
                                     color: Colors.white.withOpacity(0.9),
@@ -644,10 +647,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
-                              colors: [
-                                _primaryBlue,
-                                _secondaryBlue,
-                              ],
+                              colors: [_primaryBlue, _secondaryBlue],
                             ),
                             boxShadow: [
                               BoxShadow(
@@ -669,7 +669,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               'TRIP',
                               style: TextStyle(
                                 color: Colors.white,
@@ -691,7 +691,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                                 ],
                               ),
                             ),
-                            Text(
+                            AppText(
                               'SUMMARY',
                               style: TextStyle(
                                 color: _accentCyan,
@@ -727,7 +727,8 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                   _buildSummaryRow(
                     icon: Icons.emergency_outlined,
                     label: 'Emergency Type',
-                    value: '${widget.emergencyType} - ${widget.condition['name']}',
+                    value:
+                        '${widget.emergencyType} - ${widget.condition['name']}',
                     color: widget.emergencyType == 'RED'
                         ? _emergencyRed
                         : _successGreen,
@@ -737,7 +738,9 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                   _buildSummaryRow(
                     icon: Icons.local_hospital_outlined,
                     label: 'Destination',
-                    value: widget.selectedHospital?['name'] ?? 'City General Hospital',
+                    value:
+                        widget.selectedHospital?['name'] ??
+                        'City General Hospital',
                     color: _accentCyan,
                   ),
                   const SizedBox(height: 18),
@@ -753,7 +756,8 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                   _buildSummaryRow(
                     icon: Icons.directions_car_outlined,
                     label: 'Ambulance',
-                    value: widget.selectedAmbulance['vehicle_number'] ?? 'AMB-001',
+                    value:
+                        widget.selectedAmbulance['vehicle_number'] ?? 'AMB-001',
                     color: _secondaryBlue,
                   ),
                   const SizedBox(height: 18),
@@ -791,10 +795,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-                  color.withOpacity(0.9),
-                  color.withOpacity(0.7),
-                ],
+                colors: [color.withOpacity(0.9), color.withOpacity(0.7)],
               ),
               boxShadow: [
                 BoxShadow(
@@ -804,18 +805,14 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                 ),
               ],
             ),
-            child: Icon(
-              icon,
-              color: Colors.white,
-              size: 20,
-            ),
+            child: Icon(icon, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   label.toUpperCase(),
                   style: TextStyle(
                     color: Colors.white.withOpacity(0.7),
@@ -825,7 +822,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                AppText(
                   value,
                   style: const TextStyle(
                     color: Colors.white,
@@ -859,11 +856,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    _primaryBlue,
-                    _secondaryBlue,
-                    _accentCyan,
-                  ],
+                  colors: [_primaryBlue, _secondaryBlue, _accentCyan],
                 ),
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
@@ -894,7 +887,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                       children: [
                         SizedBox(width: 10),
                         Flexible(
-                          child: Text(
+                          child: AppText(
                             "START NEW EMERGENCY CASE",
                             style: TextStyle(
                               fontSize: 16,
@@ -961,9 +954,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
               child: Container(
-                constraints: const BoxConstraints(
-                  minHeight: 700,
-                ),
+                constraints: const BoxConstraints(minHeight: 700),
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -992,13 +983,10 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                                 ShaderMask(
                                   shaderCallback: (bounds) {
                                     return LinearGradient(
-                                      colors: [
-                                        _successGreen,
-                                        _accentCyan,
-                                      ],
+                                      colors: [_successGreen, _accentCyan],
                                     ).createShader(bounds);
                                   },
-                                  child: Text(
+                                  child: AppText(
                                     'MISSION COMPLETED!',
                                     style: TextStyle(
                                       color: Colors.white,
@@ -1010,7 +998,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                                   ),
                                 ),
                                 const SizedBox(height: 16),
-                                Text(
+                                AppText(
                                   'Patient safely delivered to hospital\nEmergency response completed successfully',
                                   style: TextStyle(
                                     color: Colors.white.withOpacity(0.9),
@@ -1040,7 +1028,6 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: _buildActionButton(),
                     ),
-
                   ],
                 ),
               ),

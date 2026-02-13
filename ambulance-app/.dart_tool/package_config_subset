@@ -134,6 +134,10 @@ image_picker_windows
 3.6
 file:///C:/Users/Asus/AppData/Local/Pub/Cache/hosted/pub.dev/image_picker_windows-0.2.2/
 file:///C:/Users/Asus/AppData/Local/Pub/Cache/hosted/pub.dev/image_picker_windows-0.2.2/lib/
+intl
+3.3
+file:///C:/Users/Asus/AppData/Local/Pub/Cache/hosted/pub.dev/intl-0.20.2/
+file:///C:/Users/Asus/AppData/Local/Pub/Cache/hosted/pub.dev/intl-0.20.2/lib/
 js
 2.19
 file:///C:/Users/Asus/AppData/Local/Pub/Cache/hosted/pub.dev/js-0.6.7/
@@ -294,6 +298,10 @@ flutter
 3.7
 file:///D:/flutter/packages/flutter/
 file:///D:/flutter/packages/flutter/lib/
+flutter_localizations
+3.7
+file:///D:/flutter/packages/flutter_localizations/
+file:///D:/flutter/packages/flutter_localizations/lib/
 flutter_test
 3.7
 file:///D:/flutter/packages/flutter_test/
