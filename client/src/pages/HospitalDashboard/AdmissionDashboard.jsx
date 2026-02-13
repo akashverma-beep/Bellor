@@ -34,7 +34,7 @@ export default function AdmissionDashboard() {
       treatment_summary: "",
       identity_type: "",
       identity_number: "",
-      discharge_status: "ADMITTED",
+      discharge_status: "HOSPITAL_REACHED",
       severity: "CRITICAL",
       status: "ON_WAY",
       vehicle: "",
@@ -54,7 +54,7 @@ export default function AdmissionDashboard() {
     symptoms: patient.symptoms || "",
     diagnosis: patient.diagnosis || "",
     treatment_summary: patient.treatment_summary || "",
-    discharge_status: patient.discharge_status || "ADMITTED",
+    discharge_status: patient.discharge_status || "HOSPITAL_REACHED",
   });
 
   const [saving, setSaving] = useState(false);

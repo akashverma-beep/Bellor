@@ -5,6 +5,7 @@ import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import LocalHospitalRoundedIcon from "@mui/icons-material/LocalHospitalRounded";
 import MedicalInformationRoundedIcon from "@mui/icons-material/MedicalInformationRounded";
+import AssignmentTurnedInRoundedIcon from "@mui/icons-material/AssignmentTurnedInRounded";
 import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import HorizontalRuleRoundedIcon from "@mui/icons-material/HorizontalRuleRounded";
@@ -28,6 +29,7 @@ export default function Sidebar({
     dashboard: DashboardRoundedIcon,
     arrived: LocalHospitalRoundedIcon,
     admitted: MedicalInformationRoundedIcon,
+    discharged: AssignmentTurnedInRoundedIcon,
     all: GroupsRoundedIcon,
     critical: WarningAmberRoundedIcon,
     normal: HorizontalRuleRoundedIcon,

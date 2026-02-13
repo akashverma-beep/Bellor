@@ -329,7 +329,7 @@ async function updateTripStatus(req, res, next) {
     if (status === "PATIENT_ADMITTED" && trip.patient_id) {
       await Patient.update(
         {
-          discharge_status: "ADMITTED",
+          discharge_status: "HOSPITAL_REACHED",
           hospital_id: trip.hospital_id,
           ambulance_id: trip.ambulance_id,
           registered_by_staff_id: trip.staff_id,

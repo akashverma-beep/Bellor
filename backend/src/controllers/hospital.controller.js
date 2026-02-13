@@ -153,6 +153,27 @@ async function admitted(req, res, next) {
   }
 }
 
+async function discharged(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const hospital = await Hospital.findByPk(req.user.hospital_id, {
+      attributes: ["id", "name", "latitude", "longitude"],
+    });
+
+    const trips = await fetchTripsByStatus(
+      req.user.hospital_id,
+      "PATIENT_ADMITTED",
+      { discharge_status: "DISCHARGED" }
+    );
+
+    const items = trips.map((t) => mapTripItem(t, hospital));
+    return res.json({ success: true, items });
+  } catch (e) {
+    next(e);
+  }
+}
+
 async function dischargePatient(req, res, next) {
   try {
     if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
@@ -509,6 +530,7 @@ module.exports = {
   incoming,
   arrived,
   admitted,
+  discharged,
   dischargePatient,
   nearbyHospitalsDB,
   placesNearbyController,

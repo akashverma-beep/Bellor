@@ -6,6 +6,7 @@ const {
   incoming,
   arrived,
   admitted,
+  discharged,
   dischargePatient,
   nearbyHospitalsDB,
   placesNearbyController,
@@ -20,6 +21,7 @@ const {
 router.get("/incoming", auth, incoming);
 router.get("/arrived", auth, requireRole("HOSPITAL_ADMIN"), arrived);
 router.get("/admitted", auth, requireRole("HOSPITAL_ADMIN"), admitted);
+router.get("/discharged", auth, requireRole("HOSPITAL_ADMIN"), discharged);
 router.patch("/patients/:patientId/discharge", auth, requireRole("HOSPITAL_ADMIN"), dischargePatient);
 
 // DB only (optional)
