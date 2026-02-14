@@ -1,0 +1,333 @@
+{
+  "@@locale": "hi",
+  "accessGranted": "प्रवेश स्वीकृत",
+  "accessNotAllowedForRoleRole": "इस भूमिका के लिए प्रवेश अनुमत नहीं है: \\$role",
+  "account": "खाता",
+  "accountScreen": "खाता स्क्रीन",
+  "activeTrip": "सक्रिय ट्रिप",
+  "admissionCharges": "भर्ती शुल्क:",
+  "admissionTime": "भर्ती समय",
+  "admissionTime2": "भर्ती समय:",
+  "age": "आयु:",
+  "ageInYears": "आयु (वर्षों में)",
+  "ambulance": "एम्बुलेंस",
+  "appNeedsToBeRestarted": "ऐप को पुनः प्रारंभ करना आवश्यक है।",
+  "available247": "24x7 सेवा उपलब्ध",
+  "backToHome": "मुखपृष्ठ पर वापस जाएं",
+  "beatsPerMinute": "धड़कन प्रति मिनट",
+  "bellorEmergencyMedicalServices": "बेल्लोर आपातकालीन चिकित्सा सेवाएं",
+  "bellorEmergencyResponseSystem": "बेल्लोर आपातकालीन प्रतिक्रिया प्रणाली",
+  "billing": "बिलिंग",
+  "billingDetails": "बिलिंग विवरण",
+  "bloodPressure": "रक्तचाप",
+  "briefDescriptionOfSymptoms": "लक्षणों का संक्षिप्त विवरण",
+  "call": "कॉल",
+  "callHospital": "अस्पताल को कॉल करें",
+  "cancel": "रद्द करें",
+  "cathLab": "कैथ लैब",
+  "centralAmbulanceServicesNewGpsTrackingSystemImplementedForAllDistrictAmbulances": "केंद्रीय एम्बुलेंस सेवाएं: सभी जिला एम्बुलेंस में नई GPS ट्रैकिंग प्रणाली लागू की गई है।",
+  "changeProfilePicture": "प्रोफ़ाइल फोटो बदलें",
+  "chooseFromGallery": "गैलरी से चुनें",
+  "clearAllFilters": "सभी फ़िल्टर हटाएं",
+  "comingSoon": "शीघ्र उपलब्ध",
+  "completeTheForm": "फॉर्म पूर्ण करें",
+  "completeTrip": "ट्रिप पूर्ण करें",
+  "connectionErrorPleaseTryAgain": "कनेक्शन त्रुटि। कृपया पुनः प्रयास करें।",
+  "contactNumber": "संपर्क नंबर",
+  "continueWithSelectedHospital": "चयनित अस्पताल के साथ आगे बढ़ें",
+  "couldNotAccessImage": "छवि तक पहुंच नहीं हो सकी।",
+  "createGreenTrip": "ग्रीन श्रेणी की ट्रिप बनाएं",
+  "ctScan": "सीटी स्कैन",
+  "currentStatus": "वर्तमान स्थिति",
+  "dateOfBirth": "जन्म तिथि",
+  "departments": "विभाग:",
+  "destination": "गंतव्य",
+  "driver": "चालक",
+  "edit": "संपादित करें",
+  "emailOrPhone": "ईमेल या फोन",
+  "emergencyHelplineNo": "आपातकालीन हेल्पलाइन नंबर",
+  "emergencyLevel": "आपात स्तर",
+  "emergencyType": "आपातकालीन प्रकार",
+  "englishAndHindi": "अंग्रेज़ी और हिंदी",
+  "enterDashboard": "डैशबोर्ड में प्रवेश करें",
+  "enterPatientFullName": "मरीज का पूरा नाम दर्ज करें",
+  "equipment": "उपकरण:",
+  "errorLoadingData": "डेटा लोड करने में त्रुटि",
+  "failedToLoadNearbyHospitals": "निकटवर्ती अस्पताल लोड नहीं हो सके",
+  "female": "महिला",
+  "fetchingHospitalsWithin15kmRadius": "15 कि.मी. परिधि में अस्पताल खोजे जा रहे हैं",
+  "fillOther": "अन्य विवरण भरें",
+  "gender": "लिंग:",
+  "generalMedicine": "सामान्य चिकित्सा",
+  "healthCalendar": "स्वास्थ्य कैलेंडर",
+  "heartAttack": "हृदयाघात",
+  "heartRate": "हृदय गति",
+  "home": "मुखपृष्ठ",
+  "hospitalInformation": "अस्पताल की जानकारी",
+  "hospitalName": "अस्पताल का नाम",
+  "icuCharges": "आईसीयू शुल्क:",
+  "invalidCredentials": "अमान्य प्रमाण-पत्र",
+  "jan182026": "18 जनवरी 2026",
+  "jan202026": "20 जनवरी 2026",
+  "languagesSupported": "समर्थित भाषाएं",
+  "latestNews": "नवीनतम समाचार",
+  "learnMore": "अधिक जानकारी",
+  "loading": "लोड हो रहा है...",
+  "loadingNearbyHospitals": "निकटवर्ती अस्पताल लोड हो रहे हैं...",
+  "loadingPatientData": "मरीज का डेटा लोड हो रहा है...",
+  "locationNotAvailable": "लोकेशन उपलब्ध नहीं है",
+  "locationPermissionDenied": "लोकेशन अनुमति अस्वीकृत",
+  "locationPermissionDeniedPleaseEnableLocationAccessInSettings": "लोकेशन अनुमति अस्वीकृत। कृपया सेटिंग्स में लोकेशन एक्सेस सक्षम करें।",
+  "login": "लॉगिन",
+  "male": "पुरुष",
+  "map": "मानचित्र",
+  "missionCompleted": "मिशन पूर्ण हुआ!",
+  "nA": "उपलब्ध नहीं",
+  "name": "नाम:",
+  "navigate": "दिशा-निर्देश",
+  "noAmbulancesAvailable": "कोई एम्बुलेंस उपलब्ध नहीं है",
+  "noData": "कोई डेटा नहीं",
+  "noDriversAvailable": "कोई चालक उपलब्ध नहीं है",
+  "noEventsScheduledToday": "आज कोई कार्यक्रम निर्धारित नहीं है",
+  "noHospitalsFound": "कोई अस्पताल नहीं मिला",
+  "noPatientDataAvailable": "मरीज का डेटा उपलब्ध नहीं है",
+  "noPatientIsCurrentlyAssignedToYou": "वर्तमान में आपको कोई मरीज असाइन नहीं है।",
+  "noRecentUpdatesAvailable": "हाल के कोई अपडेट उपलब्ध नहीं हैं",
+  "normalTransfer": "सामान्य स्थानांतरण",
+  "noUpdates": "कोई अपडेट नहीं",
+  "onTheWay": "मार्ग में",
+  "openInMaps": "मानचित्र में खोलें",
+  "other": "अन्य",
+  "overview": "अवलोकन",
+  "paid": "भुगतान:",
+  "password": "पासवर्ड",
+  "patient": "मरीज",
+  "patientDetails": "मरीज का विवरण",
+  "patientInformation": "मरीज की जानकारी",
+  "patientMobile": "मरीज का मोबाइल नंबर",
+  "patientName": "मरीज का नाम",
+  "patientName2": "मरीज का नाम *",
+  "patientOnboard": "मरीज वाहन में",
+  "patientPhone": "मरीज का फोन",
+  "pending": "लंबित:",
+  "pleaseCheckAppPermissionsInSettings": "कृपया सेटिंग्स में ऐप अनुमतियां जांचें।",
+  "pleaseEnterBothMobileNoAndPassword": "कृपया मोबाइल नंबर और पासवर्ड दोनों दर्ज करें।",
+  "pleaseFillAllRequiredFields": "कृपया सभी आवश्यक फ़ील्ड भरें।",
+  "pleaseSelectAHospital": "कृपया एक अस्पताल चुनें",
+  "postSurgeryTransfer": "शल्योपरांत स्थानांतरण",
+  "pregnancyRelated": "गर्भावस्था संबंधी",
+  "proceedToActiveTrip": "सक्रिय ट्रिप पर आगे बढ़ें",
+  "proceedToEmergencyLevel": "आपात स्तर चयन हेतु आगे बढ़ें",
+  "profilePictureRemoved": "प्रोफ़ाइल फोटो हटाई गई",
+  "profilePictureUpdated": "प्रोफ़ाइल फोटो अपडेट हो गई!",
+  "protocolUpdatedForHandlingCardiacArrestCasesWithRequiredDocumentation": "कार्डियक अरेस्ट मामलों के लिए आवश्यक दस्तावेज़ीकरण सहित प्रोटोकॉल अद्यतन किया गया है।",
+  "quickFilters": "त्वरित फ़िल्टर",
+  "reachedHospital": "अस्पताल पहुँचा",
+  "readyToProceedAllSelectionsComplete": "आगे बढ़ने के लिए तैयार - सभी चयन पूर्ण",
+  "recentUpdates": "हाल के अपडेट",
+  "refresh": "रीफ्रेश करें",
+  "relativeContact": "परिजन संपर्क:",
+  "relativeMobileNumber": "परिजन मोबाइल नंबर *",
+  "removePhoto": "फोटो हटाएं",
+  "requiredDepartments": "आवश्यक विभाग",
+  "requiredEquipment": "आवश्यक उपकरण",
+  "retry": "पुनः प्रयास करें",
+  "routeProgress": "मार्ग प्रगति",
+  "save": "सहेजें",
+  "searchAmbulanceByNumberType": "नंबर या प्रकार से एम्बुलेंस खोजें...",
+  "searchConditions": "स्थिति/रोग खोजें...",
+  "searchDriverByNamePhone": "नाम या फोन से चालक खोजें...",
+  "searchHospitals": "अस्पताल खोजें...",
+  "selectACondition": "एक स्थिति चुनें",
+  "selectADriver": "एक चालक चुनें",
+  "selectAHospitalToContinue": "आगे बढ़ने के लिए अस्पताल चुनें",
+  "selectAmbulanceAndDriver": "एम्बुलेंस एवं चालक का चयन करें",
+  "selectAnAmbulance": "एक एम्बुलेंस चुनें",
+  "selectCondition": "स्थिति चुनें *",
+  "selectDateOfBirth": "जन्म तिथि चुनें",
+  "selectDestinationHospital": "गंतव्य अस्पताल चुनें",
+  "selected": "चयनित",
+  "selectEmergencyType": "आपातकालीन प्रकार चुनें",
+  "selectHospitalAndContinue": "अस्पताल चुनें और आगे बढ़ें",
+  "seriousAccident": "गंभीर दुर्घटना",
+  "services": "सेवाएं",
+  "settings": "सेटिंग्स",
+  "settingsScreen": "सेटिंग स्क्रीन",
+  "settingsWillBeAvailableSoon": "सेटिंग्स शीघ्र उपलब्ध होंगी",
+  "severeBreathingDifficulty": "गंभीर श्वास-कष्ट",
+  "shareLink": "लिंक साझा करें",
+  "startNewEmergencyCase": "नया आपातकालीन प्रकरण प्रारंभ करें",
+  "status": "स्थिति:",
+  "success": "सफल!",
+  "summary": "सारांश",
+  "symptoms": "लक्षण:",
+  "takeAPhoto": "फोटो लें",
+  "tapToChooseFromAvailableDrivers": "उपलब्ध चालकों में से चुनने के लिए टैप करें",
+  "tapToChooseFromAvailableVehicles": "उपलब्ध वाहनों में से चुनने के लिए टैप करें",
+  "text10DigitMobileNumberForTracking": "ट्रैकिंग के लिए 10 अंकों का मोबाइल नंबर दर्ज करें",
+  "thisScreenWillBeAvailableSoon": "यह स्क्रीन शीघ्र उपलब्ध होगी",
+  "tokenMissingPleaseLoginAgain": "टोकन उपलब्ध नहीं है, कृपया पुनः लॉगिन करें।",
+  "totalAmount": "कुल राशि:",
+  "treatmentCharges": "उपचार शुल्क:",
+  "tripCreationFailedInvalidServerResponse": "ट्रिप निर्माण विफल: सर्वर प्रतिक्रिया अमान्य है।",
+  "tripDuration": "ट्रिप अवधि",
+  "tryChangingYourSearchOrFilters": "अपनी खोज या फ़िल्टर बदलकर देखें",
+  "underTreatment": "उपचाराधीन",
+  "unknown": "अज्ञात",
+  "unknownHospital": "अज्ञात अस्पताल",
+  "updatePatientInformationBelow": "कृपया नीचे मरीज की जानकारी अपडेट करें",
+  "updateTripStatus": "ट्रिप स्थिति अपडेट करें",
+  "view": "देखें",
+  "vitals": "महत्वपूर्ण संकेत",
+  "vitalsMonitoringWillBeAvailableSoon": "महत्वपूर्ण संकेत मॉनिटरिंग शीघ्र उपलब्ध होगी",
+  "welcomeWithName": "स्वागत है, {name}!",
+  "@welcomeWithName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "roleWithValue": "भूमिका: {role}",
+  "@roleWithValue": {
+    "placeholders": {
+      "role": {}
+    }
+  },
+  "driverWithValue": "चालक: {driver}",
+  "@driverWithValue": {
+    "placeholders": {
+      "driver": {}
+    }
+  },
+  "etaInMinutes": "अनुमानित समय: {minutes} मिनट",
+  "@etaInMinutes": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "hospitalsFoundCount": "{count} अस्पताल मिले",
+  "@hospitalsFoundCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "remainingDistanceKm": "शेष दूरी: {distance} कि.मी.",
+  "@remainingDistanceKm": {
+    "placeholders": {
+      "distance": {}
+    }
+  },
+  "traveledDistanceKm": "तय दूरी: {distance} कि.मी.",
+  "@traveledDistanceKm": {
+    "placeholders": {
+      "distance": {}
+    }
+  },
+  "viewingValue": "देख रहे हैं: {value}",
+  "@viewingValue": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "failedToLoadDataWithError": "डेटा लोड करने में त्रुटि: {error}",
+  "@failedToLoadDataWithError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "failedToUpdateStatusWithError": "स्थिति अपडेट करने में त्रुटि: {error}",
+  "@failedToUpdateStatusWithError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "statusUpdateFailedWithError": "स्थिति अपडेट विफल: {error}",
+  "@statusUpdateFailedWithError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "tripCreateFailedWithError": "ट्रिप निर्माण विफल: {error}",
+  "@tripCreateFailedWithError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "valueWithYears": "{value} वर्ष",
+  "@valueWithYears": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "valueWithDays": "{value} दिन",
+  "@valueWithDays": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "valueWithMinutes": "{value} मिनट",
+  "@valueWithMinutes": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "valueWithKm": "{value} कि.मी.",
+  "@valueWithKm": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "pdfWithSize": "पीडीएफ ({size})",
+  "@pdfWithSize": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "emergencySelectedLabel": "{level} आपातकाल चयनित",
+  "@emergencySelectedLabel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "emergencyTypeLabel": "{level} आपातकाल",
+  "@emergencyTypeLabel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "percentCompleteLabel": "{value}% पूर्ण",
+  "@percentCompleteLabel": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "requiredFieldsMissingLabel": "{count} आवश्यक फील्ड शेष हैं",
+  "@requiredFieldsMissingLabel": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "moreItemsLabel": "+{count} अधिक",
+  "@moreItemsLabel": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "enterYourField": "अपना {field} दर्ज करें",
+  "@enterYourField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "enterFieldValue": "{field} दर्ज करें",
+  "@enterFieldValue": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "accessNotAllowedForRole": "इस भूमिका के लिए प्रवेश अनुमत नहीं है: {role}",
+  "@accessNotAllowedForRole": {
+    "placeholders": {
+      "role": {}
+    }
+  }
+}

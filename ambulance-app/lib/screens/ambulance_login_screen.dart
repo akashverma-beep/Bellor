@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 
 import 'ambulance_selection_screen.dar.dart';
 
+import 'package:ambulance_app/widgets/app_text.dart';
+import 'package:ambulance_app/localization/language_scope.dart';
 
 class AmbulanceLoginScreenV2 extends StatefulWidget {
   const AmbulanceLoginScreenV2({super.key});
@@ -88,21 +90,19 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
     );
 
     _logoBreathAnimation = Tween<double>(begin: 1, end: 1.05).animate(
-      CurvedAnimation(
-        parent: _pulseController,
-        curve: Curves.easeInOutSine,
-      ),
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOutSine),
     );
 
-    _ambulanceGlowAnimation = ColorTween(
-      begin: _primaryBlue.withOpacity(0.7),
-      end: _accentCyan.withOpacity(0.9),
-    ).animate(
-      CurvedAnimation(
-        parent: _pulseController,
-        curve: Curves.easeInOutSine,
-      ),
-    );
+    _ambulanceGlowAnimation =
+        ColorTween(
+          begin: _primaryBlue.withOpacity(0.7),
+          end: _accentCyan.withOpacity(0.9),
+        ).animate(
+          CurvedAnimation(
+            parent: _pulseController,
+            curve: Curves.easeInOutSine,
+          ),
+        );
 
     _fieldRevealAnimation = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(
@@ -146,25 +146,17 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
         if (role == "AMBULANCE_STAFF") {
           // 🚑 Ambulance staff flow
           _showSuccessAnimation(name, role);
-        }
-        else if (role == "RELATIVE") {
+        } else if (role == "RELATIVE") {
           // 👤 Patient flow (placeholder for now)
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
-              builder: (_) => PatientPlaceholderScreen(
-                name: name,
-                role: role,
-              ),
+              builder: (_) => PatientPlaceholderScreen(name: name, role: role),
             ),
           );
-        }
-        else {
+        } else {
           // ❌ Other roles not allowed in mobile app
-          _showSnackBar(
-            "Access not allowed for role: $role",
-            _emergencyRed,
-          );
+          _showSnackBar("Access not allowed for role: $role", _emergencyRed);
         }
       } else {
         _showSnackBar(
@@ -172,7 +164,6 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
           _emergencyRed,
         );
       }
-
     } catch (e) {
       setState(() => _isLoading = false);
       _showSnackBar('Connection error. Please try again.', _emergencyRed);
@@ -180,9 +171,9 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
   }
 
   Future<Map<String, dynamic>> _authenticateWithBackend(
-      String username,
-      String password,
-      ) async {
+    String username,
+    String password,
+  ) async {
     try {
       final data = await AuthApi.login(
         identifier: username, // phone OR email
@@ -267,7 +258,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text(
+                const AppText(
                   '🚑 ACCESS GRANTED',
                   style: TextStyle(
                     color: Colors.white,
@@ -278,7 +269,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
-                Text(
+                AppText(
                   'Welcome, $staffName!',
                   style: const TextStyle(
                     color: Colors.white,
@@ -289,7 +280,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
-                Text(
+                AppText(
                   'Role: $staffRole',
                   style: const TextStyle(
                     color: Colors.white70,
@@ -299,7 +290,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                const AppText(
                   'BELLOR Emergency Response System',
                   style: TextStyle(
                     color: Colors.white,
@@ -345,14 +336,17 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                             gradient: LinearGradient(
                               colors: _isHovering
                                   ? const [Colors.white, Color(0xFFE8F5E9)]
-                                  : [Colors.white.withOpacity(0.9), Colors.white.withOpacity(0.7)],
+                                  : [
+                                      Colors.white.withOpacity(0.9),
+                                      Colors.white.withOpacity(0.7),
+                                    ],
                             ),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
+                              AppText(
                                 'ENTER DASHBOARD',
                                 style: TextStyle(
                                   color: Color(0xFF00CC88),
@@ -392,11 +386,15 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                 shape: BoxShape.circle,
                 color: Colors.white.withOpacity(0.2),
               ),
-              child: const Icon(Icons.error_outline, color: Colors.white, size: 20),
+              child: const Icon(
+                Icons.error_outline,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: AppText(
                 message,
                 style: const TextStyle(
                   color: Colors.white,
@@ -409,9 +407,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
         ),
         backgroundColor: color,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         elevation: 10,
@@ -425,11 +421,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            _darkBg,
-            const Color(0xFF0D1B2A),
-            const Color(0xFF1B263B),
-          ],
+          colors: [_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)],
         ),
       ),
     );
@@ -467,11 +459,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      _primaryBlue,
-                      _secondaryBlue,
-                      _accentCyan,
-                    ],
+                    colors: [_primaryBlue, _secondaryBlue, _accentCyan],
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -542,13 +530,9 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
       children: [
         ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
-            colors: [
-              Color(0xFF0066CC),
-              Color(0xFF0099FF),
-              Color(0xFF00D4FF),
-            ],
+            colors: [Color(0xFF0066CC), Color(0xFF0099FF), Color(0xFF00D4FF)],
           ).createShader(bounds),
-          child: const Text(
+          child: const AppText(
             "BELLOR",
             style: TextStyle(
               fontSize: 48,
@@ -588,13 +572,9 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
             padding: const EdgeInsets.only(left: 8, bottom: 8),
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  color: Colors.white,
-                  size: 18,
-                ),
+                Icon(icon, color: Colors.white, size: 18),
                 const SizedBox(width: 8),
-                Text(
+                AppText(
                   label,
                   style: const TextStyle(
                     fontSize: 16,
@@ -615,7 +595,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
             ),
             cursorColor: _accentCyan,
             decoration: InputDecoration(
-              hintText: "Enter your ${label.toLowerCase()}",
+              hintText: context.tr("Enter your ${label.toLowerCase()}"),
               hintStyle: TextStyle(
                 color: Colors.white.withOpacity(0.6),
                 fontSize: 14,
@@ -628,10 +608,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(
-                  color: _glassBorder,
-                  width: 1,
-                ),
+                borderSide: BorderSide(color: _glassBorder, width: 1),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -654,22 +631,22 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
               ),
               suffixIcon: isPassword
                   ? Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: IconButton(
-                  icon: Icon(
-                    _isPasswordVisible
-                        ? Icons.visibility
-                        : Icons.visibility_off,
-                    color: Colors.white.withOpacity(0.8),
-                    size: 20,
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _isPasswordVisible = !_isPasswordVisible;
-                    });
-                  },
-                ),
-              )
+                      padding: const EdgeInsets.only(right: 16),
+                      child: IconButton(
+                        icon: Icon(
+                          _isPasswordVisible
+                              ? Icons.visibility
+                              : Icons.visibility_off,
+                          color: Colors.white.withOpacity(0.8),
+                          size: 20,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _isPasswordVisible = !_isPasswordVisible;
+                          });
+                        },
+                      ),
+                    )
                   : null,
             ),
           ),
@@ -695,15 +672,8 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
               colors: _isLoading
                   ? [Colors.grey[700]!, Colors.grey[800]!]
                   : _isHovering
-                  ? [
-                _primaryBlue,
-                _secondaryBlue,
-                _accentCyan,
-              ]
-                  : [
-                _primaryBlue,
-                _secondaryBlue,
-              ],
+                  ? [_primaryBlue, _secondaryBlue, _accentCyan]
+                  : [_primaryBlue, _secondaryBlue],
             ),
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
@@ -724,40 +694,42 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
               child: Center(
                 child: _isLoading
                     ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                )
-                    : Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          "LOGIN",
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                            letterSpacing: 0.5,
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
                           ),
-                          textAlign: TextAlign.center,
+                        ),
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: AppText(
+                                "LOGIN",
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  letterSpacing: 0.5,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(
+                              Icons.arrow_forward,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      const Icon(
-                        Icons.arrow_forward,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                ),
               ),
             ),
           ),
@@ -792,7 +764,10 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                 child: SingleChildScrollView(
                   // Bouncing scroll smooth feel deta hai
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 32,
+                    vertical: 20,
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

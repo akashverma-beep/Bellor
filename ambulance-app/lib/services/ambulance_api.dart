@@ -4,7 +4,9 @@ import 'package:http/http.dart' as http;
 import '../../config/api_constants.dart';
 
 class AmbulanceApi {
-  static Future<List<Map<String, dynamic>>> getAmbulances({bool onlyAvailable = true}) async {
+  static Future<List<Map<String, dynamic>>> getAmbulances({
+    bool onlyAvailable = true,
+  }) async {
     final url = onlyAvailable
         ? "${ApiConstants.ambulances}?onlyAvailable=true"
         : ApiConstants.ambulances;

@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'condition_selection_screen.dart';
 import 'hospital_selection_screen.dart';
 
+import 'package:ambulance_app/widgets/app_text.dart';
+
 class EmergencyLevelScreen extends StatefulWidget {
   final Map<String, dynamic> selectedAmbulance;
   final Map<String, dynamic> selectedDriver;
@@ -47,7 +49,9 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
     await prefs.setString('emergency_type', type);
 
     // ignore: avoid_print
-    print('Emergency Data: {emergency_type: $type, ambulance_id: ${widget.selectedAmbulance['id']}, driver_id: ${widget.selectedDriver['id']}}');
+    print(
+      'Emergency Data: {emergency_type: $type, ambulance_id: ${widget.selectedAmbulance['id']}, driver_id: ${widget.selectedDriver['id']}}',
+    );
 
     if (!mounted) return;
 
@@ -75,8 +79,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
       'color': _successGreen,
     };
 
-    final selectedHospital =
-        await Navigator.push<Map<String, dynamic>>(
+    final selectedHospital = await Navigator.push<Map<String, dynamic>>(
       context,
       MaterialPageRoute(
         builder: (_) => HospitalSelectionScreen(
@@ -144,10 +147,22 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
             gradient: RadialGradient(
               radius: 0.8,
               colors: isSelected
-                  ? [color.withOpacity(0.9), color.withOpacity(0.6), color.withOpacity(0.3)]
+                  ? [
+                      color.withOpacity(0.9),
+                      color.withOpacity(0.6),
+                      color.withOpacity(0.3),
+                    ]
                   : isHovering
-                      ? [color.withOpacity(0.8), color.withOpacity(0.5), color.withOpacity(0.2)]
-                      : [color.withOpacity(0.7), color.withOpacity(0.4), color.withOpacity(0.1)],
+                  ? [
+                      color.withOpacity(0.8),
+                      color.withOpacity(0.5),
+                      color.withOpacity(0.2),
+                    ]
+                  : [
+                      color.withOpacity(0.7),
+                      color.withOpacity(0.4),
+                      color.withOpacity(0.1),
+                    ],
             ),
             boxShadow: [
               BoxShadow(
@@ -158,7 +173,9 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
               ),
             ],
             border: Border.all(
-              color: isSelected ? Colors.white.withOpacity(0.85) : Colors.white.withOpacity(0.35),
+              color: isSelected
+                  ? Colors.white.withOpacity(0.85)
+                  : Colors.white.withOpacity(0.35),
               width: isSelected ? 4 : 2,
             ),
           ),
@@ -172,7 +189,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
                   size: 60,
                 ),
                 const SizedBox(height: 12),
-                Text(
+                AppText(
                   type,
                   style: const TextStyle(
                     color: Colors.white,
@@ -184,13 +201,16 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
                 if (isSelected) ...[
                   const SizedBox(height: 10),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.16),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: Colors.white.withOpacity(0.7)),
                     ),
-                    child: const Text(
+                    child: const AppText(
                       'SELECTED',
                       style: TextStyle(
                         color: Colors.white,
@@ -212,7 +232,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
   Widget _buildTitle() {
     return Column(
       children: [
-        Text(
+        AppText(
           'Emergency Level',
           style: TextStyle(
             color: _lightGray,
@@ -235,7 +255,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
           ),
         ),
         const SizedBox(height: 10),
-        const Text(
+        const AppText(
           'Select Emergency Type',
           style: TextStyle(
             color: Colors.white70,
@@ -248,116 +268,112 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
   }
 
   @override
-Widget build(BuildContext context) {
-  return Scaffold(
-    body: Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            _darkBg,
-            const Color(0xFF0D1B2A),
-            const Color(0xFF1B263B),
-          ],
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Top spacing
-          const SizedBox(height: 40),
-          
-          // Title section
-          _buildTitle(),
-          
-          // Main content with flexible space
-          Expanded(
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // RED Emergency Card
-                  _buildEmergencyCard(
-                    type: 'RED',
-                    color: _emergencyRed,
-                    isSelected: _selectedEmergencyType == 'RED',
-                    isHovering: _isHoveringRed,
-                    onTap: () => _handleEmergencySelection('RED'),
-                  ),
-                  
-                  const SizedBox(height: 40),
-                  
-                  // GREEN Emergency Card
-                  _buildEmergencyCard(
-                    type: 'GREEN',
-                    color: _successGreen,
-                    isSelected: _selectedEmergencyType == 'GREEN',
-                    isHovering: _isHoveringGreen,
-                    onTap: () => _handleEmergencySelection('GREEN'),
-                  ),
-                ],
-              ),
-            ),
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)],
           ),
-          
-          // Selected Status (at bottom)
-          if (_selectedEmergencyType != null) ...[
-            Container(
-              margin: const EdgeInsets.only(bottom: 40),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 12,
-              ),
-              decoration: BoxDecoration(
-                color: _selectedEmergencyType == 'RED'
-                    ? _emergencyRed.withOpacity(0.1)
-                    : _successGreen.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _selectedEmergencyType == 'RED'
-                      ? _emergencyRed
-                      : _successGreen,
-                  width: 1,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Top spacing
+            const SizedBox(height: 40),
+
+            // Title section
+            _buildTitle(),
+
+            // Main content with flexible space
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // RED Emergency Card
+                    _buildEmergencyCard(
+                      type: 'RED',
+                      color: _emergencyRed,
+                      isSelected: _selectedEmergencyType == 'RED',
+                      isHovering: _isHoveringRed,
+                      onTap: () => _handleEmergencySelection('RED'),
+                    ),
+
+                    const SizedBox(height: 40),
+
+                    // GREEN Emergency Card
+                    _buildEmergencyCard(
+                      type: 'GREEN',
+                      color: _successGreen,
+                      isSelected: _selectedEmergencyType == 'GREEN',
+                      isHovering: _isHoveringGreen,
+                      onTap: () => _handleEmergencySelection('GREEN'),
+                    ),
+                  ],
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.check_circle,
+            ),
+
+            // Selected Status (at bottom)
+            if (_selectedEmergencyType != null) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 40),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: _selectedEmergencyType == 'RED'
+                      ? _emergencyRed.withOpacity(0.1)
+                      : _successGreen.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
                     color: _selectedEmergencyType == 'RED'
                         ? _emergencyRed
                         : _successGreen,
-                    size: 18,
+                    width: 1,
                   ),
-                  const SizedBox(width: 10),
-                  Text(
-                    '${_selectedEmergencyType!} EMERGENCY SELECTED',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.check_circle,
                       color: _selectedEmergencyType == 'RED'
                           ? _emergencyRed
                           : _successGreen,
+                      size: 18,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    AppText(
+                      '${_selectedEmergencyType!} EMERGENCY SELECTED',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: _selectedEmergencyType == 'RED'
+                            ? _emergencyRed
+                            : _successGreen,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

@@ -1,6 +1,6 @@
 const { Op } = require("sequelize");
 const { ApiError } = require("../utils/ApiError");
-const { Patient } = require("../models");
+const { Patient, PatientVital, PatientMedicine, PatientReport, EmergencyTrip } = require("../models");
 
 function minsAgo(ts) {
   if (!ts) return null;
@@ -49,4 +49,162 @@ async function listPatients(req, res, next) {
   }
 }
 
-module.exports = { listPatients };
+// helper to enforce hospital scope
+async function assertPatientInHospital(patientId, hospitalId) {
+  const patient = await Patient.findByPk(patientId);
+  if (!patient) throw new ApiError(404, "Patient not found");
+  if (patient.hospital_id && String(patient.hospital_id) !== String(hospitalId)) {
+    throw new ApiError(403, "Patient is not in your hospital");
+  }
+  return patient;
+}
+
+async function getPatientDetails(req, res, next) {
+  try {
+    const patient = await assertPatientInHospital(req.params.patientId, req.user.hospital_id);
+
+    const [vitals, medicines, reportsRaw] = await Promise.all([
+      PatientVital.findAll({
+        where: { patient_id: patient.id },
+        order: [["recorded_at", "DESC"]],
+        limit: 50,
+      }),
+      PatientMedicine.findAll({
+        where: { patient_id: patient.id, status: { [Op.ne]: "STOPPED" } },
+        order: [["start_date", "DESC"], ["id", "DESC"]],
+      }),
+      PatientReport.findAll({
+        where: { patient_id: patient.id },
+        order: [["id", "DESC"]],
+      }),
+    ]);
+
+    const reports = (reportsRaw || []).map((r) => {
+      const obj = r.toJSON();
+      if (!obj.createdAt) obj.createdAt = obj.created_at || new Date();
+      return obj;
+    });
+
+    res.json({ success: true, patient, vitals, medicines, reports });
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function createVitals(req, res, next) {
+  try {
+    const patient = await assertPatientInHospital(req.params.patientId, req.user.hospital_id);
+    const body = req.body || {};
+
+    const vital = await PatientVital.create({
+      patient_id: patient.id,
+      hospital_id: req.user.hospital_id,
+      doctor_id: req.user.id,
+      trip_id: null,
+      bp_systolic: body.bp_systolic ?? null,
+      bp_diastolic: body.bp_diastolic ?? null,
+      pulse: body.pulse ?? null,
+      spo2: body.spo2 ?? null,
+      temperature_c: body.temperature_c ?? null,
+      respiratory_rate: body.respiratory_rate ?? null,
+      diagnosis: body.diagnosis || null,
+      notes: body.notes || null,
+    });
+
+    if (body.diagnosis) await patient.update({ diagnosis: body.diagnosis });
+
+    res.status(201).json({ success: true, vital });
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function saveMedicines(req, res, next) {
+  try {
+    const patient = await assertPatientInHospital(req.params.patientId, req.user.hospital_id);
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+
+    await PatientMedicine.destroy({ where: { patient_id: patient.id } });
+
+    const payload = items.map((m) => ({
+      patient_id: patient.id,
+      hospital_id: req.user.hospital_id,
+      doctor_id: req.user.id,
+      trip_id: null,
+      name: m.name,
+      dose: m.dose || null,
+      frequency: m.frequency || m.freq || null,
+      duration_days: m.duration_days || m.days || null,
+      route: m.route || null,
+      instructions: m.instructions || null,
+      status: "ACTIVE",
+      start_date: m.start_date || new Date(),
+      end_date: m.end_date || null,
+    }));
+
+    const medicines = await PatientMedicine.bulkCreate(payload);
+    res.json({ success: true, medicines });
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function updateMedicineStatus(req, res, next) {
+  try {
+    const patient = await assertPatientInHospital(req.params.patientId, req.user.hospital_id);
+    const { medicineId } = req.params;
+    const { status } = req.body || {};
+
+    const med = await PatientMedicine.findOne({ where: { id: medicineId, patient_id: patient.id } });
+    if (!med) throw new ApiError(404, "Medicine not found");
+
+    await med.update({ status: status || "STOPPED" });
+    res.json({ success: true, medicine: med });
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function createReport(req, res, next) {
+  try {
+    const patient = await assertPatientInHospital(req.params.patientId, req.user.hospital_id);
+    const file = req.file;
+    const body = req.body || {};
+
+    const fileUrl = file
+      ? `/uploads/reports/${file.filename}`
+      : body.file_url || body.report_url;
+
+    if (!fileUrl) throw new ApiError(400, "report file is required");
+
+    const report = await PatientReport.create({
+      patient_id: patient.id,
+      hospital_id: req.user.hospital_id,
+      doctor_id: req.user.id,
+      trip_id: null,
+      report_type: body.report_type || "REPORT",
+      title: body.title || file?.originalname || "Report",
+      file_url: fileUrl,
+      mime_type: file?.mimetype || body.mime_type || null,
+      file_size_bytes: file?.size || body.file_size_bytes || null,
+      notes: body.notes || null,
+      meta: file ? { originalName: file.originalname } : null,
+    });
+
+    const reportObj = report.toJSON();
+    if (!reportObj.createdAt) reportObj.createdAt = reportObj.created_at || new Date();
+
+    res.status(201).json({ success: true, report: reportObj });
+  } catch (e) {
+    next(e);
+  }
+}
+
+module.exports = {
+  listPatients,
+  getPatientDetails,
+  createVitals,
+  saveMedicines,
+  updateMedicineStatus,
+  createReport,
+};

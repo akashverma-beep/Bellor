@@ -4,6 +4,9 @@ import 'dart:io';
 import '../services/auth_api.dart';
 import '../services/relative_api.dart';
 
+import 'package:ambulance_app/widgets/app_text.dart';
+import 'package:ambulance_app/localization/language_scope.dart';
+
 class PatientPlaceholderScreen extends StatefulWidget {
   final String name;
   final String role;
@@ -15,7 +18,8 @@ class PatientPlaceholderScreen extends StatefulWidget {
   });
 
   @override
-  State<PatientPlaceholderScreen> createState() => _PatientPlaceholderScreenState();
+  State<PatientPlaceholderScreen> createState() =>
+      _PatientPlaceholderScreenState();
 }
 
 class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
@@ -101,7 +105,6 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             : null;
         _loadingDash = false;
       });
-
     } catch (e) {
       setState(() {
         _dashError = e.toString();
@@ -155,7 +158,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(
+                child: AppText(
                   'Change Profile Picture',
                   style: TextStyle(
                     color: Colors.white,
@@ -169,7 +172,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               // Gallery Option
               ListTile(
                 leading: Icon(Icons.photo_library, color: _accentCyan),
-                title: Text(
+                title: AppText(
                   'Choose from Gallery',
                   style: TextStyle(color: Colors.white),
                 ),
@@ -182,7 +185,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               // Camera Option
               ListTile(
                 leading: Icon(Icons.camera_alt, color: _accentCyan),
-                title: Text(
+                title: AppText(
                   'Take a Photo',
                   style: TextStyle(color: Colors.white),
                 ),
@@ -196,7 +199,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               if (_hasProfileImage && _profileImage != null)
                 ListTile(
                   leading: Icon(Icons.delete, color: _emergencyRed),
-                  title: Text(
+                  title: AppText(
                     'Remove Photo',
                     style: TextStyle(color: _emergencyRed),
                   ),
@@ -225,7 +228,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: Text(
+                    child: AppText(
                       'CANCEL',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.8),
@@ -248,11 +251,11 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
     // ✅ FIXED: Use .toString() to convert int to string
     TextEditingController nameController = TextEditingController(
-        text: _patientData!['name']?.toString() ?? ''
+      text: _patientData!['name']?.toString() ?? '',
     );
 
     TextEditingController ageController = TextEditingController(
-        text: _patientData!['age']?.toString() ?? ''
+      text: _patientData!['age']?.toString() ?? '',
     );
 
     // ✅ FIXED: Convert backend gender to proper format
@@ -269,8 +272,8 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             ageController,
             tempGender,
             null,
-                () => setDialogState(() {}),
-                (newValue) => tempGender = newValue,
+            () => setDialogState(() {}),
+            (newValue) => tempGender = newValue,
           );
         },
       ),
@@ -287,9 +290,13 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     // Handle various backend formats
     if (lowerGender == 'male' || lowerGender == 'm' || lowerGender == 'males') {
       return 'Male';
-    } else if (lowerGender == 'female' || lowerGender == 'f' || lowerGender == 'females') {
+    } else if (lowerGender == 'female' ||
+        lowerGender == 'f' ||
+        lowerGender == 'females') {
       return 'Female';
-    } else if (lowerGender == 'other' || lowerGender == 'o' || lowerGender == 'others') {
+    } else if (lowerGender == 'other' ||
+        lowerGender == 'o' ||
+        lowerGender == 'others') {
       return 'Other';
     }
 
@@ -311,25 +318,20 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
   // Separate method for dialog content to avoid duplication
   Widget _buildEditDialogContent(
-      TextEditingController nameController,
-      TextEditingController ageController,
-      String selectedGender,
-      DateTime? selectedDate,
-      VoidCallback updateDialog,
-      Function(String) onGenderChanged,
-      ) {
+    TextEditingController nameController,
+    TextEditingController ageController,
+    String selectedGender,
+    DateTime? selectedDate,
+    VoidCallback updateDialog,
+    Function(String) onGenderChanged,
+  ) {
     return Dialog(
       backgroundColor: _cardBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: _glassBorder,
-            width: 1,
-          ),
+          border: Border.all(color: _glassBorder, width: 1),
         ),
         child: SingleChildScrollView(
           child: Padding(
@@ -362,7 +364,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Text(
+                        AppText(
                           'Edit Patient',
                           style: TextStyle(
                             color: Colors.white,
@@ -384,7 +386,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 ),
 
                 const SizedBox(height: 8),
-                Text(
+                AppText(
                   'Update patient information below',
                   style: TextStyle(
                     color: Colors.white.withOpacity(0.8),
@@ -406,7 +408,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'Date of Birth',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.9),
@@ -419,7 +421,11 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       onTap: () async {
                         final DateTime? pickedDate = await showDatePicker(
                           context: context,
-                          initialDate: selectedDate ?? DateTime.now().subtract(const Duration(days: 365 * 45)),
+                          initialDate:
+                              selectedDate ??
+                              DateTime.now().subtract(
+                                const Duration(days: 365 * 45),
+                              ),
                           firstDate: DateTime(1900),
                           lastDate: DateTime.now(),
                           builder: (context, child) {
@@ -447,7 +453,11 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
                           if (days < 0) {
                             months--;
-                            days += DateTime(pickedDate.year, pickedDate.month + 1, 0).day;
+                            days += DateTime(
+                              pickedDate.year,
+                              pickedDate.month + 1,
+                              0,
+                            ).day;
                           }
                           if (months < 0) {
                             years--;
@@ -483,7 +493,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             ),
                             const SizedBox(width: 12),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 ageController.text.isEmpty
                                     ? 'Select Date of Birth'
                                     : '${_calculateDOBFromAge(ageController.text)} (${ageController.text})',
@@ -515,7 +525,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'Gender',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.9),
@@ -535,9 +545,15 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         child: DropdownButton<String>(
                           // ✅ FIXED: Use helper method for proper value
                           value: _getGenderValue(selectedGender),
-                          icon: Icon(Icons.arrow_drop_down, color: Colors.white.withOpacity(0.8)),
+                          icon: Icon(
+                            Icons.arrow_drop_down,
+                            color: Colors.white.withOpacity(0.8),
+                          ),
                           isExpanded: true,
-                          style: const TextStyle(color: Colors.white, fontSize: 14),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                          ),
                           dropdownColor: _cardBg,
                           onChanged: (String? newValue) {
                             if (newValue != null) {
@@ -549,15 +565,15 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           items: const [
                             DropdownMenuItem<String>(
                               value: 'Male',
-                              child: Text('Male'),
+                              child: AppText('Male'),
                             ),
                             DropdownMenuItem<String>(
                               value: 'Female',
-                              child: Text('Female'),
+                              child: AppText('Female'),
                             ),
                             DropdownMenuItem<String>(
                               value: 'Other',
-                              child: Text('Other'),
+                              child: AppText('Other'),
                             ),
                           ],
                         ),
@@ -572,7 +588,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 _buildEditField(
                   label: 'Admission Time',
                   controller: TextEditingController(
-                      text: _patientData?['admissionTime']?.toString() ?? ''
+                    text: _patientData?['admissionTime']?.toString() ?? '',
                   ),
                   icon: Icons.access_time,
                   readOnly: true,
@@ -587,7 +603,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     Flexible(
                       child: TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: Text(
+                        child: AppText(
                           'CANCEL',
                           style: TextStyle(
                             color: Colors.white.withOpacity(0.7),
@@ -618,7 +634,10 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           child: InkWell(
                             onTap: () {
                               Navigator.pop(context);
-                              _showSnackBar('✓ Patient details updated successfully', _successGreen);
+                              _showSnackBar(
+                                '✓ Patient details updated successfully',
+                                _successGreen,
+                              );
                             },
                             borderRadius: BorderRadius.circular(12),
                             child: Container(
@@ -637,7 +656,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                                   ),
                                   const SizedBox(width: 6),
                                   Flexible(
-                                    child: Text(
+                                    child: AppText(
                                       'SAVE',
                                       style: const TextStyle(
                                         color: Colors.white,
@@ -696,7 +715,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppText(
           label,
           style: TextStyle(
             color: Colors.white.withOpacity(0.9),
@@ -715,11 +734,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
           child: Row(
             children: [
               const SizedBox(width: 12),
-              Icon(
-                icon,
-                color: Colors.white.withOpacity(0.7),
-                size: 20,
-              ),
+              Icon(icon, color: Colors.white.withOpacity(0.7), size: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: TextField(
@@ -727,7 +742,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   style: TextStyle(color: Colors.white, fontSize: 14),
                   decoration: InputDecoration(
                     border: InputBorder.none,
-                    hintText: 'Enter $label',
+                    hintText: context.tr('Enter $label'),
                     hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
                   ),
                   readOnly: readOnly,
@@ -745,15 +760,10 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
   void _showSnackBar(String message, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          message,
-          style: const TextStyle(color: Colors.white),
-        ),
+        content: AppText(message, style: const TextStyle(color: Colors.white)),
         backgroundColor: color,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
@@ -765,8 +775,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     // Initialize tab controller
     _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(() {
-      setState(() {
-      });
+      setState(() {});
     });
 
     // Animation controllers
@@ -782,21 +791,13 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
     // Define animations
     _fadeInAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _fadeController,
-        curve: Curves.easeOutCubic,
-      ),
+      CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic),
     );
 
-    _slideUpAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.1),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _slideController,
-        curve: Curves.easeOutBack,
-      ),
-    );
+    _slideUpAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.1), end: Offset.zero).animate(
+          CurvedAnimation(parent: _slideController, curve: Curves.easeOutBack),
+        );
 
     // Start animations
     Future.delayed(const Duration(milliseconds: 300), () {
@@ -850,11 +851,11 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         gradient: _hasProfileImage && _profileImage != null
                             ? null
                             : LinearGradient(
-                          colors: [
-                            _primaryBlue.withOpacity(0.9),
-                            _secondaryBlue.withOpacity(0.7),
-                          ],
-                        ),
+                                colors: [
+                                  _primaryBlue.withOpacity(0.9),
+                                  _secondaryBlue.withOpacity(0.7),
+                                ],
+                              ),
                         border: Border.all(
                           color: _accentCyan.withOpacity(0.6),
                           width: 2,
@@ -869,26 +870,22 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                       child: _hasProfileImage && _profileImage != null
                           ? ClipRRect(
-                        borderRadius: BorderRadius.circular(30),
-                        child: Image.file(
-                          _profileImage!,
-                          fit: BoxFit.cover,
-                          width: 60,
-                          height: 60,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Icon(
-                              Icons.person,
-                              color: Colors.white,
-                              size: 30,
-                            );
-                          },
-                        ),
-                      )
-                          : Icon(
-                        Icons.person,
-                        color: Colors.white,
-                        size: 30,
-                      ),
+                              borderRadius: BorderRadius.circular(30),
+                              child: Image.file(
+                                _profileImage!,
+                                fit: BoxFit.cover,
+                                width: 60,
+                                height: 60,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Icon(
+                                    Icons.person,
+                                    color: Colors.white,
+                                    size: 30,
+                                  );
+                                },
+                              ),
+                            )
+                          : Icon(Icons.person, color: Colors.white, size: 30),
                     ),
                     // Edit icon overlay
                     Positioned(
@@ -917,7 +914,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       widget.role.toUpperCase(),
                       style: const TextStyle(
                         color: Colors.white70,
@@ -927,7 +924,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       widget.name,
                       style: const TextStyle(
                         color: Colors.white,
@@ -936,7 +933,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       'Viewing: ${_patientData?['name']?.toString() ?? 'Loading...'}',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.7),
@@ -992,7 +989,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // ✅ FIXED: Use .toString()
-                        Text(
+                        AppText(
                           _patientData?['name']?.toString() ?? 'Loading...',
                           style: const TextStyle(
                             color: Colors.white,
@@ -1002,7 +999,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         ),
                         const SizedBox(height: 4),
                         // ✅ FIXED: Use .toString()
-                        Text(
+                        AppText(
                           _hospitalData?['name']?.toString() ?? 'Loading...',
                           style: TextStyle(
                             color: Colors.white.withOpacity(0.8),
@@ -1033,7 +1030,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         ),
                         const SizedBox(width: 6),
                         // ✅ FIXED: Use .toString()
-                        Text(
+                        AppText(
                           _patientData?['severity']?.toString() ?? 'EMERGENCY',
                           style: const TextStyle(
                             color: Colors.white,
@@ -1059,9 +1056,10 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           // ✅ FIXED: Use .toString()
-                          _patientData?['condition']?.toString() ?? 'Under Treatment',
+                          _patientData?['condition']?.toString() ??
+                              'Under Treatment',
                           style: TextStyle(
                             color: Colors.white.withOpacity(0.9),
                             fontSize: 16,
@@ -1069,7 +1067,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        AppText(
                           // ✅ FIXED: Use formatted gender
                           '${_formatGenderFromBackend(_patientData?['gender']?.toString() ?? '')}, ${_patientData?['age']?.toString() ?? ''} years',
                           style: TextStyle(
@@ -1122,7 +1120,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                               size: 14,
                             ),
                             const SizedBox(width: 6),
-                            Text(
+                            AppText(
                               'MAP',
                               style: TextStyle(
                                 color: Colors.white,
@@ -1166,9 +1164,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
           child: TabBar(
             controller: _tabController,
             indicator: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [_primaryBlue, _secondaryBlue],
-              ),
+              gradient: LinearGradient(colors: [_primaryBlue, _secondaryBlue]),
               borderRadius: BorderRadius.circular(12),
             ),
             labelColor: Colors.white,
@@ -1184,26 +1180,13 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             isScrollable: false,
             indicatorSize: TabBarIndicatorSize.tab,
             tabs: const [
-              Tab(
-                text: 'Overview',
-                height: 40,
-              ),
-              Tab(
-                text: 'Vitals',
-                height: 40,
-              ),
-              Tab(
-                text: 'Billing',
-                height: 40,
-              ),
-              Tab(
-                text: 'Hospital',
-                height: 40,
-              ),
+              Tab(text: 'Overview', height: 40),
+              Tab(text: 'Vitals', height: 40),
+              Tab(text: 'Billing', height: 40),
+              Tab(text: 'Hospital', height: 40),
             ],
             onTap: (index) {
-              setState(() {
-              });
+              setState(() {});
             },
           ),
         ),
@@ -1234,7 +1217,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Text(
+                    const AppText(
                       'Patient Details',
                       style: TextStyle(
                         color: Colors.white,
@@ -1287,7 +1270,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                                 size: 16,
                               ),
                               const SizedBox(width: 6),
-                              Text(
+                              AppText(
                                 'EDIT',
                                 style: const TextStyle(
                                   color: Colors.white,
@@ -1305,12 +1288,29 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 ),
                 const SizedBox(height: 20),
                 // ✅ FIXED: All fields use .toString()
-                _buildDetailRow('Name:', _patientData?['name']?.toString() ?? 'Loading...'),
-                _buildDetailRow('Age:', '${_patientData?['age']?.toString() ?? 'Loading...'}'),
+                _buildDetailRow(
+                  'Name:',
+                  _patientData?['name']?.toString() ?? 'Loading...',
+                ),
+                _buildDetailRow(
+                  'Age:',
+                  '${_patientData?['age']?.toString() ?? 'Loading...'}',
+                ),
                 // ✅ FIXED: Use formatted gender
-                _buildDetailRow('Gender:', _formatGenderFromBackend(_patientData?['gender']?.toString() ?? '')),
-                _buildDetailRow('Admission Time:', _patientData?['admissionTime']?.toString() ?? 'Loading...'),
-                _buildDetailRow('Status:', _patientData?['status']?.toString() ?? 'Loading...'),
+                _buildDetailRow(
+                  'Gender:',
+                  _formatGenderFromBackend(
+                    _patientData?['gender']?.toString() ?? '',
+                  ),
+                ),
+                _buildDetailRow(
+                  'Admission Time:',
+                  _patientData?['admissionTime']?.toString() ?? 'Loading...',
+                ),
+                _buildDetailRow(
+                  'Status:',
+                  _patientData?['status']?.toString() ?? 'Loading...',
+                ),
               ],
             ),
           ),
@@ -1328,7 +1328,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                const AppText(
                   'Recent Updates',
                   style: TextStyle(
                     color: Colors.white,
@@ -1352,7 +1352,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             color: _primaryBlue.withOpacity(0.2),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
+                          child: AppText(
                             'No updates',
                             style: const TextStyle(
                               color: _accentCyan,
@@ -1363,7 +1363,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             'No recent updates available',
                             style: const TextStyle(
                               color: Colors.white70,
@@ -1390,7 +1390,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                               color: _primaryBlue.withOpacity(0.2),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text(
+                            child: AppText(
                               update['time']!,
                               style: const TextStyle(
                                 color: _accentCyan,
@@ -1401,7 +1401,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               update['event']!,
                               style: const TextStyle(
                                 color: Colors.white,
@@ -1438,13 +1438,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.update,
-                  color: _accentCyan,
-                  size: 20,
-                ),
+                Icon(Icons.update, color: _accentCyan, size: 20),
                 const SizedBox(width: 8),
-                Text(
+                AppText(
                   _vitalsData['lastUpdated']!,
                   style: TextStyle(
                     color: Colors.white.withOpacity(0.8),
@@ -1503,9 +1499,12 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             decoration: BoxDecoration(
               color: _cardBg.withOpacity(0.4),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _glassBorder.withOpacity(0.5), width: 1),
+              border: Border.all(
+                color: _glassBorder.withOpacity(0.5),
+                width: 1,
+              ),
             ),
-            child: Text(
+            child: AppText(
               'Vitals monitoring will be available soon',
               style: TextStyle(
                 color: Colors.white.withOpacity(0.7),
@@ -1538,7 +1537,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                const AppText(
                   'Billing Details',
                   style: TextStyle(
                     color: Colors.white,
@@ -1547,24 +1546,39 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   ),
                 ),
                 const SizedBox(height: 16),
-                _buildBillingRow('Admission Charges:', _billingData['admissionCharges']!),
-                _buildBillingRow('Treatment Charges:', _billingData['treatmentCharges']!),
+                _buildBillingRow(
+                  'Admission Charges:',
+                  _billingData['admissionCharges']!,
+                ),
+                _buildBillingRow(
+                  'Treatment Charges:',
+                  _billingData['treatmentCharges']!,
+                ),
                 _buildBillingRow('ICU Charges:', _billingData['icuCharges']!),
-                _buildBillingRow('Medicine Charges:', _billingData['medicineCharges']!),
+                _buildBillingRow(
+                  'Medicine Charges:',
+                  _billingData['medicineCharges']!,
+                ),
 
                 const SizedBox(height: 20),
                 Divider(color: _glassBorder),
                 const SizedBox(height: 16),
 
-                _buildBillingRow('Total Amount:', _billingData['totalAmount']!,
+                _buildBillingRow(
+                  'Total Amount:',
+                  _billingData['totalAmount']!,
                   isTotal: true,
                   color: _accentCyan,
                 ),
-                _buildBillingRow('Paid:', _billingData['paid']!,
+                _buildBillingRow(
+                  'Paid:',
+                  _billingData['paid']!,
                   isTotal: true,
                   color: _successGreen,
                 ),
-                _buildBillingRow('Pending:', _billingData['pending']!,
+                _buildBillingRow(
+                  'Pending:',
+                  _billingData['pending']!,
                   isTotal: true,
                   color: _emergencyRed,
                 ),
@@ -1580,7 +1594,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: _warningAmber, width: 1),
                   ),
-                  child: Text(
+                  child: AppText(
                     _billingData['paymentStatus']!,
                     style: const TextStyle(
                       color: _warningAmber,
@@ -1616,7 +1630,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                const AppText(
                   'Hospital Information',
                   style: TextStyle(
                     color: Colors.white,
@@ -1630,7 +1644,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'Hospital Name',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.7),
@@ -1639,7 +1653,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     ),
                     const SizedBox(height: 4),
                     // ✅ FIXED: Use .toString()
-                    Text(
+                    AppText(
                       _hospitalData?['name']?.toString() ?? 'Loading...',
                       style: const TextStyle(
                         color: Colors.white,
@@ -1656,7 +1670,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'Department',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.7),
@@ -1665,7 +1679,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     ),
                     const SizedBox(height: 4),
                     // ✅ FIXED: Use .toString()
-                    Text(
+                    AppText(
                       _hospitalData?['department']?.toString() ?? 'Loading...',
                       style: const TextStyle(
                         color: Colors.white,
@@ -1682,7 +1696,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'Address',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.7),
@@ -1691,12 +1705,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     ),
                     const SizedBox(height: 4),
                     // ✅ FIXED: Use .toString()
-                    Text(
+                    AppText(
                       _hospitalData?['address']?.toString() ?? 'Loading...',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 16),
                     ),
                   ],
                 ),
@@ -1707,7 +1718,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'Contact Number',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.7),
@@ -1716,7 +1727,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     ),
                     const SizedBox(height: 4),
                     // ✅ FIXED: Use .toString()
-                    Text(
+                    AppText(
                       _hospitalData?['contact']?.toString() ?? 'Loading...',
                       style: const TextStyle(
                         color: Colors.white,
@@ -1771,7 +1782,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
         children: [
           SizedBox(
             width: 120,
-            child: Text(
+            child: AppText(
               label,
               style: TextStyle(
                 color: Colors.white.withOpacity(0.7),
@@ -1780,7 +1791,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             ),
           ),
           Expanded(
-            child: Text(
+            child: AppText(
               value,
               style: const TextStyle(
                 color: Colors.white,
@@ -1794,7 +1805,13 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     );
   }
 
-  Widget _buildVitalCard(String title, String value, IconData icon, Color color, {String? subtitle}) {
+  Widget _buildVitalCard(
+    String title,
+    String value,
+    IconData icon,
+    Color color, {
+    String? subtitle,
+  }) {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -1814,15 +1831,11 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               color: color.withOpacity(0.1),
               border: Border.all(color: color.withOpacity(0.3), width: 1.5),
             ),
-            child: Icon(
-              icon,
-              color: color,
-              size: 18,
-            ),
+            child: Icon(icon, color: color, size: 18),
           ),
           const SizedBox(height: 6),
           Flexible(
-            child: Text(
+            child: AppText(
               title,
               style: TextStyle(
                 color: Colors.white.withOpacity(0.8),
@@ -1835,7 +1848,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
           ),
           const SizedBox(height: 4),
           Flexible(
-            child: Text(
+            child: AppText(
               value,
               style: const TextStyle(
                 color: Colors.white,
@@ -1850,7 +1863,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
           if (subtitle != null) ...[
             const SizedBox(height: 2),
             Flexible(
-              child: Text(
+              child: AppText(
                 subtitle,
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.6),
@@ -1867,13 +1880,18 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     );
   }
 
-  Widget _buildBillingRow(String label, String value, {bool isTotal = false, Color? color}) {
+  Widget _buildBillingRow(
+    String label,
+    String value, {
+    bool isTotal = false,
+    Color? color,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
+          AppText(
             label,
             style: TextStyle(
               color: Colors.white.withOpacity(isTotal ? 0.9 : 0.7),
@@ -1881,7 +1899,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
             ),
           ),
-          Text(
+          AppText(
             value,
             style: TextStyle(
               color: color ?? (isTotal ? _accentCyan : Colors.white),
@@ -1894,7 +1912,12 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     );
   }
 
-  Widget _buildActionButton(String text, IconData icon, Color color, {VoidCallback? onTap}) {
+  Widget _buildActionButton(
+    String text,
+    IconData icon,
+    Color color, {
+    VoidCallback? onTap,
+  }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1911,14 +1934,10 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                color: color,
-                size: 18,
-              ),
+              Icon(icon, color: color, size: 18),
               const SizedBox(width: 6),
               Flexible(
-                child: Text(
+                child: AppText(
                   text,
                   style: TextStyle(
                     color: color,
@@ -1957,16 +1976,11 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                CircularProgressIndicator(
-                  color: _accentCyan,
-                ),
+                CircularProgressIndicator(color: _accentCyan),
                 const SizedBox(height: 20),
-                Text(
+                AppText(
                   'Loading Patient Data...',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                  ),
+                  style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
               ],
             ),
@@ -1996,13 +2010,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.error_outline,
-                    color: _emergencyRed,
-                    size: 60,
-                  ),
+                  Icon(Icons.error_outline, color: _emergencyRed, size: 60),
                   const SizedBox(height: 20),
-                  Text(
+                  AppText(
                     'Error Loading Data',
                     style: TextStyle(
                       color: Colors.white,
@@ -2011,12 +2021,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text(
+                  AppText(
                     _dashError!,
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 20),
@@ -2025,7 +2032,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _primaryBlue,
                     ),
-                    child: Text(
+                    child: AppText(
                       'Retry',
                       style: TextStyle(color: Colors.white),
                     ),
@@ -2059,13 +2066,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.person_off,
-                    color: _accentCyan,
-                    size: 60,
-                  ),
+                  Icon(Icons.person_off, color: _accentCyan, size: 60),
                   const SizedBox(height: 20),
-                  Text(
+                  AppText(
                     'No Patient Data Available',
                     style: TextStyle(
                       color: Colors.white,
@@ -2074,12 +2077,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text(
+                  AppText(
                     'No patient is currently assigned to you.',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 20),
@@ -2088,7 +2088,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _primaryBlue,
                     ),
-                    child: Text(
+                    child: AppText(
                       'Refresh',
                       style: TextStyle(color: Colors.white),
                     ),

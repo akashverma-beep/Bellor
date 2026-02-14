@@ -7,6 +7,9 @@ import 'package:ambulance_app/services/trip_api.dart';
 import 'active_trip_screen.dart';
 import 'hospital_selection_screen.dart';
 
+import 'package:ambulance_app/widgets/app_text.dart';
+import 'package:ambulance_app/localization/language_scope.dart';
+
 class ConditionSelectionScreen extends StatefulWidget {
   final String emergencyType;
   final Map<String, dynamic> selectedAmbulance;
@@ -26,7 +29,8 @@ class ConditionSelectionScreen extends StatefulWidget {
   });
 
   @override
-  State<ConditionSelectionScreen> createState() => _ConditionSelectionScreenState();
+  State<ConditionSelectionScreen> createState() =>
+      _ConditionSelectionScreenState();
 }
 
 class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
@@ -44,7 +48,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
 
   // Patient Details Form Fields
   final TextEditingController _patientNameController = TextEditingController();
-  final TextEditingController _relativePhoneController = TextEditingController();
+  final TextEditingController _relativePhoneController =
+      TextEditingController();
   final TextEditingController _patientPhoneController = TextEditingController();
   final TextEditingController _ageController = TextEditingController();
   final TextEditingController _symptomsController = TextEditingController();
@@ -55,12 +60,11 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   bool _isLoading = false;
   bool _showOptionalFields = false;
   bool _isUuid(String s) {
-  final r = RegExp(
-    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
-  );
-  return r.hasMatch(s.trim());
-}
-
+    final r = RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+    );
+    return r.hasMatch(s.trim());
+  }
 
   // For searchable dropdown
   final TextEditingController _searchController = TextEditingController();
@@ -141,13 +145,14 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       _showPatientForm = true; // ✅ Directly show patient form for second step
 
       // Optional: condition prefill from hospital if available
-      final cid = widget.selectedHospital?["conditionId"] ?? widget.selectedHospital?["condition"];
-if (cid != null) {
-  final v = cid.toString();
-  final exists = _greenConditions.any((c) => c['id'] == v);
-  if (exists) _selectedCondition = v;
-}
-
+      final cid =
+          widget.selectedHospital?["conditionId"] ??
+          widget.selectedHospital?["condition"];
+      if (cid != null) {
+        final v = cid.toString();
+        final exists = _greenConditions.any((c) => c['id'] == v);
+        if (exists) _selectedCondition = v;
+      }
 
       Future.microtask(() => _validateForm());
     }
@@ -170,31 +175,21 @@ if (cid != null) {
 
     // Define animations
     _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _fadeController,
-        curve: Curves.easeOutCubic,
-      ),
+      CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic),
     );
 
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.1),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _slideController,
-        curve: Curves.easeOutBack,
-      ),
-    );
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.1), end: Offset.zero).animate(
+          CurvedAnimation(parent: _slideController, curve: Curves.easeOutBack),
+        );
 
-    _pulseAnimation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.05), weight: 50),
-      TweenSequenceItem(tween: Tween(begin: 1.05, end: 1.0), weight: 50),
-    ]).animate(
-      CurvedAnimation(
-        parent: _pulseController,
-        curve: Curves.easeInOut,
-      ),
-    );
+    _pulseAnimation =
+        TweenSequence<double>([
+          TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.05), weight: 50),
+          TweenSequenceItem(tween: Tween(begin: 1.05, end: 1.0), weight: 50),
+        ]).animate(
+          CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+        );
 
     // Start animations with delay
     Future.delayed(const Duration(milliseconds: 300), () {
@@ -227,10 +222,10 @@ if (cid != null) {
         _filteredConditions = _currentConditions;
       } else {
         _filteredConditions = _currentConditions
-            .where((condition) => condition['name']
-                .toString()
-                .toLowerCase()
-                .contains(query))
+            .where(
+              (condition) =>
+                  condition['name'].toString().toLowerCase().contains(query),
+            )
             .toList();
       }
     });
@@ -270,13 +265,13 @@ if (cid != null) {
       //   // Step 1: Only condition needed (hospital not selected yet)
       //   setState(() => _isContinueVisible = isConditionValid);
       // } else {
-        // Step 2: Patient + condition both needed
-        setState(() {
-          _isContinueVisible = isNameValid && isPhoneValid && isConditionValid;
-        });
-        return;
-      }
+      // Step 2: Patient + condition both needed
+      setState(() {
+        _isContinueVisible = isNameValid && isPhoneValid && isConditionValid;
+      });
+      return;
     }
+  }
   // }
 
   Future<void> _handleContinue() async {
@@ -320,7 +315,11 @@ if (cid != null) {
         return;
       } else {
         // ✅ Step 2: Hospital already selected, create trip
-        await _createTripAndNavigate(selected, patientData, _greenSelectedHospital);
+        await _createTripAndNavigate(
+          selected,
+          patientData,
+          _greenSelectedHospital,
+        );
         return;
       }
     }
@@ -343,8 +342,9 @@ if (cid != null) {
           permission == LocationPermission.deniedForever) {
         setState(() => _isLoading = false);
         _showSnackBar(
-            'Location permission denied. Please enable location access in settings.',
-            _warningAmber);
+          'Location permission denied. Please enable location access in settings.',
+          _warningAmber,
+        );
         return;
       }
 
@@ -355,78 +355,71 @@ if (cid != null) {
 
       // ✅ Resolve hospital ID for GREEN
       String? hospitalId; // ✅ only UUID
-Map<String, dynamic>? selectedHospitalPayload; // ✅ for OSM/Google
+      Map<String, dynamic>? selectedHospitalPayload; // ✅ for OSM/Google
 
-if (selectedHospital != null) {
-  final rawId = (selectedHospital["hospitalId"] ??
-          selectedHospital["id"] ??
-          "")
-      .toString();
+      if (selectedHospital != null) {
+        final rawId =
+            (selectedHospital["hospitalId"] ?? selectedHospital["id"] ?? "")
+                .toString();
 
-  // If UUID => send as selectedHospitalId
-  if (_isUuid(rawId)) {
-    hospitalId = rawId;
-    selectedHospitalPayload = null;
-  } else {
-    // Not UUID => send as selectedHospital object (backend will create/find hospital)
-    hospitalId = null;
+        // If UUID => send as selectedHospitalId
+        if (_isUuid(rawId)) {
+          hospitalId = rawId;
+          selectedHospitalPayload = null;
+        } else {
+          // Not UUID => send as selectedHospital object (backend will create/find hospital)
+          hospitalId = null;
 
-    selectedHospitalPayload = {
-      "placeId": (selectedHospital["placeId"] ?? rawId).toString(),
-      "name": (selectedHospital["name"] ?? "").toString(),
-      "address": (selectedHospital["address"] ?? "").toString(),
-      "lat": selectedHospital["lat"],
-      "lng": selectedHospital["lng"],
-      "rating": selectedHospital["rating"],
-      "userRatingCount": selectedHospital["userRatingCount"],
-      "source": (selectedHospital["source"] ?? "OSM").toString(),
-    };
-  }
-}
-
+          selectedHospitalPayload = {
+            "placeId": (selectedHospital["placeId"] ?? rawId).toString(),
+            "name": (selectedHospital["name"] ?? "").toString(),
+            "address": (selectedHospital["address"] ?? "").toString(),
+            "lat": selectedHospital["lat"],
+            "lng": selectedHospital["lng"],
+            "rating": selectedHospital["rating"],
+            "userRatingCount": selectedHospital["userRatingCount"],
+            "source": (selectedHospital["source"] ?? "OSM").toString(),
+          };
+        }
+      }
 
       // ✅ Call backend: create trip
-  final pd = patientData ?? {};
+      final pd = patientData ?? {};
 
-final res = await TripApi.createTrip(
-  emergencyLevel: widget.emergencyType, 
-  ambulanceId: widget.selectedAmbulance['id'],
-  driverId: widget.selectedDriver['id'],
+      final res = await TripApi.createTrip(
+        emergencyLevel: widget.emergencyType,
+        ambulanceId: widget.selectedAmbulance['id'],
+        driverId: widget.selectedDriver['id'],
 
-  selectedHospitalId: hospitalId,
-  selectedHospital: selectedHospitalPayload,
+        selectedHospitalId: hospitalId,
+        selectedHospital: selectedHospitalPayload,
 
-  patient: {
-    "name": (pd['patientName'] ?? "").toString(),
-    "phone": (pd['patientPhone'] ?? "").toString(),
-    "age": (pd['age'] ?? "").toString(),
-    "gender": (pd['gender'] ?? "").toString(),
-    "notes": (pd['symptoms'] ?? "").toString(),
-  },
-  relativePhone: (pd['relativePhone'] ?? "").toString(),
-  lat: pos.latitude,
-  lng: pos.longitude,
-);
-
-
+        patient: {
+          "name": (pd['patientName'] ?? "").toString(),
+          "phone": (pd['patientPhone'] ?? "").toString(),
+          "age": (pd['age'] ?? "").toString(),
+          "gender": (pd['gender'] ?? "").toString(),
+          "notes": (pd['symptoms'] ?? "").toString(),
+        },
+        relativePhone: (pd['relativePhone'] ?? "").toString(),
+        lat: pos.latitude,
+        lng: pos.longitude,
+      );
 
       // Validate response
       if (res["trip"] == null || res["trip"]["id"] == null) {
         setState(() => _isLoading = false);
         _showSnackBar(
-            'Trip creation failed: invalid server response', _warningAmber);
+          'Trip creation failed: invalid server response',
+          _warningAmber,
+        );
         return;
       }
 
       final tripId = res["trip"]["id"].toString();
       setState(() => _isLoading = false);
-      
-      _navigateToActiveTrip(
-        tripId, 
-        condition, 
-        patientData, 
-        selectedHospital
-      );
+
+      _navigateToActiveTrip(tripId, condition, patientData, selectedHospital);
     } catch (e) {
       setState(() => _isLoading = false);
       _showSnackBar("Trip create failed: $e", _warningAmber);
@@ -492,7 +485,7 @@ final res = await TripApi.createTrip(
         },
       ),
     );
-    
+
     if (result != null) {
       // ✅ Hospital selected, update state and show patient form
       setState(() {
@@ -514,12 +507,15 @@ final res = await TripApi.createTrip(
                 shape: BoxShape.circle,
                 color: Colors.white.withOpacity(0.2),
               ),
-              child:
-                  const Icon(Icons.error_outline, color: Colors.white, size: 20),
+              child: const Icon(
+                Icons.error_outline,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: AppText(
                 message,
                 style: const TextStyle(
                   color: Colors.white,
@@ -532,9 +528,7 @@ final res = await TripApi.createTrip(
         ),
         backgroundColor: color,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         elevation: 10,
@@ -603,7 +597,7 @@ final res = await TripApi.createTrip(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       widget.staffRole.toUpperCase(),
                       style: const TextStyle(
                         color: Colors.white70,
@@ -613,7 +607,7 @@ final res = await TripApi.createTrip(
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       widget.staffName,
                       style: const TextStyle(
                         color: Colors.white,
@@ -628,8 +622,10 @@ final res = await TripApi.createTrip(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: _glassWhite,
                       borderRadius: BorderRadius.circular(12),
@@ -645,14 +641,11 @@ final res = await TripApi.createTrip(
                             shape: BoxShape.circle,
                             color: _primaryColor,
                             boxShadow: [
-                              BoxShadow(
-                                color: _primaryColor,
-                                blurRadius: 8,
-                              ),
+                              BoxShadow(color: _primaryColor, blurRadius: 8),
                             ],
                           ),
                         ),
-                        Text(
+                        AppText(
                           widget.emergencyType,
                           style: TextStyle(
                             color: Colors.white,
@@ -664,7 +657,7 @@ final res = await TripApi.createTrip(
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  AppText(
                     widget.selectedAmbulance['vehicle_number'] ?? 'AMB-001',
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.7),
@@ -701,17 +694,13 @@ final res = await TripApi.createTrip(
           // Section Title with hospital info for GREEN second step
           Row(
             children: [
-              Icon(
-                Icons.person_outline,
-                color: _primaryColor,
-                size: 20,
-              ),
+              Icon(Icons.person_outline, color: _primaryColor, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    const AppText(
                       'Patient Details',
                       style: TextStyle(
                         color: Colors.white,
@@ -728,7 +717,7 @@ final res = await TripApi.createTrip(
                   color: _primaryColor.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: const Text(
+                child: const AppText(
                   'REQUIRED',
                   style: TextStyle(
                     color: Colors.white70,
@@ -745,7 +734,7 @@ final res = await TripApi.createTrip(
           _buildTextField(
             controller: _patientNameController,
             label: 'Patient Name *',
-            hintText: 'Enter patient full name',
+            hintText: context.tr('Enter patient full name'),
             icon: Icons.badge_outlined,
             onChanged: (_) => _validateForm(),
           ),
@@ -755,7 +744,7 @@ final res = await TripApi.createTrip(
           _buildTextField(
             controller: _relativePhoneController,
             label: 'Relative Mobile Number *',
-            hintText: '10-digit mobile number for tracking',
+            hintText: context.tr('10-digit mobile number for tracking'),
             icon: Icons.phone_outlined,
             keyboardType: TextInputType.phone,
             maxLength: 10,
@@ -793,10 +782,12 @@ final res = await TripApi.createTrip(
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(12),
                   topRight: const Radius.circular(12),
-                  bottomLeft:
-                      _showOptionalFields ? Radius.zero : const Radius.circular(12),
-                  bottomRight:
-                      _showOptionalFields ? Radius.zero : const Radius.circular(12),
+                  bottomLeft: _showOptionalFields
+                      ? Radius.zero
+                      : const Radius.circular(12),
+                  bottomRight: _showOptionalFields
+                      ? Radius.zero
+                      : const Radius.circular(12),
                 ),
               ),
               child: Row(
@@ -808,8 +799,10 @@ final res = await TripApi.createTrip(
                   ),
                   const SizedBox(width: 8),
                   Flexible(
-                    child: Text(
-                      widget.emergencyType == 'RED' ? "FILL OTHER" : "FILL OTHER",
+                    child: AppText(
+                      widget.emergencyType == 'RED'
+                          ? "FILL OTHER"
+                          : "FILL OTHER",
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -821,16 +814,16 @@ final res = await TripApi.createTrip(
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    constraints: const BoxConstraints(
-                      maxWidth: 70,
+                    constraints: const BoxConstraints(maxWidth: 70),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
                     ),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const Text(
+                    child: const AppText(
                       'OPTIONAL',
                       style: TextStyle(
                         color: Colors.white54,
@@ -861,7 +854,7 @@ final res = await TripApi.createTrip(
                             _buildTextField(
                               controller: _patientPhoneController,
                               label: 'Patient Phone',
-                              hintText: 'Patient mobile',
+                              hintText: context.tr('Patient mobile'),
                               icon: Icons.phone_iphone_outlined,
                               keyboardType: TextInputType.phone,
                               maxLength: 10,
@@ -870,7 +863,7 @@ final res = await TripApi.createTrip(
                             _buildTextField(
                               controller: _ageController,
                               label: 'Age',
-                              hintText: 'Age in years',
+                              hintText: context.tr('Age in years'),
                               icon: Icons.cake_outlined,
                               keyboardType: TextInputType.number,
                               maxLength: 3,
@@ -884,7 +877,7 @@ final res = await TripApi.createTrip(
                               child: _buildTextField(
                                 controller: _patientPhoneController,
                                 label: 'Patient Phone',
-                                hintText: 'Patient mobile',
+                                hintText: context.tr('Patient mobile'),
                                 icon: Icons.phone_iphone_outlined,
                                 keyboardType: TextInputType.phone,
                                 maxLength: 10,
@@ -895,7 +888,7 @@ final res = await TripApi.createTrip(
                               child: _buildTextField(
                                 controller: _ageController,
                                 label: 'Age',
-                                hintText: 'Age in years',
+                                hintText: context.tr('Age in years'),
                                 icon: Icons.cake_outlined,
                                 keyboardType: TextInputType.number,
                                 maxLength: 3,
@@ -912,7 +905,7 @@ final res = await TripApi.createTrip(
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         'Gender',
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.8),
@@ -939,7 +932,7 @@ final res = await TripApi.createTrip(
                   _buildTextField(
                     controller: _symptomsController,
                     label: 'Symptoms/Notes',
-                    hintText: 'Brief description of symptoms',
+                    hintText: context.tr('Brief description of symptoms'),
                     icon: Icons.notes_outlined,
                     maxLines: 2,
                   ),
@@ -964,7 +957,7 @@ final res = await TripApi.createTrip(
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppText(
           label,
           style: TextStyle(
             color: Colors.white.withOpacity(0.8),
@@ -1027,10 +1020,13 @@ final res = await TripApi.createTrip(
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon,
-                color: isSelected ? Colors.white : Colors.white70, size: 18),
+            Icon(
+              icon,
+              color: isSelected ? Colors.white : Colors.white70,
+              size: 18,
+            ),
             const SizedBox(width: 6),
-            Text(
+            AppText(
               gender,
               style: TextStyle(
                 color: isSelected ? Colors.white : Colors.white70,
@@ -1057,7 +1053,7 @@ final res = await TripApi.createTrip(
               size: 20,
             ),
             const SizedBox(width: 8),
-            const Text(
+            const AppText(
               'Select Condition *',
               style: TextStyle(
                 color: Colors.white,
@@ -1080,14 +1076,18 @@ final res = await TripApi.createTrip(
             controller: _searchController,
             style: const TextStyle(color: Colors.white, fontSize: 16),
             decoration: InputDecoration(
-              hintText: 'Search conditions...',
+              hintText: context.tr('Search conditions...'),
               hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
-              prefixIcon:
-                  Icon(Icons.search, color: Colors.white.withOpacity(0.7)),
+              prefixIcon: Icon(
+                Icons.search,
+                color: Colors.white.withOpacity(0.7),
+              ),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
-                      icon: Icon(Icons.clear,
-                          color: Colors.white.withOpacity(0.7)),
+                      icon: Icon(
+                        Icons.clear,
+                        color: Colors.white.withOpacity(0.7),
+                      ),
                       onPressed: () {
                         _searchController.clear();
                         setState(() {
@@ -1117,8 +1117,10 @@ final res = await TripApi.createTrip(
             child: DropdownButton<String>(
               value: _selectedCondition,
               isExpanded: true,
-              icon: Icon(Icons.arrow_drop_down,
-                  color: Colors.white.withOpacity(0.7)),
+              icon: Icon(
+                Icons.arrow_drop_down,
+                color: Colors.white.withOpacity(0.7),
+              ),
               iconSize: 30,
               elevation: 16,
               style: const TextStyle(color: Colors.white, fontSize: 16),
@@ -1126,7 +1128,7 @@ final res = await TripApi.createTrip(
               borderRadius: BorderRadius.circular(12),
               hint: Padding(
                 padding: const EdgeInsets.only(left: 16),
-                child: Text(
+                child: AppText(
                   'Select a condition',
                   style: TextStyle(color: Colors.white.withOpacity(0.5)),
                 ),
@@ -1135,8 +1137,10 @@ final res = await TripApi.createTrip(
                 return DropdownMenuItem<String>(
                   value: condition['id'],
                   child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     child: Row(
                       children: [
                         Icon(
@@ -1145,7 +1149,7 @@ final res = await TripApi.createTrip(
                           size: 20,
                         ),
                         const SizedBox(width: 12),
-                        Text(
+                        AppText(
                           condition['name'],
                           style: const TextStyle(color: Colors.white),
                         ),
@@ -1171,15 +1175,12 @@ final res = await TripApi.createTrip(
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.check_circle,
-                  color: _primaryColor,
-                  size: 20,
-                ),
+                Icon(Icons.check_circle, color: _primaryColor, size: 20),
                 const SizedBox(width: 8),
-                Text(
-                  _currentConditions
-                      .firstWhere((c) => c['id'] == _selectedCondition)['name'],
+                AppText(
+                  _currentConditions.firstWhere(
+                    (c) => c['id'] == _selectedCondition,
+                  )['name'],
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -1195,7 +1196,7 @@ final res = await TripApi.createTrip(
 
   Widget _buildContinueButton() {
     bool isButtonEnabled = _isContinueVisible && !_isLoading;
-    
+
     // Button text based on flow
     String buttonText;
     if (widget.emergencyType == 'RED') {
@@ -1229,10 +1230,7 @@ final res = await TripApi.createTrip(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: isButtonEnabled
-                      ? [
-                          _primaryColor,
-                          _primaryColor.withOpacity(0.8),
-                        ]
+                      ? [_primaryColor, _primaryColor.withOpacity(0.8)]
                       : [
                           Colors.grey.withOpacity(0.3),
                           Colors.grey.withOpacity(0.2),
@@ -1271,7 +1269,7 @@ final res = await TripApi.createTrip(
                         children: [
                           const SizedBox(width: 12),
                           Flexible(
-                            child: Text(
+                            child: AppText(
                               buttonText,
                               style: TextStyle(
                                 fontSize: 16,
@@ -1316,7 +1314,7 @@ final res = await TripApi.createTrip(
   void _showFillDetailsMessage() {
     // Count missing fields
     int missingCount = 0;
-    
+
     if (widget.emergencyType == 'RED') {
       if (_patientNameController.text.trim().isEmpty) missingCount++;
       if (_relativePhoneController.text.trim().length < 10) missingCount++;
@@ -1367,7 +1365,7 @@ final res = await TripApi.createTrip(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    const AppText(
                       'Complete the form',
                       style: TextStyle(
                         color: Colors.white,
@@ -1377,7 +1375,7 @@ final res = await TripApi.createTrip(
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       '$missingCount required field${missingCount > 1 ? 's' : ''} missing',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.8),
@@ -1396,7 +1394,7 @@ final res = await TripApi.createTrip(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
+                child: AppText(
                   missingCount.toString(),
                   style: const TextStyle(
                     color: Colors.red,
@@ -1410,9 +1408,7 @@ final res = await TripApi.createTrip(
         ),
         backgroundColor: const Color(0xFFD32F2F),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         margin: EdgeInsets.only(
           left: (screenWidth - snackbarWidth) / 2,
           right: (screenWidth - snackbarWidth) / 2,
@@ -1438,14 +1434,17 @@ final res = await TripApi.createTrip(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)],
+                  colors: [
+                    _darkBg,
+                    const Color(0xFF0D1B2A),
+                    const Color(0xFF1B263B),
+                  ],
                 ),
               ),
             ),
           ),
 
-          if (widget.emergencyType == 'RED')
-            _buildEmergencyGlowLogic(),
+          if (widget.emergencyType == 'RED') _buildEmergencyGlowLogic(),
 
           SafeArea(
             child: Column(
@@ -1454,7 +1453,10 @@ final res = await TripApi.createTrip(
                   child: SingleChildScrollView(
                     // BouncingScrollPhysics se ios jaisa smooth feel aata hai
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 24,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1478,7 +1480,7 @@ final res = await TripApi.createTrip(
     );
   }
 
-// Emergency Glow logic helper
+  // Emergency Glow logic helper
   Widget _buildEmergencyGlowLogic() {
     return Positioned(
       top: -50,

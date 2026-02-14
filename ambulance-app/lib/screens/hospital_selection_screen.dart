@@ -9,6 +9,9 @@ import 'package:geolocator/geolocator.dart';
 import '../services/auth_api.dart';
 import '../config/api_constants.dart';
 
+import 'package:ambulance_app/widgets/app_text.dart';
+import 'package:ambulance_app/localization/language_scope.dart';
+
 class HospitalSelectionScreen extends StatefulWidget {
   final String emergencyType;
   final Map<String, dynamic> condition;
@@ -17,7 +20,7 @@ class HospitalSelectionScreen extends StatefulWidget {
   final String staffName;
   final String staffRole;
   final Map<String, dynamic>? patientData;
-  
+
   const HospitalSelectionScreen({
     super.key,
     required this.emergencyType,
@@ -30,7 +33,8 @@ class HospitalSelectionScreen extends StatefulWidget {
   });
 
   @override
-  State<HospitalSelectionScreen> createState() => _HospitalSelectionScreenState();
+  State<HospitalSelectionScreen> createState() =>
+      _HospitalSelectionScreenState();
 }
 
 class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
@@ -63,7 +67,11 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   bool _isSearching = false;
 
   // Filter options
-  final List<String> _hospitalTypes = ['Ayushman Card', 'Government', 'Private'];
+  final List<String> _hospitalTypes = [
+    'Ayushman Card',
+    'Government',
+    'Private',
+  ];
   final List<String> _departments = [
     'General Medicine',
     'Cardiology',
@@ -72,7 +80,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     'Emergency',
     'ICU',
     'Oncology',
-    'Surgery'
+    'Surgery',
   ];
   final List<String> _equipment = [
     'CT Scan',
@@ -82,7 +90,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     'Ventilator',
     'Dialysis',
     'Cath Lab',
-    'ICU'
+    'ICU',
   ];
 
   // Theme Colors
@@ -119,27 +127,16 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
 
     // Define animations
     _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _fadeController,
-        curve: Curves.easeOutCubic,
-      ),
+      CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic),
     );
 
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.1),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _slideController,
-        curve: Curves.easeOutBack,
-      ),
-    );
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.1), end: Offset.zero).animate(
+          CurvedAnimation(parent: _slideController, curve: Curves.easeOutBack),
+        );
 
     _filterSlideAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _filterController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _filterController, curve: Curves.easeInOut),
     );
 
     // Start animations
@@ -192,14 +189,14 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
 
       // Get current position
       final pos = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.high
+        desiredAccuracy: LocationAccuracy.high,
       );
       _lat = pos.latitude;
       _lng = pos.longitude;
 
       // Call nearby API
       final uri = Uri.parse(
-          "${ApiConstants.baseUrl}/api/places/nearby?lat=$_lat&lng=$_lng&radiusM=15000"
+        "${ApiConstants.baseUrl}/api/places/nearby?lat=$_lat&lng=$_lng&radiusM=15000",
       );
       final headers = await AuthApi.authHeaders();
       headers["Content-Type"] = "application/json";
@@ -213,7 +210,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
         return;
       }
 
-      if (res.statusCode < 200 || res.statusCode >= 300 ||
+      if (res.statusCode < 200 ||
+          res.statusCode >= 300 ||
           data["success"] != true) {
         return;
       }
@@ -222,22 +220,22 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
 
       // Directly use backend data without hardcoded mapping
       final mapped = items.map((item) {
-        final distanceKm = (item["distanceKm"] ?? item["distance"] ?? 0).toDouble();
+        final distanceKm = (item["distanceKm"] ?? item["distance"] ?? 0)
+            .toDouble();
 
-        final stableId = (item["hospitalId"] ??
-            item["id"] ??
-            item["placeId"] ??
-            "").toString();
+        final stableId =
+            (item["hospitalId"] ?? item["id"] ?? item["placeId"] ?? "")
+                .toString();
 
         // Determine hospital type from backend or use default
-        String hospitalType = item["hospitalType"]?.toString() ??
+        String hospitalType =
+            item["hospitalType"]?.toString() ??
             item["type"]?.toString() ??
             "Private";
 
         // Check Ayushman status from backend
-        bool hasAyushman = item["hasAyushman"] ??
-            item["acceptsAyushman"] ??
-            false;
+        bool hasAyushman =
+            item["hasAyushman"] ?? item["acceptsAyushman"] ?? false;
 
         // Use backend fields directly for departments and equipment
         List<String> departments = [];
@@ -271,7 +269,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
               ? stableId
               : "${item["name"]}_${item["lat"]}_${item["lng"]}",
           "name": item["name"] ?? "Unknown Hospital",
-          "address": item["address"] ??
+          "address":
+              item["address"] ??
               item["formatted_address"] ??
               item["vicinity"] ??
               "Location not available",
@@ -281,8 +280,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
           "rating": (item["rating"] ?? 0).toDouble(),
           "hospitalId": item["hospitalId"]?.toString(),
           "placeId": item["placeId"]?.toString(),
-          "type": hospitalType,  // Backend से लिया हुआ type
-          "hasAyushman": hasAyushman,  // Backend से लिया हुआ Ayushman status
+          "type": hospitalType, // Backend से लिया हुआ type
+          "hasAyushman": hasAyushman, // Backend से लिया हुआ Ayushman status
           "departments": departments,
           "equipment": equipment,
           "icon": icon,
@@ -296,7 +295,6 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
         _filteredHospitals = List.from(_allHospitals);
         _isLoading = false;
       });
-
     } catch (e) {
       setState(() => _isLoading = false);
       _showSnackBar('Failed to load nearby hospitals', _warningAmber);
@@ -321,7 +319,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
       }
 
       final uri = Uri.parse(
-          "${ApiConstants.baseUrl}/api/places/search?q=${Uri.encodeComponent(query)}&lat=$_lat&lng=$_lng&radiusM=25000"
+        "${ApiConstants.baseUrl}/api/places/search?q=${Uri.encodeComponent(query)}&lat=$_lat&lng=$_lng&radiusM=25000",
       );
       final headers = await AuthApi.authHeaders();
       headers["Content-Type"] = "application/json";
@@ -329,29 +327,30 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
       final res = await http.get(uri, headers: headers);
       final data = jsonDecode(res.body) as Map<String, dynamic>;
 
-      if (res.statusCode >= 200 && res.statusCode < 300 &&
+      if (res.statusCode >= 200 &&
+          res.statusCode < 300 &&
           data["success"] == true) {
         final items = (data["items"] as List).cast<Map<String, dynamic>>();
 
         // Directly use backend data
         // In _searchRemote method - मैपिंग लॉजिक में भी यही बदलाव:
         final mapped = items.map((item) {
-          final distanceKm = (item["distanceKm"] ?? item["distance"] ?? 0).toDouble();
+          final distanceKm = (item["distanceKm"] ?? item["distance"] ?? 0)
+              .toDouble();
 
-          final stableId = (item["hospitalId"] ??
-              item["id"] ??
-              item["placeId"] ??
-              "").toString();
+          final stableId =
+              (item["hospitalId"] ?? item["id"] ?? item["placeId"] ?? "")
+                  .toString();
 
           // Determine hospital type from backend
-          String hospitalType = item["hospitalType"]?.toString() ??
+          String hospitalType =
+              item["hospitalType"]?.toString() ??
               item["type"]?.toString() ??
               "Private";
 
           // Check Ayushman status from backend
-          bool hasAyushman = item["hasAyushman"] ??
-              item["acceptsAyushman"] ??
-              false;
+          bool hasAyushman =
+              item["hasAyushman"] ?? item["acceptsAyushman"] ?? false;
 
           // Use backend fields directly
           List<String> departments = [];
@@ -373,7 +372,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                 ? stableId
                 : "${item["name"]}_${item["lat"]}_${item["lng"]}",
             "name": item["name"] ?? "Unknown Hospital",
-            "address": item["address"] ??
+            "address":
+                item["address"] ??
                 item["formatted_address"] ??
                 item["vicinity"] ??
                 "Location not available",
@@ -383,8 +383,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
             "rating": (item["rating"] ?? 0).toDouble(),
             "hospitalId": item["hospitalId"]?.toString(),
             "placeId": item["placeId"]?.toString(),
-            "type": hospitalType,  // Backend से लिया हुआ
-            "hasAyushman": hasAyushman,  // Backend से लिया हुआ
+            "type": hospitalType, // Backend से लिया हुआ
+            "hasAyushman": hasAyushman, // Backend से लिया हुआ
             "departments": departments,
             "equipment": equipment,
             "icon": Icons.local_hospital,
@@ -408,8 +408,6 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     }
   }
 
-  
-
   void _filterHospitals() {
     setState(() {
       _isSearching = true;
@@ -422,7 +420,9 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
         _filteredHospitals = _allHospitals.where((hospital) {
           // Search filter
           final nameMatch = hospital['name'].toLowerCase().contains(query);
-          final addressMatch = hospital['address'].toLowerCase().contains(query);
+          final addressMatch = hospital['address'].toLowerCase().contains(
+            query,
+          );
           final searchMatch = query.isEmpty || nameMatch || addressMatch;
 
           // Type filters
@@ -443,7 +443,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
           bool departmentMatch = _selectedDepartments.isEmpty;
           if (_selectedDepartments.isNotEmpty) {
             departmentMatch = _selectedDepartments.any(
-                  (dept) => hospital['departments'].contains(dept),
+              (dept) => hospital['departments'].contains(dept),
             );
           }
 
@@ -451,7 +451,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
           bool equipmentMatch = _selectedEquipment.isEmpty;
           if (_selectedEquipment.isNotEmpty) {
             equipmentMatch = _selectedEquipment.any(
-                  (eq) => hospital['equipment'].contains(eq),
+              (eq) => hospital['equipment'].contains(eq),
             );
           }
 
@@ -529,7 +529,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('selected_hospital_id', _selectedHospital!['id']);
     await prefs.setString('selected_hospital_name', _selectedHospital!['name']);
-    
+
     // Prepare hospital data to pass back
     final hospitalData = {
       ..._selectedHospital!,
@@ -551,11 +551,15 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                 shape: BoxShape.circle,
                 color: Colors.white.withOpacity(0.2),
               ),
-              child: const Icon(Icons.error_outline, color: Colors.white, size: 20),
+              child: const Icon(
+                Icons.error_outline,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: AppText(
                 message,
                 style: const TextStyle(
                   color: Colors.white,
@@ -568,9 +572,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
         ),
         backgroundColor: color,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         elevation: 10,
@@ -620,7 +622,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       widget.staffRole.toUpperCase(),
                       style: const TextStyle(
                         color: Colors.white70,
@@ -630,7 +632,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       widget.staffName,
                       style: const TextStyle(
                         color: Colors.white,
@@ -645,7 +647,10 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: _glassWhite,
                       borderRadius: BorderRadius.circular(12),
@@ -662,14 +667,11 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                             shape: BoxShape.circle,
                             color: _successGreen,
                             boxShadow: [
-                              BoxShadow(
-                                color: _successGreen,
-                                blurRadius: 8,
-                              ),
+                              BoxShadow(color: _successGreen, blurRadius: 8),
                             ],
                           ),
                         ),
-                        Text(
+                        AppText(
                           'GREEN',
                           style: const TextStyle(
                             color: Colors.white,
@@ -681,7 +683,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  AppText(
                     widget.selectedAmbulance['vehicle_number'] ?? 'AMB-001',
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.7),
@@ -715,9 +717,12 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   controller: _searchController,
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    hintText: 'Search hospitals...',
+                    hintText: context.tr('Search hospitals...'),
                     hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
-                    prefixIcon: Icon(Icons.search, color: Colors.white.withOpacity(0.7)),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: Colors.white.withOpacity(0.7),
+                    ),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -741,7 +746,9 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   ),
                   child: Icon(
                     Icons.filter_list,
-                    color: _showFilters ? Colors.white : Colors.white.withOpacity(0.7),
+                    color: _showFilters
+                        ? Colors.white
+                        : Colors.white.withOpacity(0.7),
                     size: 20,
                   ),
                 ),
@@ -805,22 +812,23 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   child: GestureDetector(
                     onTap: _clearAllFilters,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
                         color: _successGreen.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: _successGreen.withOpacity(0.3)),
+                        border: Border.all(
+                          color: _successGreen.withOpacity(0.3),
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.clear_all,
-                            color: _successGreen,
-                            size: 18,
-                          ),
+                          Icon(Icons.clear_all, color: _successGreen, size: 18),
                           const SizedBox(width: 8),
-                          Text(
+                          AppText(
                             'Clear all filters',
                             style: TextStyle(
                               color: _successGreen,
@@ -849,7 +857,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppText(
           title,
           style: const TextStyle(
             color: Colors.white,
@@ -867,16 +875,17 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
               onTap: () => _toggleFilterOption(filterType, option),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? _successGreen.withOpacity(0.3)
                       : _glassWhite,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected
-                        ? _successGreen
-                        : _glassBorder,
+                    color: isSelected ? _successGreen : _glassBorder,
                     width: isSelected ? 2 : 1,
                   ),
                 ),
@@ -884,18 +893,18 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (isSelected)
-                      Icon(
-                        Icons.check,
-                        color: _successGreen,
-                        size: 14,
-                      ),
+                      Icon(Icons.check, color: _successGreen, size: 14),
                     if (isSelected) const SizedBox(width: 4),
-                    Text(
+                    AppText(
                       option,
                       style: TextStyle(
-                        color: isSelected ? Colors.white : Colors.white.withOpacity(0.8),
+                        color: isSelected
+                            ? Colors.white
+                            : Colors.white.withOpacity(0.8),
                         fontSize: 12,
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.normal,
                       ),
                     ),
                   ],
@@ -932,10 +941,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         cardColor.withOpacity(0.1),
                         _cardBg.withOpacity(0.5),
                       ]
-                    : [
-                        _cardBg,
-                        _cardBg.withOpacity(0.7),
-                      ],
+                    : [_cardBg, _cardBg.withOpacity(0.7)],
               ),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
@@ -972,10 +978,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         shape: BoxShape.circle,
                         color: cardColor,
                         boxShadow: [
-                          BoxShadow(
-                            color: cardColor,
-                            blurRadius: 10,
-                          ),
+                          BoxShadow(color: cardColor, blurRadius: 10),
                         ],
                       ),
                       child: const Icon(
@@ -999,24 +1002,17 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: LinearGradient(
-                                colors: [
-                                  cardColor,
-                                  cardColor.withOpacity(0.7),
-                                ],
+                                colors: [cardColor, cardColor.withOpacity(0.7)],
                               ),
                             ),
-                            child: Icon(
-                              icon,
-                              color: Colors.white,
-                              size: 24,
-                            ),
+                            child: Icon(icon, color: Colors.white, size: 24),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   hospital['name'],
                                   style: const TextStyle(
                                     color: Colors.white,
@@ -1040,12 +1036,16 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                         margin: const EdgeInsets.only(right: 4),
                                         decoration: BoxDecoration(
                                           color: _successGreen.withOpacity(0.2),
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                           border: Border.all(
-                                            color: _successGreen.withOpacity(0.3),
+                                            color: _successGreen.withOpacity(
+                                              0.3,
+                                            ),
                                           ),
                                         ),
-                                        child: Text(
+                                        child: AppText(
                                           'Ayushman',
                                           style: TextStyle(
                                             color: _successGreen,
@@ -1070,7 +1070,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                         borderRadius: BorderRadius.circular(4),
                                         border: Border.all(color: _glassBorder),
                                       ),
-                                      child: Text(
+                                      child: AppText(
                                         hospital['type'],
                                         style: TextStyle(
                                           color: Colors.white.withOpacity(0.8),
@@ -1097,8 +1097,10 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                             size: 12,
                                           ),
                                           const SizedBox(width: 3),
-                                          Text(
-                                            hospital['rating'].toStringAsFixed(1),
+                                          AppText(
+                                            hospital['rating'].toStringAsFixed(
+                                              1,
+                                            ),
                                             style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 11,
@@ -1128,7 +1130,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               hospital['address'],
                               style: TextStyle(
                                 color: Colors.white.withOpacity(0.8),
@@ -1137,11 +1139,16 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: _primaryBlue.withOpacity(0.2),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: _primaryBlue.withOpacity(0.3)),
+                              border: Border.all(
+                                color: _primaryBlue.withOpacity(0.3),
+                              ),
                             ),
                             child: Row(
                               children: [
@@ -1151,7 +1158,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                   size: 12,
                                 ),
                                 const SizedBox(width: 4),
-                                Text(
+                                AppText(
                                   '${hospital['distance'].toStringAsFixed(1)} km',
                                   style: TextStyle(
                                     color: _primaryBlue,
@@ -1171,7 +1178,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'Departments:',
                             style: TextStyle(
                               color: Colors.white.withOpacity(0.7),
@@ -1184,34 +1191,36 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                             runSpacing: 6,
                             children: (hospital['departments'] as List<dynamic>)
                                 .take(3)
-                                .map((dept) => Container(
-                              constraints: const BoxConstraints(
-                                maxWidth: 150,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _glassWhite,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                dept.toString(),
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.8),
-                                  fontSize: 10,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                maxLines: 1,
-                              ),
-                            ))
+                                .map(
+                                  (dept) => Container(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 150,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _glassWhite,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: AppText(
+                                      dept.toString(),
+                                      style: TextStyle(
+                                        color: Colors.white.withOpacity(0.8),
+                                        fontSize: 10,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      maxLines: 1,
+                                    ),
+                                  ),
+                                )
                                 .toList(),
                           ),
                           if ((hospital['departments'] as List).length > 3)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
-                              child: Text(
+                              child: AppText(
                                 '+${(hospital['departments'] as List).length - 3} more',
                                 style: TextStyle(
                                   color: _accentCyan,
@@ -1228,7 +1237,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'Equipment:',
                             style: TextStyle(
                               color: Colors.white.withOpacity(0.7),
@@ -1241,37 +1250,39 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                             runSpacing: 6,
                             children: (hospital['equipment'] as List<dynamic>)
                                 .take(4)
-                                .map((eq) => Container(
-                              constraints: const BoxConstraints(
-                                maxWidth: 120,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _successGreen.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: _successGreen.withOpacity(0.2),
-                                ),
-                              ),
-                              child: Text(
-                                eq.toString(),
-                                style: TextStyle(
-                                  color: _successGreen,
-                                  fontSize: 10,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                maxLines: 1,
-                              ),
-                            ))
+                                .map(
+                                  (eq) => Container(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 120,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _successGreen.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: _successGreen.withOpacity(0.2),
+                                      ),
+                                    ),
+                                    child: AppText(
+                                      eq.toString(),
+                                      style: TextStyle(
+                                        color: _successGreen,
+                                        fontSize: 10,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      maxLines: 1,
+                                    ),
+                                  ),
+                                )
                                 .toList(),
                           ),
                           if ((hospital['equipment'] as List).length > 4)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
-                              child: Text(
+                              child: AppText(
                                 '+${(hospital['equipment'] as List).length - 4} more',
                                 style: TextStyle(
                                   color: _accentCyan,
@@ -1293,83 +1304,86 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   }
 
   Widget _buildContinueButton() {
-  return Container(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(16),
-      boxShadow: _selectedHospital != null
-          ? [
-              BoxShadow(
-                color: _successGreen.withOpacity(0.5),
-                blurRadius: 20,
-                spreadRadius: 3,
-                offset: const Offset(0, 8),
-              ),
-            ]
-          : [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 10,
-                spreadRadius: 2,
-                offset: const Offset(0, 4),
-              ),
-            ],
-    ),
-    child: GestureDetector(
-      onTap: _selectedHospital != null ? _handleContinue : null,
-      child: Container(
-        height: 56,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: _selectedHospital != null
-                ? [_successGreen, _successGreen.withOpacity(0.8)]
-                : [Colors.grey[700]!, Colors.grey[800]!],
-          ),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Center(
-          child: _isLoading
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 3,
-                    color: Colors.white,
-                  ),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        _selectedHospital != null
-                            ? "CONTINUE WITH SELECTED HOSPITAL"
-                            : "SELECT A HOSPITAL TO CONTINUE",
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                          letterSpacing: 0.5,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Icon(
-                      Icons.arrow_forward,
-                      color: _selectedHospital != null ? Colors.white : Colors.white.withOpacity(0.5),
-                      size: 20,
-                    ),
-                  ],
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: _selectedHospital != null
+            ? [
+                BoxShadow(
+                  color: _successGreen.withOpacity(0.5),
+                  blurRadius: 20,
+                  spreadRadius: 3,
+                  offset: const Offset(0, 8),
                 ),
+              ]
+            : [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 10,
+                  spreadRadius: 2,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+      ),
+      child: GestureDetector(
+        onTap: _selectedHospital != null ? _handleContinue : null,
+        child: Container(
+          height: 56,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: _selectedHospital != null
+                  ? [_successGreen, _successGreen.withOpacity(0.8)]
+                  : [Colors.grey[700]!, Colors.grey[800]!],
+            ),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Center(
+            child: _isLoading
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: Colors.white,
+                    ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: AppText(
+                          _selectedHospital != null
+                              ? "CONTINUE WITH SELECTED HOSPITAL"
+                              : "SELECT A HOSPITAL TO CONTINUE",
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            letterSpacing: 0.5,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Icon(
+                        Icons.arrow_forward,
+                        color: _selectedHospital != null
+                            ? Colors.white
+                            : Colors.white.withOpacity(0.5),
+                        size: 20,
+                      ),
+                    ],
+                  ),
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
+
   Widget _buildLoadingScreen() {
     return Center(
       child: Column(
@@ -1384,7 +1398,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
             ),
           ),
           const SizedBox(height: 20),
-          Text(
+          AppText(
             'Loading nearby hospitals...',
             style: TextStyle(
               color: Colors.white.withOpacity(0.8),
@@ -1393,7 +1407,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
             ),
           ),
           const SizedBox(height: 8),
-          Text(
+          AppText(
             'Fetching hospitals within 15km radius',
             style: TextStyle(
               color: Colors.white.withOpacity(0.5),
@@ -1425,7 +1439,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                 size: 48,
               ),
               const SizedBox(height: 16),
-              Text(
+              AppText(
                 'No hospitals found',
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.7),
@@ -1434,7 +1448,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
+              AppText(
                 'Try changing your search or filters',
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.5),
@@ -1445,13 +1459,16 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
               GestureDetector(
                 onTap: _clearAllFilters,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: _successGreen.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: _successGreen.withOpacity(0.3)),
                   ),
-                  child: Text(
+                  child: AppText(
                     'Clear All Filters',
                     style: TextStyle(
                       color: _successGreen,
@@ -1468,158 +1485,159 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     );
   }
 
-@override
-Widget build(BuildContext context) {
-  return Scaffold(
-    resizeToAvoidBottomInset: true,
-    backgroundColor: _darkBg,
-    body: Stack(
-      children: [
-        // Fixed Background
-        Positioned.fill(
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  _darkBg,
-                  const Color(0xFF0D1B2A),
-                  const Color(0xFF1B263B),
-                ],
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+      backgroundColor: _darkBg,
+      body: Stack(
+        children: [
+          // Fixed Background
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    _darkBg,
+                    const Color(0xFF0D1B2A),
+                    const Color(0xFF1B263B),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
 
-        // Fixed Continue Button (Bottom)
-        Positioned(
-          left: 20,
-          right: 20,
-          bottom: 24,
-          child: _buildContinueButton(),
-        ),
+          // Fixed Continue Button (Bottom)
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 24,
+            child: _buildContinueButton(),
+          ),
 
-        // Scrollable Content
-        SafeArea(
-          child: Column(
-            children: [
-              // Header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-                child: _buildHeader(),
-              ),
+          // Scrollable Content
+          SafeArea(
+            child: Column(
+              children: [
+                // Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+                  child: _buildHeader(),
+                ),
 
-              // Title Section
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: SlideTransition(
-                  position: _slideAnimation,
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${widget.emergencyType} EMERGENCY',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
+                // Title Section
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: SlideTransition(
+                    position: _slideAnimation,
+                    child: FadeTransition(
+                      opacity: _fadeAnimation,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppText(
+                            '${widget.emergencyType} EMERGENCY',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Select destination hospital',
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
+                          const SizedBox(height: 3),
+                          AppText(
+                            'Select destination hospital',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.7),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 15),
+                const SizedBox(height: 15),
 
-              // Search bar
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _buildSearchBar(),
-              ),
-              const SizedBox(height: 6),
+                // Search bar
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildSearchBar(),
+                ),
+                const SizedBox(height: 6),
 
-              // Filters panel
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _buildFiltersPanel(),
-              ),
-              const SizedBox(height: 10),
+                // Filters panel
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildFiltersPanel(),
+                ),
+                const SizedBox(height: 10),
 
-              // Results count
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: SlideTransition(
-                  position: _slideAnimation,
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: Row(
-                      children: [
-                        Text(
-                          '${_filteredHospitals.length} hospitals found',
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
-                            fontSize: 14,
+                // Results count
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: SlideTransition(
+                    position: _slideAnimation,
+                    child: FadeTransition(
+                      opacity: _fadeAnimation,
+                      child: Row(
+                        children: [
+                          AppText(
+                            '${_filteredHospitals.length} hospitals found',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.7),
+                              fontSize: 14,
+                            ),
                           ),
-                        ),
-                        if (_isSearching)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: _successGreen,
+                          if (_isSearching)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: _successGreen,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // Scrollable Hospitals List with bottom padding
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    left: 20,
-                    right: 20,
-                    bottom: 100, // Space for fixed button
+                // Scrollable Hospitals List with bottom padding
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      left: 20,
+                      right: 20,
+                      bottom: 100, // Space for fixed button
+                    ),
+                    child: _isLoading
+                        ? _buildLoadingScreen()
+                        : _filteredHospitals.isEmpty
+                        ? _buildNoResultsUI()
+                        : ListView.builder(
+                            itemCount: _filteredHospitals.length,
+                            itemBuilder: (context, index) {
+                              return _buildHospitalCard(
+                                _filteredHospitals[index],
+                              );
+                            },
+                          ),
                   ),
-                  child: _isLoading
-                      ? _buildLoadingScreen()
-                      : _filteredHospitals.isEmpty
-                          ? _buildNoResultsUI()
-                          : ListView.builder(
-                              itemCount: _filteredHospitals.length,
-                              itemBuilder: (context, index) {
-                                return _buildHospitalCard(_filteredHospitals[index]);
-                              },
-                            ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
-}
-
+        ],
+      ),
+    );
+  }
 }

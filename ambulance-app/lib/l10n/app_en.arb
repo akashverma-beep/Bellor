@@ -1,0 +1,333 @@
+{
+  "@@locale": "en",
+  "accessGranted": "access granted",
+  "accessNotAllowedForRoleRole": "access not allowed for role: \\$role",
+  "account": "account",
+  "accountScreen": "account screen",
+  "activeTrip": "active trip",
+  "admissionCharges": "admission charges:",
+  "admissionTime": "admission time",
+  "admissionTime2": "admission time:",
+  "age": "age:",
+  "ageInYears": "age in years",
+  "ambulance": "ambulance",
+  "appNeedsToBeRestarted": "app needs to be restarted.",
+  "available247": "available 24/7",
+  "backToHome": "back to home",
+  "beatsPerMinute": "beats per minute",
+  "bellorEmergencyMedicalServices": "bellor emergency medical services",
+  "bellorEmergencyResponseSystem": "bellor emergency response system",
+  "billing": "billing",
+  "billingDetails": "billing details",
+  "bloodPressure": "blood pressure",
+  "briefDescriptionOfSymptoms": "brief description of symptoms",
+  "call": "call",
+  "callHospital": "call hospital",
+  "cancel": "cancel",
+  "cathLab": "cath lab",
+  "centralAmbulanceServicesNewGpsTrackingSystemImplementedForAllDistrictAmbulances": "central ambulance services: new gps tracking system implemented for all district ambulances.",
+  "changeProfilePicture": "change profile picture",
+  "chooseFromGallery": "choose from gallery",
+  "clearAllFilters": "clear all filters",
+  "comingSoon": "coming soon",
+  "completeTheForm": "complete the form",
+  "completeTrip": "complete trip",
+  "connectionErrorPleaseTryAgain": "connection error. please try again.",
+  "contactNumber": "contact number",
+  "continueWithSelectedHospital": "continue with selected hospital",
+  "couldNotAccessImage": "could not access image.",
+  "createGreenTrip": "create green trip",
+  "ctScan": "ct scan",
+  "currentStatus": "current status",
+  "dateOfBirth": "date of birth",
+  "departments": "departments:",
+  "destination": "destination",
+  "driver": "driver",
+  "edit": "edit",
+  "emailOrPhone": "email or phone",
+  "emergencyHelplineNo": "emergency helpline no.",
+  "emergencyLevel": "emergency level",
+  "emergencyType": "emergency type",
+  "englishAndHindi": "english and hindi",
+  "enterDashboard": "enter dashboard",
+  "enterPatientFullName": "enter patient full name",
+  "equipment": "equipment:",
+  "errorLoadingData": "error loading data",
+  "failedToLoadNearbyHospitals": "failed to load nearby hospitals",
+  "female": "female",
+  "fetchingHospitalsWithin15kmRadius": "fetching hospitals within 15km radius",
+  "fillOther": "fill other",
+  "gender": "gender:",
+  "generalMedicine": "general medicine",
+  "healthCalendar": "health calendar",
+  "heartAttack": "heart attack",
+  "heartRate": "heart rate",
+  "home": "home",
+  "hospitalInformation": "hospital information",
+  "hospitalName": "hospital name",
+  "icuCharges": "icu charges:",
+  "invalidCredentials": "invalid credentials",
+  "jan182026": "jan 18 2026",
+  "jan202026": "jan 20 2026",
+  "languagesSupported": "languages supported",
+  "latestNews": "latest news",
+  "learnMore": "learn more",
+  "loading": "loading...",
+  "loadingNearbyHospitals": "loading nearby hospitals...",
+  "loadingPatientData": "loading patient data...",
+  "locationNotAvailable": "location not available",
+  "locationPermissionDenied": "location permission denied",
+  "locationPermissionDeniedPleaseEnableLocationAccessInSettings": "location permission denied. please enable location access in settings.",
+  "login": "login",
+  "male": "male",
+  "map": "map",
+  "missionCompleted": "mission completed!",
+  "nA": "n/a",
+  "name": "name:",
+  "navigate": "navigate",
+  "noAmbulancesAvailable": "no ambulances available",
+  "noData": "no data",
+  "noDriversAvailable": "no drivers available",
+  "noEventsScheduledToday": "no events scheduled today",
+  "noHospitalsFound": "no hospitals found",
+  "noPatientDataAvailable": "no patient data available",
+  "noPatientIsCurrentlyAssignedToYou": "no patient is currently assigned to you.",
+  "noRecentUpdatesAvailable": "no recent updates available",
+  "normalTransfer": "normal transfer",
+  "noUpdates": "no updates",
+  "onTheWay": "on the way",
+  "openInMaps": "open in maps",
+  "other": "other",
+  "overview": "overview",
+  "paid": "paid:",
+  "password": "password",
+  "patient": "patient",
+  "patientDetails": "patient details",
+  "patientInformation": "patient information",
+  "patientMobile": "patient mobile",
+  "patientName": "patient name",
+  "patientName2": "patient name *",
+  "patientOnboard": "patient onboard",
+  "patientPhone": "patient phone",
+  "pending": "pending:",
+  "pleaseCheckAppPermissionsInSettings": "please check app permissions in settings.",
+  "pleaseEnterBothMobileNoAndPassword": "please enter both mobile no. and password",
+  "pleaseFillAllRequiredFields": "please fill all required fields",
+  "pleaseSelectAHospital": "please select a hospital",
+  "postSurgeryTransfer": "post surgery transfer",
+  "pregnancyRelated": "pregnancy related",
+  "proceedToActiveTrip": "proceed to active trip",
+  "proceedToEmergencyLevel": "proceed to emergency level",
+  "profilePictureRemoved": "profile picture removed",
+  "profilePictureUpdated": "profile picture updated!",
+  "protocolUpdatedForHandlingCardiacArrestCasesWithRequiredDocumentation": "protocol updated for handling cardiac arrest cases with required documentation.",
+  "quickFilters": "quick filters",
+  "reachedHospital": "reached hospital",
+  "readyToProceedAllSelectionsComplete": "ready to proceed - all selections complete",
+  "recentUpdates": "recent updates",
+  "refresh": "refresh",
+  "relativeContact": "relative contact:",
+  "relativeMobileNumber": "relative mobile number *",
+  "removePhoto": "remove photo",
+  "requiredDepartments": "required departments",
+  "requiredEquipment": "required equipment",
+  "retry": "retry",
+  "routeProgress": "route progress",
+  "save": "save",
+  "searchAmbulanceByNumberType": "search ambulance by number, type...",
+  "searchConditions": "search conditions...",
+  "searchDriverByNamePhone": "search driver by name, phone...",
+  "searchHospitals": "search hospitals...",
+  "selectACondition": "select a condition",
+  "selectADriver": "select a driver",
+  "selectAHospitalToContinue": "select a hospital to continue",
+  "selectAmbulanceAndDriver": "select ambulance & driver",
+  "selectAnAmbulance": "select an ambulance",
+  "selectCondition": "select condition *",
+  "selectDateOfBirth": "select date of birth",
+  "selectDestinationHospital": "select destination hospital",
+  "selected": "selected",
+  "selectEmergencyType": "select emergency type",
+  "selectHospitalAndContinue": "select hospital & continue",
+  "seriousAccident": "serious accident",
+  "services": "services",
+  "settings": "settings",
+  "settingsScreen": "settings screen",
+  "settingsWillBeAvailableSoon": "settings will be available soon",
+  "severeBreathingDifficulty": "severe breathing difficulty",
+  "shareLink": "share link",
+  "startNewEmergencyCase": "start new emergency case",
+  "status": "status:",
+  "success": "success!",
+  "summary": "summary",
+  "symptoms": "symptoms:",
+  "takeAPhoto": "take a photo",
+  "tapToChooseFromAvailableDrivers": "tap to choose from available drivers",
+  "tapToChooseFromAvailableVehicles": "tap to choose from available vehicles",
+  "text10DigitMobileNumberForTracking": "10-digit mobile number for tracking",
+  "thisScreenWillBeAvailableSoon": "this screen will be available soon",
+  "tokenMissingPleaseLoginAgain": "token missing, please login again",
+  "totalAmount": "total amount:",
+  "treatmentCharges": "treatment charges:",
+  "tripCreationFailedInvalidServerResponse": "trip creation failed: invalid server response",
+  "tripDuration": "trip duration",
+  "tryChangingYourSearchOrFilters": "try changing your search or filters",
+  "underTreatment": "under treatment",
+  "unknown": "unknown",
+  "unknownHospital": "unknown hospital",
+  "updatePatientInformationBelow": "update patient information below",
+  "updateTripStatus": "update trip status",
+  "view": "view",
+  "vitals": "vitals",
+  "vitalsMonitoringWillBeAvailableSoon": "vitals monitoring will be available soon",
+  "welcomeWithName": "Welcome, {name}!",
+  "@welcomeWithName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "roleWithValue": "Role: {role}",
+  "@roleWithValue": {
+    "placeholders": {
+      "role": {}
+    }
+  },
+  "driverWithValue": "Driver: {driver}",
+  "@driverWithValue": {
+    "placeholders": {
+      "driver": {}
+    }
+  },
+  "etaInMinutes": "ETA: {minutes} min",
+  "@etaInMinutes": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "hospitalsFoundCount": "{count} hospitals found",
+  "@hospitalsFoundCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "remainingDistanceKm": "Remaining: {distance} km",
+  "@remainingDistanceKm": {
+    "placeholders": {
+      "distance": {}
+    }
+  },
+  "traveledDistanceKm": "Traveled: {distance} km",
+  "@traveledDistanceKm": {
+    "placeholders": {
+      "distance": {}
+    }
+  },
+  "viewingValue": "Viewing: {value}",
+  "@viewingValue": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "failedToLoadDataWithError": "Failed to load data: {error}",
+  "@failedToLoadDataWithError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "failedToUpdateStatusWithError": "Failed to update status: {error}",
+  "@failedToUpdateStatusWithError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "statusUpdateFailedWithError": "Status update failed: {error}",
+  "@statusUpdateFailedWithError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "tripCreateFailedWithError": "Trip create failed: {error}",
+  "@tripCreateFailedWithError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "valueWithYears": "{value} years",
+  "@valueWithYears": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "valueWithDays": "{value} days",
+  "@valueWithDays": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "valueWithMinutes": "{value} min",
+  "@valueWithMinutes": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "valueWithKm": "{value} km",
+  "@valueWithKm": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "pdfWithSize": "PDF ({size})",
+  "@pdfWithSize": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "emergencySelectedLabel": "{level} emergency selected",
+  "@emergencySelectedLabel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "emergencyTypeLabel": "{level} emergency",
+  "@emergencyTypeLabel": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "percentCompleteLabel": "{value}% complete",
+  "@percentCompleteLabel": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "requiredFieldsMissingLabel": "{count} required fields missing",
+  "@requiredFieldsMissingLabel": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "moreItemsLabel": "+{count} more",
+  "@moreItemsLabel": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "enterYourField": "Enter your {field}",
+  "@enterYourField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "enterFieldValue": "Enter {field}",
+  "@enterFieldValue": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "accessNotAllowedForRole": "Access not allowed for role: {role}",
+  "@accessNotAllowedForRole": {
+    "placeholders": {
+      "role": {}
+    }
+  }
+}
