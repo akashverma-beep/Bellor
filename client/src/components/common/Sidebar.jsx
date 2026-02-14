@@ -27,6 +27,7 @@ export default function Sidebar({
   const [collapsed, setCollapsed] = useState(false);
   const iconById = {
     dashboard: DashboardRoundedIcon,
+    assigned: MedicalInformationRoundedIcon,
     arrived: LocalHospitalRoundedIcon,
     admitted: MedicalInformationRoundedIcon,
     discharged: AssignmentTurnedInRoundedIcon,
@@ -34,6 +35,7 @@ export default function Sidebar({
     critical: WarningAmberRoundedIcon,
     normal: HorizontalRuleRoundedIcon,
     "add-doctor": PersonAddAlt1RoundedIcon,
+    "add-patient": PersonAddAlt1RoundedIcon,
     "toggle-theme": isLight ? DarkModeRoundedIcon : WbSunnyRoundedIcon,
     logout: LogoutRoundedIcon,
   };
