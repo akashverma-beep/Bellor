@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
+const path = require("path");
 
 const { env } = require("./config/env");
 const { logger, morganStream } = require("./config/logger");
@@ -52,6 +53,8 @@ app.use("/api", routes);
 // Error middlewares (keep LAST)
 app.use(notFound);
 app.use(errorHandler);
+
+app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
 
 logger.debug("App initialized");
 
