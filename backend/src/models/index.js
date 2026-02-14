@@ -8,6 +8,7 @@ const GPSLog = require("./GPSLog");
 const PatientVital = require("./PatientVital");
 const PatientMedicine = require("./PatientMedicine");
 const PatientReport = require("./PatientReport");
+const Medicine = require("./Medicine"); 
 
 User.belongsTo(Hospital, { foreignKey: "hospital_id", as: "hospital" });
 Hospital.hasMany(User, { foreignKey: "hospital_id", as: "staff" });
@@ -18,7 +19,6 @@ EmergencyTrip.belongsTo(Patient, { foreignKey: "patient_id", as: "patient" });
 EmergencyTrip.belongsTo(Hospital, { foreignKey: "hospital_id", as: "hospital" });
 EmergencyTrip.belongsTo(User, { foreignKey: "staff_id", as: "staff" });
 Patient.belongsTo(User, { foreignKey: "doctor_id", as: "doctor" });
-
 
 GPSLog.belongsTo(EmergencyTrip, { foreignKey: "trip_id", as: "trip" });
 EmergencyTrip.hasMany(GPSLog, { foreignKey: "trip_id", as: "gps_logs" });
@@ -34,6 +34,9 @@ PatientMedicine.belongsTo(Patient, { foreignKey: "patient_id", as: "patient" });
 PatientMedicine.belongsTo(User, { foreignKey: "doctor_id", as: "doctor" });
 PatientMedicine.belongsTo(Hospital, { foreignKey: "hospital_id", as: "hospital" });
 PatientMedicine.belongsTo(EmergencyTrip, { foreignKey: "trip_id", as: "trip" });
+
+PatientMedicine.belongsTo(Medicine, { foreignKey: "medicine_id", as: "medicine" });
+Medicine.hasMany(PatientMedicine, { foreignKey: "medicine_id", as: "patient_medicines" });
 
 Patient.hasMany(PatientReport, { foreignKey: "patient_id", as: "reports" });
 PatientReport.belongsTo(Patient, { foreignKey: "patient_id", as: "patient" });
@@ -52,4 +55,5 @@ module.exports = {
   PatientVital,
   PatientMedicine,
   PatientReport,
+  Medicine, 
 };
