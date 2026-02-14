@@ -1,4 +1,4 @@
-// AdmissionDashboard.jsx - Professional Edition
+﻿// AdmissionDashboard.jsx - Professional Edition
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import api from "../../utils/api";
@@ -195,12 +195,12 @@ export default function AdmissionDashboard() {
 
       await api.post(`/hospital/admissions/${id}`, payload);
 
-      setToast({ type: "success", msg: "✅ Admission saved successfully!" });
+      setToast({ type: "success", msg: "âœ… Admission saved successfully!" });
       setTimeout(() => navigate("/dashboard"), 1500);
     } catch (e) {
       setToast({
         type: "error",
-        msg: e?.response?.data?.message || "❌ Save failed. Please check input and try again.",
+        msg: e?.response?.data?.message || "âŒ Save failed. Please check input and try again.",
       });
       setTimeout(() => setToast(null), 3000);
     } finally {
@@ -237,7 +237,7 @@ export default function AdmissionDashboard() {
     try {
       await api.post(`/hospital/admissions/${id}/assign-doctor`, { doctorId: doctor.id });
       setAssignedDoctorId(doctor.id);
-      setToast({ type: "success", msg: `👨‍⚕️ Dr. ${doctor.name || "Doctor"} assigned successfully` });
+      setToast({ type: "success", msg: `ðŸ‘¨â€âš•ï¸ Dr. ${doctor.name || "Doctor"} assigned successfully` });
       setTimeout(() => setToast(null), 2500);
     } catch (e) {
       setDoctorError(e?.response?.data?.message || "Failed to assign doctor");
@@ -256,15 +256,6 @@ export default function AdmissionDashboard() {
   };
 
   const isLight = theme === "light";
-<<<<<<< HEAD
-  const shellCls = isCritical
-    ? isLight
-      ? "bg-red-100 text-slate-900"
-      : "bg-red-900 text-slate-100"
-    : isLight
-      ? "bg-emerald-100 text-slate-900"
-      : "bg-emerald-900 text-slate-100";
-=======
 
   const severityColors = isCritical
     ? isLight
@@ -273,7 +264,6 @@ export default function AdmissionDashboard() {
     : isLight
       ? "from-emerald-500 to-green-500"
       : "from-emerald-600 to-green-600";
->>>>>>> e84b959d710b71cd77ad73b9d03552bb9ee5fa87
 
   return (
     <div className={`relative min-h-screen overflow-hidden ${
@@ -307,74 +297,6 @@ export default function AdmissionDashboard() {
               Back to Dashboard
             </button>
 
-<<<<<<< HEAD
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="text-3xl font-black">Admission Dashboard</div>
-            <div className={`mt-1 text-xs font-bold ${isLight ? "text-slate-600" : "text-slate-300"}`}>{passedHospital}</div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
-          <div className={`rounded-2xl border p-4 shadow-xl backdrop-blur ${isLight ? "border-slate-900/10 bg-white/85" : "border-white/10 bg-slate-900/70"}`}>
-            <div className="mb-3 text-base font-black">Incoming Details</div>
-
-            <div className="space-y-2">
-              <div className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 ${isLight ? "border-slate-900/10 bg-slate-900/5" : "border-white/10 bg-white/5"}`} onMouseEnter={() => setHoveredStep("patient")} onMouseLeave={() => setHoveredStep(null)}>
-                <div className={`text-xs font-black ${isLight ? "text-slate-600" : "text-slate-300"}`}>Patient</div>
-                <div className="text-xs font-black">{patient.name || "--"}</div>
-              </div>
-              <div className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 ${isLight ? "border-slate-900/10 bg-slate-900/5" : "border-white/10 bg-white/5"}`} onMouseEnter={() => setHoveredStep("ambulance")} onMouseLeave={() => setHoveredStep(null)}>
-                <div className={`text-xs font-black ${isLight ? "text-slate-600" : "text-slate-300"}`}>Ambulance</div>
-                <div className="text-xs font-black">{patient.vehicle || "--"}</div>
-              </div>
-              <div className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 ${isLight ? "border-slate-900/10 bg-slate-900/5" : "border-white/10 bg-white/5"}`} onMouseEnter={() => setHoveredStep("distance")} onMouseLeave={() => setHoveredStep(null)}>
-                <div className={`text-xs font-black ${isLight ? "text-slate-600" : "text-slate-300"}`}>Distance</div>
-                <div className="text-xs font-black">{patient.distanceKm ? `${patient.distanceKm} km` : "--"}</div>
-              </div>
-              <div className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 ${isLight ? "border-slate-900/10 bg-slate-900/5" : "border-white/10 bg-white/5"}`} onMouseEnter={() => setHoveredStep("eta")} onMouseLeave={() => setHoveredStep(null)}>
-                <div className={`text-xs font-black ${isLight ? "text-slate-600" : "text-slate-300"}`}>ETA</div>
-                <div className="text-xs font-black">{etaText}</div>
-              </div>
-            </div>
-
-            <div className={`my-3 h-px ${isLight ? "bg-slate-900/10" : "bg-white/15"}`} />
-
-            <div className="space-y-2">
-              <div className={`flex cursor-pointer items-start gap-3 rounded-xl p-2 ${hoveredStep === 1 ? (isLight ? "bg-blue-500/10" : "bg-blue-500/20") : ""}`} onClick={() => handleStepClick(1)} onMouseEnter={() => setHoveredStep(1)} onMouseLeave={() => setHoveredStep(null)}>
-                <div className="mt-1 h-2.5 w-2.5 rounded-full bg-gradient-to-br from-blue-600 to-violet-500" />
-                <div>
-                  <div className="text-xs font-black">Step 1</div>
-                  <div className={`text-xs font-semibold ${isLight ? "text-slate-600" : "text-slate-300"}`}>Confirm patient basics</div>
-                </div>
-              </div>
-              <div className={`flex cursor-pointer items-start gap-3 rounded-xl p-2 ${hoveredStep === 2 ? (isLight ? "bg-blue-500/10" : "bg-blue-500/20") : ""}`} onClick={() => handleStepClick(2)} onMouseEnter={() => setHoveredStep(2)} onMouseLeave={() => setHoveredStep(null)}>
-                <div className="mt-1 h-2.5 w-2.5 rounded-full bg-gradient-to-br from-blue-600 to-violet-500" />
-                <div>
-                  <div className="text-xs font-black">Step 2</div>
-                  <div className={`text-xs font-semibold ${isLight ? "text-slate-600" : "text-slate-300"}`}>Fill symptoms and diagnosis</div>
-                </div>
-              </div>
-              <div className={`flex cursor-pointer items-start gap-3 rounded-xl p-2 ${hoveredStep === 3 ? (isLight ? "bg-blue-500/10" : "bg-blue-500/20") : ""}`} onClick={() => handleStepClick(3)} onMouseEnter={() => setHoveredStep(3)} onMouseLeave={() => setHoveredStep(null)}>
-                <div className="mt-1 h-2.5 w-2.5 rounded-full bg-gradient-to-br from-blue-600 to-violet-500" />
-                <div>
-                  <div className="text-xs font-black">Step 3</div>
-                  <div className={`text-xs font-semibold ${isLight ? "text-slate-600" : "text-slate-300"}`}>Save admission</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className={`ad-form rounded-2xl border p-4 shadow-xl backdrop-blur ${isLight ? "border-slate-900/10 bg-white/85" : "border-white/10 bg-slate-900/70"}`}>
-            <div className="mb-3 text-base font-black">Admission Form</div>
-
-            {toast ? (
-              <div
-                className={`mb-3 rounded-xl border px-3 py-2 text-sm font-black ${
-                  toast.type === "success"
-                    ? "border-emerald-400/30 bg-emerald-500/20 text-emerald-500"
-                    : "border-red-400/30 bg-red-500/20 text-red-500"
-=======
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setTheme(theme === "light" ? "dark" : "light")}
@@ -382,7 +304,6 @@ export default function AdmissionDashboard() {
                   isLight 
                     ? 'border-slate-200 bg-white/90 text-slate-700 hover:bg-white' 
                     : 'border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800'
->>>>>>> e84b959d710b71cd77ad73b9d03552bb9ee5fa87
                 }`}
               >
                 {theme === "light" ? <DarkModeIcon sx={{ fontSize: 20 }} /> : <LightModeIcon sx={{ fontSize: 20 }} />}
@@ -732,9 +653,9 @@ export default function AdmissionDashboard() {
                       value={form.discharge_status}
                       onChange={(e) => setField("discharge_status", e.target.value)}
                     >
-                      <option value="ADMITTED">🏥 Admitted</option>
-                      <option value="DISCHARGED">✅ Discharged</option>
-                      <option value="REFERRED">🔄 Referred</option>
+                      <option value="ADMITTED">ðŸ¥ Admitted</option>
+                      <option value="DISCHARGED">âœ… Discharged</option>
+                      <option value="REFERRED">ðŸ”„ Referred</option>
                     </select>
                   </div>
 

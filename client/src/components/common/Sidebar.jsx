@@ -1,21 +1,6 @@
-// Sidebar.jsx - Professional Edition
+﻿// Sidebar.jsx - Professional Edition
 import React, { useState } from "react";
 import bellorLogo from "../../assets/images/logo.png";
-<<<<<<< HEAD
-import MenuOpenRoundedIcon from "@mui/icons-material/MenuOpenRounded";
-import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
-import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
-import LocalHospitalRoundedIcon from "@mui/icons-material/LocalHospitalRounded";
-import MedicalInformationRoundedIcon from "@mui/icons-material/MedicalInformationRounded";
-import AssignmentTurnedInRoundedIcon from "@mui/icons-material/AssignmentTurnedInRounded";
-import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
-import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
-import HorizontalRuleRoundedIcon from "@mui/icons-material/HorizontalRuleRounded";
-import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
-import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
-import WbSunnyRoundedIcon from "@mui/icons-material/WbSunnyRounded";
-import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
-=======
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import PeopleIcon from "@mui/icons-material/People";
 import FavoriteIcon from "@mui/icons-material/Favorite";
@@ -46,7 +31,6 @@ const iconMap = {
   logout: LogoutIcon,
   hospital: LocalHospitalIcon,
 };
->>>>>>> e84b959d710b71cd77ad73b9d03552bb9ee5fa87
 
 export default function Sidebar({
   title = "Menu",
@@ -59,21 +43,6 @@ export default function Sidebar({
   onSelect,
 }) {
   const [collapsed, setCollapsed] = useState(false);
-<<<<<<< HEAD
-  const iconById = {
-    dashboard: DashboardRoundedIcon,
-    assigned: MedicalInformationRoundedIcon,
-    arrived: LocalHospitalRoundedIcon,
-    admitted: MedicalInformationRoundedIcon,
-    discharged: AssignmentTurnedInRoundedIcon,
-    all: GroupsRoundedIcon,
-    critical: WarningAmberRoundedIcon,
-    normal: HorizontalRuleRoundedIcon,
-    "add-doctor": PersonAddAlt1RoundedIcon,
-    "add-patient": PersonAddAlt1RoundedIcon,
-    "toggle-theme": isLight ? DarkModeRoundedIcon : WbSunnyRoundedIcon,
-    logout: LogoutRoundedIcon,
-=======
   const [hoveredItem, setHoveredItem] = useState(null);
 
   const getIcon = (itemId) => {
@@ -85,7 +54,6 @@ export default function Sidebar({
     }
 
     return <IconComponent sx={{ fontSize: 20 }} />;
->>>>>>> e84b959d710b71cd77ad73b9d03552bb9ee5fa87
   };
 
   return (
