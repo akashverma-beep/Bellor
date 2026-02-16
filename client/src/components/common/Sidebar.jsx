@@ -1,4 +1,4 @@
-// Sidebar.jsx - Professional Edition
+﻿// Sidebar.jsx - Professional Edition
 import React, { useState } from "react";
 import bellorLogo from "../../assets/images/logo.png";
 import DashboardIcon from "@mui/icons-material/Dashboard";

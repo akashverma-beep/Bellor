@@ -1,7 +1,7 @@
-// client/src/pages/DoctorDashboard/PatientDetails.jsx
+﻿// client/src/pages/DoctorDashboard/PatientDetails.jsx
 // PatientDetails.jsx - Professional Edition (Backend ONLY, no dummy data)
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import api from "../../utils/api";
 
 // Material UI Icons
@@ -23,7 +23,6 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import UploadIcon from "@mui/icons-material/Upload";
 import SaveIcon from "@mui/icons-material/Save";
 import AddIcon from "@mui/icons-material/Add";
-import DeleteIcon from "@mui/icons-material/Delete";
 import SyncIcon from "@mui/icons-material/Sync";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import BloodtypeIcon from "@mui/icons-material/Bloodtype";
@@ -31,6 +30,7 @@ import BloodtypeIcon from "@mui/icons-material/Bloodtype";
 export default function PatientDetails() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const location = useLocation();
   const fileInputRef = useRef(null);
 
   // theme
@@ -44,11 +44,26 @@ export default function PatientDetails() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState("");
 
-  // backend state (NO dummy/local patient state)
-  const [patient, setPatient] = useState(null);
+  // patient from navigation (optional) - will be replaced by backend load
+  const passedPatient = location?.state?.patient || null;
+
+  // backend state
+  const [patient, setPatient] = useState(passedPatient);
   const [vitalsHistory, setVitalsHistory] = useState([]);
   const [prescription, setPrescription] = useState([]);
   const [reports, setReports] = useState([]);
+
+  // Medicine Picker (inside this page)
+  const [showMedPicker, setShowMedPicker] = useState(false);
+  const [medQ, setMedQ] = useState("");
+  const [medItems, setMedItems] = useState([]);
+  const [medSelected, setMedSelected] = useState(null);
+  const [medLoading, setMedLoading] = useState(false);
+  const [medSaving, setMedSaving] = useState(false);
+  const [medDose, setMedDose] = useState("");
+  const [medFrequency, setMedFrequency] = useState("1-0-1");
+  const [medDurationDays, setMedDurationDays] = useState(5);
+  const [medInstructions, setMedInstructions] = useState("After food");
 
   // forms
   const [vitals, setVitals] = useState({
@@ -75,29 +90,6 @@ export default function PatientDetails() {
     setIsPageLoaded(true);
   }, []);
 
-  const fmtDateTime = (d) => {
-    try {
-      if (!d) return "—";
-      const dt = new Date(d);
-      if (Number.isNaN(dt.getTime())) return "—";
-      return dt.toLocaleString();
-    } catch {
-      return "—";
-    }
-  };
-
-  const resolveFileUrl = useMemo(() => {
-    // If backend returns relative file paths (e.g. /uploads/...), make it absolute using API baseURL.
-    const base = api?.defaults?.baseURL || "";
-    return (u) => {
-      const url = String(u || "").trim();
-      if (!url) return "";
-      if (url.startsWith("http://") || url.startsWith("https://")) return url;
-      if (url.startsWith("/")) return `${base}${url}`;
-      return url;
-    };
-  }, []);
-
   const back = () => navigate("/doctor-dashboard");
 
   const flashSaved = () => {
@@ -105,7 +97,7 @@ export default function PatientDetails() {
     setTimeout(() => setSaveSuccess(false), 1600);
   };
 
-  // ✅ Load everything from backend
+  // âœ… Load everything from backend
   const load = async () => {
     try {
       setError("");
@@ -126,18 +118,14 @@ export default function PatientDetails() {
       const vitalsArr = res?.data?.vitals || [];
       const meds = (res?.data?.medicines || []).map((m) => ({
         id: m.id,
-        name: m.name || "",
+        name: m.name || m.brand_name || m.brandName || m.generic_name || m.genericName || "",
         dose: m.dose || "",
         frequency: m.frequency || "",
-        duration: m.duration_days || "",
-        route: m.route || "",
+        duration: m.duration_days ?? m.durationDays ?? m.duration ?? "",
+        route: m.route || m.form || "",
         status: m.status || "",
       }));
-      const reps = (res?.data?.reports || []).map((r) => ({
-        ...r,
-        file_url: r.file_url ? resolveFileUrl(r.file_url) : r.file_url,
-        url: r.url ? resolveFileUrl(r.url) : r.url,
-      }));
+      const reps = res?.data?.reports || [];
 
       setPatient(p);
       setVitalsHistory(vitalsArr);
@@ -206,21 +194,18 @@ export default function PatientDetails() {
       setError("");
       setSaving(true);
 
-      const [sysRaw, diaRaw] = String(vitals.bp || "")
+      const [sys, dia] = String(vitals.bp || "")
         .split("/")
-        .map((v) => (v ? v.trim() : ""));
-
-      const sys = sysRaw ? Number(sysRaw) : null;
-      const dia = diaRaw ? Number(diaRaw) : null;
+        .map((v) => (v ? Number(v.trim()) : null));
 
       await api.post(`/doctor/patients/${id}/vitals`, {
-        bp_systolic: Number.isFinite(sys) ? sys : null,
-        bp_diastolic: Number.isFinite(dia) ? dia : null,
-        pulse: vitals.pulse !== "" ? Number(vitals.pulse) || null : null,
-        spo2: vitals.spo2 !== "" ? Number(vitals.spo2) || null : null,
-        temperature_c: vitals.temp !== "" ? Number(vitals.temp) || null : null,
-        respiratory_rate: vitals.respiratory !== "" ? Number(vitals.respiratory) || null : null,
-        blood_glucose: vitals.bloodGlucose !== "" ? Number(vitals.bloodGlucose) || null : null,
+        bp_systolic: sys || null,
+        bp_diastolic: dia || null,
+        pulse: vitals.pulse || null,
+        spo2: vitals.spo2 || null,
+        temperature_c: vitals.temp || null,
+        respiratory_rate: vitals.respiratory || null,
+        blood_glucose: vitals.bloodGlucose || null,
         diagnosis: vitals.diagnosis || diagnosis.chiefComplaint || null,
         notes: vitals.notes || diagnosis.notes || null,
       });
@@ -239,44 +224,85 @@ export default function PatientDetails() {
     await saveVitalsToBackend();
   };
 
-  const addMedicine = () => {
-    setPrescription((prev) => [
-      ...prev,
-      { id: null, name: "", dose: "", frequency: "", duration: "", route: "Oral", status: "" },
-    ]);
+  // ---- Medicine Picker (Backend medicines master) ----
+  const openMedPicker = () => {
+    setShowMedPicker(true);
+    setMedQ("");
+    setMedSelected(null);
+    setMedDose("");
+    setMedFrequency("1-0-1");
+    setMedDurationDays(5);
+    setMedInstructions("After food");
   };
 
-  const updateMed = (idx, key, value) => {
-    setPrescription((prev) => prev.map((m, i) => (i === idx ? { ...m, [key]: value } : m)));
+  const closeMedPicker = () => {
+    setShowMedPicker(false);
+    setMedSelected(null);
   };
 
-  const removeMed = (idx) => {
-    setPrescription((prev) => prev.filter((_, i) => i !== idx));
+  const fetchMedicines = async (q) => {
+    try {
+      setMedLoading(true);
+      const res = await api.get(`/medicine`, {
+        params: { q: String(q || "").trim(), limit: 30, offset: 0 },
+      });
+      setMedItems(res?.data?.items || []);
+    } catch (e) {
+      setMedItems([]);
+      setError(e?.response?.data?.message || "Failed to load medicines");
+    } finally {
+      setMedLoading(false);
+    }
   };
 
-  const savePrescriptionToBackend = async () => {
+  useEffect(() => {
+    if (!showMedPicker) return;
+    // initial load
+    fetchMedicines("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showMedPicker]);
+
+  useEffect(() => {
+    if (!showMedPicker) return;
+    const t = setTimeout(() => fetchMedicines(medQ), 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [medQ, showMedPicker]);
+
+  const addSelectedMedicineToBackend = async () => {
+    if (!medSelected) return;
     try {
       setError("");
-      setSaving(true);
+      setMedSaving(true);
 
-      await api.post(`/doctor/patients/${id}/medicines`, {
-        items: prescription
-          .filter((m) => (m.name || "").trim())
-          .map((m) => ({
-            name: m.name,
-            dose: m.dose,
-            frequency: m.frequency,
-            duration_days: m.duration,
-            route: m.route || null,
-          })),
+      // Send both camelCase + snake_case for maximum backend compatibility
+      await api.post(`/doctor/patients/${id}/medicine`, {
+        medicineId: medSelected.id,
+        medicine_id: medSelected.id,
+
+        // snapshot fields (optional)
+        brandName: medSelected.brand_name,
+        genericName: medSelected.generic_name,
+        composition: medSelected.composition,
+        form: medSelected.form,
+        strength: medSelected.strength,
+        route: medSelected.route,
+
+        // prescription
+        dose: medDose,
+        frequency: medFrequency,
+        durationDays: Number(medDurationDays || 0),
+        duration_days: Number(medDurationDays || 0),
+        instructions: medInstructions,
       });
 
       flashSaved();
+      closeMedPicker();
       await load();
     } catch (e) {
-      setError(e?.response?.data?.message || "Failed to save prescription");
+      setError(e?.response?.data?.message || "Failed to add medicine");
     } finally {
-      setSaving(false);
+      setMedSaving(false);
     }
   };
 
@@ -284,7 +310,7 @@ export default function PatientDetails() {
     try {
       setError("");
       setSaving(true);
-      await api.patch(`/doctor/patients/${id}/medicines/${medicineId}`, { status: "STOPPED" });
+      await api.patch(`/doctor/patients/${id}/medicine/${medicineId}`, { status: "STOPPED" });
       await load();
     } catch (e) {
       setError(e?.response?.data?.message || "Failed to update medicine");
@@ -312,15 +338,7 @@ export default function PatientDetails() {
       });
 
       const newReport = res?.data?.report;
-      if (newReport)
-        setReports((prev) => [
-          {
-            ...newReport,
-            file_url: newReport.file_url ? resolveFileUrl(newReport.file_url) : newReport.file_url,
-            url: newReport.url ? resolveFileUrl(newReport.url) : newReport.url,
-          },
-          ...prev,
-        ]);
+      if (newReport) setReports((prev) => [newReport, ...prev]);
       else await load();
 
       flashSaved();
@@ -340,7 +358,7 @@ export default function PatientDetails() {
     { id: "reports", label: "Reports", icon: <DescriptionIcon /> },
   ];
 
-  // ✅ Tailwind-safe (no dynamic class strings)
+  // âœ… Tailwind-safe (no dynamic class strings)
   const tabActiveClassesCritical =
     "bg-gradient-to-r from-red-500/10 to-orange-500/10 text-red-500 border-b-2 border-red-500";
   const tabActiveClassesNormal =
@@ -364,10 +382,7 @@ export default function PatientDetails() {
           isLight ? "bg-slate-50 text-slate-700" : "bg-slate-950 text-slate-200"
         }`}
       >
-        <div className="flex flex-col items-center gap-2">
-          <div className="w-10 h-10 rounded-full border-4 border-slate-300 border-t-transparent animate-spin" />
-          <div className="text-sm font-bold">Loading patient...</div>
-        </div>
+        Loading patient...
       </div>
     );
   }
@@ -379,25 +394,17 @@ export default function PatientDetails() {
           isLight ? "bg-slate-50 text-slate-700" : "bg-slate-950 text-slate-200"
         }`}
       >
-        <div className={`max-w-lg w-full rounded-2xl border p-6 ${isLight ? "bg-white/80 border-slate-200" : "bg-slate-900/80 border-slate-700"}`}>
+        <div className="max-w-lg w-full rounded-2xl border p-6 bg-white/80">
           <div className="text-lg font-bold mb-2">Patient not found</div>
           <div className="text-sm mb-4">
             {error || "No patient data returned from backend."}
           </div>
-          <div className="flex gap-2">
-            <button
-              onClick={back}
-              className={`px-4 py-2 rounded-xl font-bold ${isLight ? "bg-slate-900 text-white" : "bg-white text-slate-900"}`}
-            >
-              Back to Dashboard
-            </button>
-            <button
-              onClick={load}
-              className={`px-4 py-2 rounded-xl font-bold border ${isLight ? "border-slate-200 bg-white" : "border-slate-700 bg-slate-800"}`}
-            >
-              Retry
-            </button>
-          </div>
+          <button
+            onClick={back}
+            className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold"
+          >
+            Back to Dashboard
+          </button>
         </div>
       </div>
     );
@@ -425,34 +432,18 @@ export default function PatientDetails() {
         }`}
       >
         <div className="mx-auto max-w-[1400px]">
-          {/* Back + Refresh */}
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <button
-              onClick={back}
-              className={`group flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-all duration-300 hover:-translate-x-1 hover:shadow-lg ${
-                isLight
-                  ? "border-slate-200 bg-white/90 text-slate-700 hover:bg-white"
-                  : "border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              <ArrowBackIcon sx={{ fontSize: 18 }} className="group-hover:-translate-x-1 transition-transform" />
-              Back to Dashboard
-            </button>
-
-            <button
-              onClick={load}
-              disabled={loading || saving}
-              className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-all duration-300 hover:shadow-lg disabled:opacity-60 ${
-                isLight
-                  ? "border-slate-200 bg-white/90 text-slate-700 hover:bg-white"
-                  : "border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800"
-              }`}
-              title="Refresh"
-            >
-              <SyncIcon sx={{ fontSize: 18 }} className={loading ? "animate-spin" : ""} />
-              Refresh
-            </button>
-          </div>
+          {/* Back Button */}
+          <button
+            onClick={back}
+            className={`group mb-4 flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-all duration-300 hover:-translate-x-1 hover:shadow-lg ${
+              isLight
+                ? "border-slate-200 bg-white/90 text-slate-700 hover:bg-white"
+                : "border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            <ArrowBackIcon sx={{ fontSize: 18 }} className="group-hover:-translate-x-1 transition-transform" />
+            Back to Dashboard
+          </button>
 
           {error ? (
             <div
@@ -482,14 +473,14 @@ export default function PatientDetails() {
                           : "bg-gradient-to-r from-emerald-500 to-green-500"
                       } text-white`}
                     >
-                      👤
+                      ðŸ‘¤
                     </div>
                   </div>
 
                   <div>
                     <h1 className="text-2xl lg:text-3xl font-bold flex items-center gap-2">
                       <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                        {patient.name || "Unnamed Patient"}
+                        {patient.name}
                       </span>
                       {isCritical ? (
                         <WarningIcon sx={{ fontSize: 20, color: "#ef4444" }} />
@@ -497,9 +488,6 @@ export default function PatientDetails() {
                         <CheckCircleIcon sx={{ fontSize: 20, color: "#10b981" }} />
                       )}
                     </h1>
-                    <p className={`text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                      Patient ID: {patient.id}
-                    </p>
                   </div>
                 </div>
 
@@ -530,7 +518,7 @@ export default function PatientDetails() {
                     <CalendarTodayIcon sx={{ fontSize: 14, color: "#3b82f6" }} />
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Age</span>
                   </div>
-                  <span className="text-sm font-bold">{patient.age ?? "—"} years</span>
+                  <span className="text-sm font-bold">{patient.age ?? "â€”"} years</span>
                 </div>
 
                 <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
@@ -538,7 +526,7 @@ export default function PatientDetails() {
                     <WcIcon sx={{ fontSize: 14, color: "#8b5cf6" }} />
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Gender</span>
                   </div>
-                  <span className="text-sm font-bold">{patient.gender ?? "—"}</span>
+                  <span className="text-sm font-bold">{patient.gender ?? "â€”"}</span>
                 </div>
 
                 <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
@@ -547,7 +535,7 @@ export default function PatientDetails() {
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Ward - Bed</span>
                   </div>
                   <span className="text-sm font-bold">
-                    {patient.ward || "—"} • {patient.bed || "—"}
+                    {patient.ward || "â€”"} â€¢ {patient.bed || "â€”"}
                   </span>
                 </div>
 
@@ -558,7 +546,7 @@ export default function PatientDetails() {
                   </div>
                   <span className="text-sm font-bold">
                     {patient.admissionTime ||
-                      fmtDateTime(patient.createdAt)}
+                      (patient.createdAt ? new Date(patient.createdAt).toLocaleString() : "—")}
                   </span>
                 </div>
 
@@ -567,7 +555,7 @@ export default function PatientDetails() {
                     <LocalHospitalIcon sx={{ fontSize: 14, color: "#ef4444" }} />
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Doctor</span>
                   </div>
-                  <span className="text-sm font-bold">{patient.doctor || patient.doctorName || "—"}</span>
+                  <span className="text-sm font-bold">{patient.doctor || patient.doctorName || "â€”"}</span>
                 </div>
               </div>
             </div>
@@ -621,7 +609,7 @@ export default function PatientDetails() {
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <AirIcon sx={{ fontSize: 14 }} />
-                        SpO₂ (%)
+                        SpOâ‚‚ (%)
                       </label>
                       <input
                         value={vitals.spo2}
@@ -636,7 +624,7 @@ export default function PatientDetails() {
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <ThermostatIcon sx={{ fontSize: 14 }} />
-                        Temperature (°C)
+                        Temperature (Â°C)
                       </label>
                       <input
                         value={vitals.temp}
@@ -710,7 +698,7 @@ export default function PatientDetails() {
                     </div>
                   </div>
 
-                  <div className={`p-4 rounded-xl ${isLight ? "bg-blue-50" : "bg-blue-900/20"}`}>
+                  {/* <div className={`p-4 rounded-xl ${isLight ? "bg-blue-50" : "bg-blue-900/20"}`}>
                     <div className="flex items-start gap-3">
                       <SyncIcon sx={{ fontSize: 20, color: "#3b82f6" }} className="animate-spin-slow" />
                       <div>
@@ -720,7 +708,7 @@ export default function PatientDetails() {
                         </p>
                       </div>
                     </div>
-                  </div>
+                  </div> */}
 
                   <button
                     onClick={saveVitalsToBackend}
@@ -750,14 +738,14 @@ export default function PatientDetails() {
                           >
                             <div>
                               <div className="text-xs font-bold">
-                                BP {v.bp_systolic || "—"}/{v.bp_diastolic || "—"} • Pulse {v.pulse || "—"} • SpO₂ {v.spo2 || "—"} • Temp {v.temperature_c || "—"}
+                                BP {v.bp_systolic || "â€”"}/{v.bp_diastolic || "â€”"} â€¢ Pulse {v.pulse || "â€”"} â€¢ SpOâ‚‚ {v.spo2 || "â€”"} â€¢ Temp {v.temperature_c || "â€”"}
                               </div>
                               <div className={`text-xs mt-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                                {v.diagnosis || "—"}
+                                {v.diagnosis || "â€”"}
                               </div>
                             </div>
                             <div className={`text-xs whitespace-nowrap ${isLight ? "text-slate-500" : "text-slate-400"}`}>
-                              {fmtDateTime(v.recorded_at || v.createdAt || Date.now())}
+                              {new Date(v.recorded_at || v.createdAt || Date.now()).toLocaleString()}
                             </div>
                           </div>
                         ))}
@@ -849,7 +837,7 @@ export default function PatientDetails() {
                     <h3 className="text-sm font-bold">Current Prescriptions</h3>
 
                     <button
-                      onClick={addMedicine}
+                      onClick={openMedPicker}
                       type="button"
                       className="flex items-center gap-1 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-bold transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
                     >
@@ -864,64 +852,53 @@ export default function PatientDetails() {
                         key={med.id || idx}
                         className={`p-4 rounded-xl border ${isLight ? "bg-slate-50 border-slate-200" : "bg-slate-800/50 border-slate-700"}`}
                       >
-                        <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-center">
-                          <input
-                            value={med.name}
-                            onChange={(e) => updateMed(idx, "name", e.target.value)}
-                            placeholder="Medicine name"
-                            className={`md:col-span-2 px-3 py-2 rounded-lg text-sm border ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700 text-white"}`}
-                          />
-                          <input
-                            value={med.dose}
-                            onChange={(e) => updateMed(idx, "dose", e.target.value)}
-                            placeholder="Dose"
-                            className={`px-3 py-2 rounded-lg text-sm border ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700 text-white"}`}
-                          />
-                          <input
-                            value={med.frequency}
-                            onChange={(e) => updateMed(idx, "frequency", e.target.value)}
-                            placeholder="Frequency"
-                            className={`px-3 py-2 rounded-lg text-sm border ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700 text-white"}`}
-                          />
-                          <input
-                            value={med.duration}
-                            onChange={(e) => updateMed(idx, "duration", e.target.value)}
-                            placeholder="Days"
-                            className={`px-3 py-2 rounded-lg text-sm border ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700 text-white"}`}
-                          />
+                        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm font-bold truncate">{med.name || "—"}</p>
+                              {med.status ? (
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                                    String(med.status).toUpperCase() === "STOPPED"
+                                      ? "bg-red-500/20 text-red-500"
+                                      : "bg-emerald-500/20 text-emerald-500"
+                                  }`}
+                                >
+                                  {String(med.status).toUpperCase()}
+                                </span>
+                              ) : null}
+                            </div>
+                            <p className={`text-xs mt-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                              {med.dose ? `Dose: ${med.dose}` : "Dose: —"}
+                              {med.frequency ? ` • Freq: ${med.frequency}` : ""}
+                              {med.duration !== "" && med.duration !== null && med.duration !== undefined
+                                ? ` • Days: ${med.duration}`
+                                : ""}
+                              {med.route ? ` • Route: ${med.route}` : ""}
+                            </p>
+                          </div>
 
-                          {med.id ? (
-                            <button
-                              onClick={() => stopMedicine(med.id)}
-                              disabled={saving}
-                              className="px-3 py-2 rounded-lg bg-red-500/20 text-red-500 hover:bg-red-500/30 transition-colors text-sm font-bold disabled:opacity-60"
-                            >
-                              Stop
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => removeMed(idx)}
-                              type="button"
-                              className="flex items-center justify-center p-2 rounded-lg bg-red-500/20 text-red-500 hover:bg-red-500/30 transition-colors"
-                            >
-                              <DeleteIcon sx={{ fontSize: 18 }} />
-                            </button>
-                          )}
+                          <div className="flex items-center gap-2">
+                            {med.id && String(med.status || "").toUpperCase() !== "STOPPED" ? (
+                              <button
+                                onClick={() => stopMedicine(med.id)}
+                                disabled={saving}
+                                className="px-3 py-2 rounded-lg bg-red-500/20 text-red-500 hover:bg-red-500/30 transition-colors text-sm font-bold disabled:opacity-60"
+                              >
+                                Stop
+                              </button>
+                            ) : null}
+                          </div>
                         </div>
                       </div>
                     ))}
-                  </div>
 
-                  <button
-                    onClick={savePrescriptionToBackend}
-                    disabled={saving}
-                    className={`flex items-center justify-center gap-2 w-full lg:w-auto px-8 py-3 rounded-xl font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed ${
-                      isCritical ? "bg-gradient-to-r from-red-500 to-orange-500 hover:shadow-red-500/30" : "bg-gradient-to-r from-blue-500 to-purple-500 hover:shadow-blue-500/30"
-                    }`}
-                  >
-                    <SaveIcon sx={{ fontSize: 18 }} />
-                    {saving ? "Saving..." : saveSuccess ? "Saved!" : "Save Prescription"}
-                  </button>
+                    {prescription.length === 0 ? (
+                      <div className={`text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                        No medicines prescribed yet.
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               )}
 
@@ -946,7 +923,7 @@ export default function PatientDetails() {
                     {reports.map((r, idx) => {
                       const href = r.file_url || r.url || "#";
                       const title = r.title || r.name || "Report";
-                      const dt = fmtDateTime(r.createdAt || r.created_at);
+                      const dt = r.createdAt ? new Date(r.createdAt).toLocaleString() : "—";
 
                       return (
                         <a
@@ -990,11 +967,197 @@ export default function PatientDetails() {
             <AccessTimeIcon sx={{ fontSize: 12 }} />
             Last updated:{" "}
             {vitalsHistory?.[0]?.recorded_at || vitalsHistory?.[0]?.createdAt
-              ? fmtDateTime(vitalsHistory[0].recorded_at || vitalsHistory[0].createdAt)
+              ? new Date(vitalsHistory[0].recorded_at || vitalsHistory[0].createdAt).toLocaleString()
               : "—"}
           </div>
         </div>
       </div>
+
+      {/* Medicine Picker Modal (within PatientDetails.jsx) */}
+      {showMedPicker && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/50"
+            onClick={closeMedPicker}
+            role="button"
+            tabIndex={0}
+          />
+
+          <div
+            className={`relative w-full max-w-5xl rounded-2xl border shadow-2xl overflow-hidden ${
+              isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
+            }`}
+          >
+            <div className={`flex items-center justify-between px-5 py-4 border-b ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+              <div>
+                <div className="text-sm font-extrabold">Select Medicine</div>
+                <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                  Search from master medicines list and add to prescription.
+                </div>
+              </div>
+              <button
+                onClick={closeMedPicker}
+                className={`px-3 py-2 rounded-xl font-bold border ${isLight ? "border-slate-200 hover:bg-slate-50" : "border-slate-700 hover:bg-slate-800"}`}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="p-5">
+              <div className="flex gap-3 items-center">
+                <input
+                  value={medQ}
+                  onChange={(e) => setMedQ(e.target.value)}
+                  placeholder="Search medicine (brand / generic / composition)"
+                  className={`flex-1 rounded-xl border px-4 py-3 text-sm outline-none transition focus:ring-2 ${
+                    isLight
+                      ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-slate-800/50 border-slate-700 text-white focus:border-blue-400 focus:ring-blue-400/20"
+                  }`}
+                />
+                <button
+                  onClick={() => fetchMedicines(medQ)}
+                  disabled={medLoading}
+                  className={`px-4 py-3 rounded-xl font-bold border transition-all ${
+                    isLight ? "border-slate-200 hover:bg-slate-50" : "border-slate-700 hover:bg-slate-800"
+                  } disabled:opacity-60`}
+                >
+                  {medLoading ? "Searching..." : "Search"}
+                </button>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* List */}
+                <div className={`rounded-2xl border p-3 ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-xs font-bold">Medicines</div>
+                    <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                      {medLoading ? "Loading..." : `${medItems.length} found`}
+                    </div>
+                  </div>
+
+                  <div className="max-h-[420px] overflow-auto space-y-2 pr-1">
+                    {medItems.map((m) => {
+                      const active = medSelected?.id === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setMedSelected(m)}
+                          className={`w-full text-left p-3 rounded-xl border transition-all ${
+                            active
+                              ? isLight
+                                ? "border-slate-900 bg-slate-50"
+                                : "border-white bg-slate-800"
+                              : isLight
+                              ? "border-slate-200 hover:bg-slate-50"
+                              : "border-slate-700 hover:bg-slate-800"
+                          }`}
+                        >
+                          <div className="text-sm font-extrabold truncate">{m.brand_name || m.generic_name || "—"}</div>
+                          <div className={`text-xs mt-0.5 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                            {m.generic_name ? `${m.generic_name} • ` : ""}{m.composition || ""}
+                          </div>
+                          <div className={`text-[11px] mt-1 ${isLight ? "text-slate-500" : "text-slate-500"}`}>
+                            {m.form || ""}{m.strength ? ` • ${m.strength}` : ""}{m.route ? ` • ${m.route}` : ""}
+                          </div>
+                        </button>
+                      );
+                    })}
+
+                    {!medLoading && medItems.length === 0 ? (
+                      <div className={`text-sm p-3 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                        No medicines found.
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* Details + Prescription Fields */}
+                <div className={`rounded-2xl border p-4 ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+                  {!medSelected ? (
+                    <div className={`text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                      Select a medicine to see details.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="text-base font-extrabold">{medSelected.brand_name || "—"}</div>
+                      <div className={`text-sm mt-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                        {medSelected.generic_name || ""}{medSelected.composition ? ` • ${medSelected.composition}` : ""}
+                      </div>
+
+                      <div className={`mt-3 text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                        {medSelected.manufacturer ? `Manufacturer: ${medSelected.manufacturer}` : ""}
+                        {medSelected.mrp ? ` • MRP: ₹${medSelected.mrp}` : ""}
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <label className={`text-xs font-bold ${isLight ? "text-slate-600" : "text-slate-300"}`}>Dose</label>
+                          <input
+                            value={medDose}
+                            onChange={(e) => setMedDose(e.target.value)}
+                            placeholder="e.g. 500mg"
+                            className={`mt-1 w-full rounded-xl border px-3 py-2 text-sm outline-none ${
+                              isLight ? "bg-white border-slate-200" : "bg-slate-800/50 border-slate-700 text-white"
+                            }`}
+                          />
+                        </div>
+                        <div>
+                          <label className={`text-xs font-bold ${isLight ? "text-slate-600" : "text-slate-300"}`}>Frequency</label>
+                          <input
+                            value={medFrequency}
+                            onChange={(e) => setMedFrequency(e.target.value)}
+                            placeholder="e.g. 1-0-1"
+                            className={`mt-1 w-full rounded-xl border px-3 py-2 text-sm outline-none ${
+                              isLight ? "bg-white border-slate-200" : "bg-slate-800/50 border-slate-700 text-white"
+                            }`}
+                          />
+                        </div>
+                        <div>
+                          <label className={`text-xs font-bold ${isLight ? "text-slate-600" : "text-slate-300"}`}>Duration (days)</label>
+                          <input
+                            type="number"
+                            value={medDurationDays}
+                            onChange={(e) => setMedDurationDays(e.target.value)}
+                            className={`mt-1 w-full rounded-xl border px-3 py-2 text-sm outline-none ${
+                              isLight ? "bg-white border-slate-200" : "bg-slate-800/50 border-slate-700 text-white"
+                            }`}
+                          />
+                        </div>
+                        <div>
+                          <label className={`text-xs font-bold ${isLight ? "text-slate-600" : "text-slate-300"}`}>Instructions</label>
+                          <input
+                            value={medInstructions}
+                            onChange={(e) => setMedInstructions(e.target.value)}
+                            placeholder="After food"
+                            className={`mt-1 w-full rounded-xl border px-3 py-2 text-sm outline-none ${
+                              isLight ? "bg-white border-slate-200" : "bg-slate-800/50 border-slate-700 text-white"
+                            }`}
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={addSelectedMedicineToBackend}
+                        disabled={medSaving}
+                        className={`mt-4 w-full flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-extrabold text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed ${
+                          isCritical
+                            ? "bg-gradient-to-r from-red-500 to-orange-500 hover:shadow-red-500/30"
+                            : "bg-gradient-to-r from-blue-500 to-purple-500 hover:shadow-blue-500/30"
+                        }`}
+                      >
+                        <AddIcon sx={{ fontSize: 18 }} />
+                        {medSaving ? "Adding..." : "Add to Prescription"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Animations */}
       <style>{`

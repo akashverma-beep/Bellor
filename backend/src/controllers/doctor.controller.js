@@ -1,6 +1,13 @@
 const { Op } = require("sequelize");
 const { ApiError } = require("../utils/ApiError");
-const { Patient, PatientVital, PatientMedicine, PatientReport, EmergencyTrip } = require("../models");
+const {
+  Patient,
+  PatientVital,
+  PatientMedicine,
+  PatientReport,
+  EmergencyTrip,
+  Medicine,
+} = require("../models");
 
 function minsAgo(ts) {
   if (!ts) return null;
@@ -8,25 +15,40 @@ function minsAgo(ts) {
   return delta <= 1 ? "1 min ago" : `${delta} min ago`;
 }
 
+async function assertPatientInHospital(patientId, hospitalId) {
+  const patient = await Patient.findByPk(patientId);
+  if (!patient) throw new ApiError(404, "Patient not found");
+  if (patient.hospital_id && String(patient.hospital_id) !== String(hospitalId)) {
+    throw new ApiError(403, "Patient is not in your hospital");
+  }
+  return patient;
+}
+
 async function listPatients(req, res, next) {
   try {
-    if (!req.user?.hospital_id)
-      throw new ApiError(400, "User not linked to a hospital");
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
 
-        if (!req.user?.hospital_id)
-      throw new ApiError(400, "User not linked to a hospital");
-        const assignedPatients = await Patient.findAll({
+    const assignedPatients = await Patient.findAll({
       where: { hospital_id: req.user.hospital_id, doctor_id: req.user.id },
-      attributes: ["id", "name", "age", "gender", "symptoms", "diagnosis", "discharge_status", "updatedAt"],
+      attributes: [
+        "id",
+        "name",
+        "age",
+        "gender",
+        "symptoms",
+        "diagnosis",
+        "discharge_status",
+        "updatedAt",
+      ],
       order: [["updatedAt", "DESC"]],
       limit: 200,
     });
 
-
-
     const patients = assignedPatients.map((patient) => {
       const dischargeStatus = (patient.discharge_status || "").toUpperCase();
-      const isCritical = dischargeStatus === "ADMITTED" || dischargeStatus === "UNDER OBSERVATION";
+      const isCritical =
+        dischargeStatus === "ADMITTED" || dischargeStatus === "UNDER OBSERVATION";
+
       return {
         id: patient.id,
         name: patient.name,
@@ -49,19 +71,12 @@ async function listPatients(req, res, next) {
   }
 }
 
-// helper to enforce hospital scope
-async function assertPatientInHospital(patientId, hospitalId) {
-  const patient = await Patient.findByPk(patientId);
-  if (!patient) throw new ApiError(404, "Patient not found");
-  if (patient.hospital_id && String(patient.hospital_id) !== String(hospitalId)) {
-    throw new ApiError(403, "Patient is not in your hospital");
-  }
-  return patient;
-}
-
 async function getPatientDetails(req, res, next) {
   try {
-    const patient = await assertPatientInHospital(req.params.patientId, req.user.hospital_id);
+    const patient = await assertPatientInHospital(
+      req.params.patientId,
+      req.user.hospital_id
+    );
 
     const [vitals, medicines, reportsRaw] = await Promise.all([
       PatientVital.findAll({
@@ -69,10 +84,13 @@ async function getPatientDetails(req, res, next) {
         order: [["recorded_at", "DESC"]],
         limit: 50,
       }),
+
       PatientMedicine.findAll({
         where: { patient_id: patient.id, status: { [Op.ne]: "STOPPED" } },
+        include: [{ model: Medicine, as: "medicine", required: false }],
         order: [["start_date", "DESC"], ["id", "DESC"]],
       }),
+
       PatientReport.findAll({
         where: { patient_id: patient.id },
         order: [["id", "DESC"]],
@@ -93,7 +111,10 @@ async function getPatientDetails(req, res, next) {
 
 async function createVitals(req, res, next) {
   try {
-    const patient = await assertPatientInHospital(req.params.patientId, req.user.hospital_id);
+    const patient = await assertPatientInHospital(
+      req.params.patientId,
+      req.user.hospital_id
+    );
     const body = req.body || {};
 
     const vital = await PatientVital.create({
@@ -121,8 +142,53 @@ async function createVitals(req, res, next) {
 
 async function saveMedicines(req, res, next) {
   try {
-    const patient = await assertPatientInHospital(req.params.patientId, req.user.hospital_id);
-    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+    const patient = await assertPatientInHospital(
+      req.params.patientId,
+      req.user.hospital_id
+    );
+    const body = req.body || {};
+
+    const singleMedicineId = body.medicineId || body.medicine_id || null;
+    const singleName =
+      body.name ||
+      body.brandName ||
+      body.brand_name ||
+      body.genericName ||
+      body.generic_name ||
+      null;
+
+    if (singleMedicineId || singleName) {
+      const created = await PatientMedicine.create({
+        patient_id: patient.id,
+        hospital_id: req.user.hospital_id,
+        doctor_id: req.user.id,
+        trip_id: null,
+
+        medicine_id: singleMedicineId,
+        name: singleName,
+
+        dose: body.dose || null,
+        frequency: body.frequency || null,
+        duration_days: body.durationDays ?? body.duration_days ?? null,
+        route: body.route || null,
+        instructions: body.instructions || null,
+
+        status: "ACTIVE",
+        start_date: body.start_date || body.startDate || new Date(),
+        end_date: body.end_date || body.endDate || null,
+
+        prn: body.prn === true || body.prn === "true" ? true : false,
+      });
+
+      return res.status(201).json({ success: true, medicine: created });
+    }
+
+    // ✅ BULK REPLACE MODE
+    const items = Array.isArray(body.items) ? body.items : [];
+    if (!items.length)
+      return res
+        .status(400)
+        .json({ success: false, message: "No medicines provided" });
 
     await PatientMedicine.destroy({ where: { patient_id: patient.id } });
 
@@ -131,19 +197,25 @@ async function saveMedicines(req, res, next) {
       hospital_id: req.user.hospital_id,
       doctor_id: req.user.id,
       trip_id: null,
-      name: m.name,
+
+      medicine_id: m.medicineId || m.medicine_id || null,
+      name: m.name || m.brandName || m.brand_name || null,
+
       dose: m.dose || null,
       frequency: m.frequency || m.freq || null,
-      duration_days: m.duration_days || m.days || null,
+      duration_days: m.durationDays ?? m.duration_days ?? m.days ?? null,
       route: m.route || null,
       instructions: m.instructions || null,
+
       status: "ACTIVE",
       start_date: m.start_date || new Date(),
       end_date: m.end_date || null,
+
+      prn: m.prn === true || m.prn === "true" ? true : false,
     }));
 
     const medicines = await PatientMedicine.bulkCreate(payload);
-    res.json({ success: true, medicines });
+    return res.json({ success: true, medicines });
   } catch (e) {
     next(e);
   }
@@ -151,11 +223,16 @@ async function saveMedicines(req, res, next) {
 
 async function updateMedicineStatus(req, res, next) {
   try {
-    const patient = await assertPatientInHospital(req.params.patientId, req.user.hospital_id);
+    const patient = await assertPatientInHospital(
+      req.params.patientId,
+      req.user.hospital_id
+    );
     const { medicineId } = req.params;
     const { status } = req.body || {};
 
-    const med = await PatientMedicine.findOne({ where: { id: medicineId, patient_id: patient.id } });
+    const med = await PatientMedicine.findOne({
+      where: { id: medicineId, patient_id: patient.id },
+    });
     if (!med) throw new ApiError(404, "Medicine not found");
 
     await med.update({ status: status || "STOPPED" });
@@ -167,7 +244,10 @@ async function updateMedicineStatus(req, res, next) {
 
 async function createReport(req, res, next) {
   try {
-    const patient = await assertPatientInHospital(req.params.patientId, req.user.hospital_id);
+    const patient = await assertPatientInHospital(
+      req.params.patientId,
+      req.user.hospital_id
+    );
     const file = req.file;
     const body = req.body || {};
 

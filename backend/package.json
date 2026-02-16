@@ -28,6 +28,7 @@
     "winston": "^3.19.0"
   },
   "devDependencies": {
+    "@express-rate-limit/tsconfig": "^1.0.2",
     "nodemon": "^3.1.11"
   }
 }

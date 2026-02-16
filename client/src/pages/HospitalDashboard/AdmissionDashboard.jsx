@@ -1,4 +1,4 @@
-// AdmissionDashboard.jsx - Professional Edition
+﻿// AdmissionDashboard.jsx - Professional Edition
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import api from "../../utils/api";
@@ -195,12 +195,12 @@ export default function AdmissionDashboard() {
 
       await api.post(`/hospital/admissions/${id}`, payload);
 
-      setToast({ type: "success", msg: "✅ Admission saved successfully!" });
+      setToast({ type: "success", msg: "âœ… Admission saved successfully!" });
       setTimeout(() => navigate("/dashboard"), 1500);
     } catch (e) {
       setToast({
         type: "error",
-        msg: e?.response?.data?.message || "❌ Save failed. Please check input and try again.",
+        msg: e?.response?.data?.message || "âŒ Save failed. Please check input and try again.",
       });
       setTimeout(() => setToast(null), 3000);
     } finally {
@@ -237,7 +237,7 @@ export default function AdmissionDashboard() {
     try {
       await api.post(`/hospital/admissions/${id}/assign-doctor`, { doctorId: doctor.id });
       setAssignedDoctorId(doctor.id);
-      setToast({ type: "success", msg: `👨‍⚕️ Dr. ${doctor.name || "Doctor"} assigned successfully` });
+      setToast({ type: "success", msg: `ðŸ‘¨â€âš•ï¸ Dr. ${doctor.name || "Doctor"} assigned successfully` });
       setTimeout(() => setToast(null), 2500);
     } catch (e) {
       setDoctorError(e?.response?.data?.message || "Failed to assign doctor");
@@ -653,9 +653,9 @@ export default function AdmissionDashboard() {
                       value={form.discharge_status}
                       onChange={(e) => setField("discharge_status", e.target.value)}
                     >
-                      <option value="ADMITTED">🏥 Admitted</option>
-                      <option value="DISCHARGED">✅ Discharged</option>
-                      <option value="REFERRED">🔄 Referred</option>
+                      <option value="ADMITTED">ðŸ¥ Admitted</option>
+                      <option value="DISCHARGED">âœ… Discharged</option>
+                      <option value="REFERRED">ðŸ”„ Referred</option>
                     </select>
                   </div>
 
