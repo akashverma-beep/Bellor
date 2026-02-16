@@ -72,7 +72,7 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("ALL");
-  const [viewMode, setViewMode] = useState("DASHBOARD");
+  const [viewMode, setViewMode] = useState("INCOMING");
   const [openItem, setOpenItem] = useState(null);
   const [dischargeBusyId, setDischargeBusyId] = useState("");
   const [language, setLanguage] = useState(localStorage.getItem("dashboard-lang") || "EN");
@@ -366,20 +366,20 @@ export default function Dashboard() {
 
   const sidebarSections = [
     {
-      title: "Navigation",
+      title: "Severity",
       items: [
-        { id: "dashboard", label: "Dashboard", short: "DB", icon: "Dashboard" },
-        { id: "arrived", label: "Arrived Patients", short: "AR", icon: "People" },
-        { id: "admitted", label: "Admitted Patients", short: "AD", icon: "Favorite" },
-        { id: "discharged", label: "Discharged Patients", short: "DC", icon: "CheckCircle" },
+        { id: "all", label: "All Ambulances", short: "AL", icon: "Layers" },
+        { id: "critical", label: "Critical", short: "CR", icon: "Warning" },
+        { id: "normal", label: "Normal", short: "NR", icon: "Timeline" },
       ],
     },
     {
-      title: "Severity",
+      title: "Navigation",
       items: [
-        { id: "all", label: "All Cases", short: "AL", icon: "Layers" },
-        { id: "critical", label: "Critical", short: "CR", icon: "Warning" },
-        { id: "normal", label: "Normal", short: "NR", icon: "Timeline" },
+        { id: "dashboard", label: "Analytics", short: "DB", icon: "Dashboard" },
+        { id: "arrived", label: "Arrived Patients", short: "AR", icon: "People" },
+        { id: "admitted", label: "Admitted Patients", short: "AD", icon: "Favorite" },
+        { id: "discharged", label: "Discharged Patients", short: "DC", icon: "CheckCircle" },
       ],
     },
     {
@@ -414,13 +414,17 @@ export default function Dashboard() {
   const showPatientData = viewMode !== "DASHBOARD";
 
   // Enhanced Stat Card Component
-  const StatCard = ({ title, value, icon: Icon, trend, color, subtitle, onClick, details }) => (
+  const StatCard = ({ title, value, icon: Icon, trend, color, subtitle, onClick, details, joined = false }) => (
     <div
-      className={`relative overflow-hidden rounded-2xl border transition-all duration-500 cursor-pointer group
-        ${isLight 
-          ? 'bg-white/90 border-slate-200/50 hover:border-slate-300/50 hover:shadow-2xl hover:shadow-slate-200/50' 
-          : 'bg-slate-800/90 border-slate-700/50 hover:border-slate-600/50 hover:shadow-2xl hover:shadow-slate-900/50'
-        } ${hoveredCard === title ? 'scale-105' : ''}`}
+      className={`relative overflow-hidden transition-all duration-500 cursor-pointer group ${
+        joined
+          ? `${isLight ? "bg-white" : "bg-slate-900"}`
+          : `rounded-2xl border ${
+              isLight
+                ? "bg-white/90 border-slate-200/50 hover:border-slate-300/50 hover:shadow-2xl hover:shadow-slate-200/50"
+                : "bg-slate-800/90 border-slate-700/50 hover:border-slate-600/50 hover:shadow-2xl hover:shadow-slate-900/50"
+            } ${hoveredCard === title ? "scale-105" : ""}`
+      }`}
       onMouseEnter={() => setHoveredCard(title)}
       onMouseLeave={() => setHoveredCard(null)}
       onClick={onClick}
@@ -447,7 +451,7 @@ export default function Dashboard() {
               }`}>{subtitle}</p>
             )}
           </div>
-          <div className={`p-2 lg:p-3 rounded-xl transition-all duration-300 group-hover:scale-110 group-hover:rotate-3`} 
+          <div className={`p-2 lg:p-3 rounded-xl transition-all duration-300 group-hover:scale-110 group-hover:rotate-3`}
             style={{ backgroundColor: `${color}20` }}>
             <Icon sx={{ fontSize: 20, lg: 24, color: color }} />
           </div>
@@ -497,7 +501,7 @@ export default function Dashboard() {
       </div>
 
       {/* Main Content */}
-      <div className="relative z-10 flex h-screen overflow-hidden p-2 lg:p-4">
+      <div className="relative z-10 flex h-screen overflow-hidden">
         {/* Sidebar - Hidden on mobile by default, shown when menu is open */}
         <div className={`
           fixed lg:relative inset-y-0 left-0 z-30 transform transition-transform duration-300 ease-in-out
@@ -523,59 +527,70 @@ export default function Dashboard() {
         )}
 
         {/* Main Content Area */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-y-auto lg:ml-4">
-          <DashboardHeader
-            isLight={isLight}
-            language={language}
-            onLanguageChange={onLanguageChange}
-            onChatClick={onChatClick}
-            onMenuClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            isMobileMenuOpen={isMobileMenuOpen}
-          />
-
-          {/* KPI Cards - Responsive Grid */}
-          <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-5 mb-4 lg:mb-8">
-            <StatCard
-              title="In Transit"
-              value={items.length}
-              icon={BoltIcon}
-              trend={+12}
-              color="#3b82f6"
-              subtitle={`${kpis.onWay} active`}
-              details={[
-                { label: 'Critical', value: kpis.critical },
-                { label: 'Normal', value: kpis.normal }
-              ]}
-              onClick={() => setViewMode("INCOMING")}
-            />
-            <StatCard
-              title="Arrived"
-              value={kpis.arrived}
-              icon={CheckCircleIcon}
-              trend={+8}
-              color="#10b981"
-              subtitle="Ready for admission"
-              onClick={() => setViewMode("ARRIVED")}
-            />
-            <StatCard
-              title="Admitted"
-              value={kpis.admitted}
-              icon={FavoriteIcon}
-              trend={-3}
-              color="#8b5cf6"
-              subtitle="Under treatment"
-              onClick={() => setViewMode("ADMITTED")}
-            />
-            <StatCard
-              title="Critical"
-              value={kpis.critical}
-              icon={WarningIcon}
-              trend={+5}
-              color="#ef4444"
-              subtitle="Require immediate attention"
-              onClick={() => { setViewMode("INCOMING"); setTab("CRITICAL"); }}
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden lg:pb-4">
+          <div className={`sticky top-0 z-20 pb-3 lg:pb-4 ${isLight ? "bg-slate-100/90" : "bg-slate-900/90"} backdrop-blur-xl`}>
+            <DashboardHeader
+              isLight={isLight}
+              language={language}
+              onLanguageChange={onLanguageChange}
+              onChatClick={onChatClick}
+              onMenuClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              isMobileMenuOpen={isMobileMenuOpen}
             />
           </div>
+
+          <div className="flex-1 overflow-y-auto">
+            {/* KPI Cards - Dashboard only */}
+            {viewMode === "DASHBOARD" && (
+              <div className={`mb-4 lg:mb-8 rounded-2xl p-px ${isLight ? "bg-slate-200/80" : "bg-slate-700/80"}`}>
+                <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-2xl">
+                  <StatCard
+                    joined
+                    title="In Transit"
+                    value={items.length}
+                    icon={BoltIcon}
+                    trend={+12}
+                    color="#3b82f6"
+                    subtitle={`${kpis.onWay} active`}
+                    details={[
+                      { label: 'Critical', value: kpis.critical },
+                      { label: 'Normal', value: kpis.normal }
+                    ]}
+                    onClick={() => setViewMode("INCOMING")}
+                  />
+                  <StatCard
+                    joined
+                    title="Arrived"
+                    value={kpis.arrived}
+                    icon={CheckCircleIcon}
+                    trend={+8}
+                    color="#10b981"
+                    subtitle="Ready for admission"
+                    onClick={() => setViewMode("ARRIVED")}
+                  />
+                  <StatCard
+                    joined
+                    title="Admitted"
+                    value={kpis.admitted}
+                    icon={FavoriteIcon}
+                    trend={-3}
+                    color="#8b5cf6"
+                    subtitle="Under treatment"
+                    onClick={() => setViewMode("ADMITTED")}
+                  />
+                  <StatCard
+                    joined
+                    title="Critical"
+                    value={kpis.critical}
+                    icon={WarningIcon}
+                    trend={+5}
+                    color="#ef4444"
+                    subtitle="Require immediate attention"
+                    onClick={() => { setViewMode("INCOMING"); setTab("CRITICAL"); }}
+                  />
+                </div>
+              </div>
+            )}
 
           {/* Analytics Section */}
           {viewMode === "DASHBOARD" && (
@@ -987,7 +1002,7 @@ export default function Dashboard() {
 
             {/* Patient List */}
             {showPatientData && (
-              <div className="p-3 lg:p-4 max-h-[500px] overflow-y-auto scrollbar-thin">
+              <div className="p-3 lg:p-4">
                 {loading ? (
                   <div className="space-y-3">
                     {[1, 2, 3].map((i) => (
@@ -1083,7 +1098,14 @@ export default function Dashboard() {
                             </div>
 
                             {/* Actions */}
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap justify-end">
+                              <button
+                                className="px-3 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-blue-500 to-purple-500 text-white hover:shadow-lg hover:shadow-blue-500/30 transition-all"
+                                onClick={(e) => { e.stopPropagation(); onStartAdmission(x); }}
+                              >
+                                View Details
+                              </button>
+
                               <button
                                 className="p-2 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 text-white hover:bg-white/30 transition-all"
                                 onClick={(e) => { e.stopPropagation(); setOpenItem(x); }}
@@ -1131,6 +1153,7 @@ export default function Dashboard() {
               </div>
             )}
           </main>
+          </div>
         </div>
       </div>
 

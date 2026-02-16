@@ -512,7 +512,7 @@ export default function PatientDetails() {
               </div>
 
               {/* Info Grid */}
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
                 <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
                   <div className="flex items-center gap-2 mb-1">
                     <CalendarTodayIcon sx={{ fontSize: 14, color: "#3b82f6" }} />
@@ -548,14 +548,6 @@ export default function PatientDetails() {
                     {patient.admissionTime ||
                       (patient.createdAt ? new Date(patient.createdAt).toLocaleString() : "—")}
                   </span>
-                </div>
-
-                <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
-                  <div className="flex items-center gap-2 mb-1">
-                    <LocalHospitalIcon sx={{ fontSize: 14, color: "#ef4444" }} />
-                    <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Doctor</span>
-                  </div>
-                  <span className="text-sm font-bold">{patient.doctor || patient.doctorName || "â€”"}</span>
                 </div>
               </div>
             </div>

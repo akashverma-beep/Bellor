@@ -6,7 +6,6 @@ import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PersonIcon from '@mui/icons-material/Person';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
 
@@ -31,42 +30,23 @@ export default function DashboardHeader({
   }`;
 
   return (
-    <header className={`mb-4 lg:mb-6 flex items-center justify-between rounded-2xl border p-3 lg:p-4 shadow-2xl ${containerCls}`}>
-      {/* Mobile Menu Button */}
-      <button
-        onClick={onMenuClick}
-        className={`lg:hidden p-2 rounded-xl transition-all duration-300 ${
-          isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
-        }`}
-      >
-        {isMobileMenuOpen ? (
-          <CloseIcon sx={{ fontSize: 20 }} />
-        ) : (
-          <MenuIcon sx={{ fontSize: 20 }} />
-        )}
-      </button>
-
-      {/* Welcome Message */}
-      <div className="flex items-center gap-2 lg:gap-3">
-        <div className={`h-6 lg:h-8 w-1 rounded-full bg-gradient-to-b from-blue-500 via-purple-500 to-pink-500 animate-pulse`} />
-        <div>
-          <h2 className="text-xs lg:text-sm font-medium">
-            <span className="opacity-60 hidden xs:inline">Welcome back,</span>{" "}
-            <span className="font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              Dr. Smith
-            </span>
-          </h2>
-          <p className={`text-[10px] lg:text-xs flex items-center gap-1 ${
-            isLight ? 'text-slate-500' : 'text-slate-400'
-          }`}>
-            <FiberManualRecordIcon sx={{ fontSize: 6, color: '#10b981' }} />
-            Online · Emergency Dept
-          </p>
-        </div>
-      </div>
-
+    <header className={`flex items-center justify-end border p-3 lg:p-4 ${containerCls}`}>
       {/* Action Buttons */}
       <div className="flex items-center gap-1 lg:gap-2">
+        {/* Mobile Menu Button */}
+        <button
+          onClick={onMenuClick}
+          className={`lg:hidden p-2 rounded-xl transition-all duration-300 ${
+            isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+          }`}
+        >
+          {isMobileMenuOpen ? (
+            <CloseIcon sx={{ fontSize: 20 }} />
+          ) : (
+            <MenuIcon sx={{ fontSize: 20 }} />
+          )}
+        </button>
+
         {/* Chat Button */}
         <button
           type="button"
