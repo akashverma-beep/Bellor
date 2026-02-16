@@ -117,25 +117,22 @@ export default function Dashboard() {
   };
 
   const loadDashboardData = async (silent = false) => {
-    try {
-      setError("");
-      const [incomingRes, arrivedRes, admittedRes, dischargedRes] = await Promise.all([
-        api.get("/hospital/incoming"),
-        api.get("/hospital/arrived"),
-        api.get("/hospital/admitted"),
-        api.get("/hospital/discharged"),
-      ]);
-      setItems(Array.isArray(incomingRes.data?.items) ? incomingRes.data.items : []);
-      setArrivedItems(Array.isArray(arrivedRes.data?.items) ? arrivedRes.data.items : []);
-      setAdmittedItems(Array.isArray(admittedRes.data?.items) ? admittedRes.data.items : []);
-      setDischargedItems(Array.isArray(dischargedRes.data?.items) ? dischargedRes.data.items : []);
-    } catch (e) {
-      if (e?.response?.status === 401) return hardLoginRedirect();
-      setError(e?.response?.data?.message || "Failed to load dashboard data.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  try {
+    setError("");
+    const res = await api.get("/hospital/dashboard");
+
+    setItems(Array.isArray(res.data?.incoming) ? res.data.incoming : []);
+    setArrivedItems(Array.isArray(res.data?.arrived) ? res.data.arrived : []);
+    setAdmittedItems(Array.isArray(res.data?.admitted) ? res.data.admitted : []);
+    setDischargedItems(Array.isArray(res.data?.discharged) ? res.data.discharged : []);
+  } catch (e) {
+    if (e?.response?.status === 401) return hardLoginRedirect();
+    setError(e?.response?.data?.message || "Failed to load dashboard data.");
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   useEffect(() => {
     (async () => {

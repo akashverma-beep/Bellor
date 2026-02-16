@@ -7,6 +7,7 @@ const {
   arrived,
   admitted,
   discharged,
+  dashboard,
   dischargePatient,
   nearbyHospitalsDB,
   placesNearbyController,
@@ -37,6 +38,8 @@ router.post("/doctors", auth, requireRole("HOSPITAL_ADMIN"), createDoctor);
 router.post("/admissions/:tripId", auth, requireRole("HOSPITAL_ADMIN"), saveAdmission);
 router.get("/admissions/:tripId/doctors", auth, requireRole("HOSPITAL_ADMIN"), listAdmissionDoctors);
 router.post("/admissions/:tripId/assign-doctor", auth, requireRole("HOSPITAL_ADMIN"), assignDoctorToAdmission);
+router.get("/dashboard", auth, requireRole("HOSPITAL_ADMIN"), dashboard);
+
 
 
 module.exports = router;

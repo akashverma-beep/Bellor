@@ -543,11 +543,96 @@ async function assignDoctor(req, res, next) {
   }
 }
 
+async function dashboard(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const hospitalId = req.user.hospital_id;
+
+    // ✅ Hospital once (for ETA + distance)
+    const hospital = await Hospital.findByPk(hospitalId, {
+      attributes: ["id", "name", "latitude", "longitude"],
+    });
+
+    // ✅ Single trips fetch (instead of 4 APIs)
+    const trips = await EmergencyTrip.findAll({
+      where: {
+        hospital_id: hospitalId,
+        status: {
+          [Op.in]: ["PATIENT_ONBOARD", "ON_WAY", "ON_THE_WAY", "PATIENT_ADMITTED"],
+        },
+      },
+      include: [
+        { model: Ambulance, as: "ambulance", attributes: ["vehicle_number", "type"] },
+        { model: Driver, as: "driver", attributes: ["name", "phone"] },
+        {
+          model: Patient,
+          as: "patient",
+          attributes: ["id", "name", "discharge_status"],
+          required: false,
+        },
+        { model: User, as: "staff", attributes: ["name", "phone"], required: false },
+        {
+          model: GPSLog,
+          as: "gps_logs",
+          separate: true,
+          limit: 1,
+          order: [["createdAt", "DESC"]],
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+      limit: 300,
+    });
+
+    // ✅ buckets that match your frontend states
+    const incoming = [];
+    const arrived = [];
+    const admitted = [];
+    const discharged = [];
+
+    for (const t of trips) {
+      const item = mapTripItem(t, hospital);
+
+      const tripStatus = String(t.status || "").toUpperCase();
+      const dischargeStatus = String(t.patient?.discharge_status || "").toUpperCase();
+
+      // incoming screen items (items)
+      if (["PATIENT_ONBOARD", "ON_WAY", "ON_THE_WAY"].includes(tripStatus)) {
+        incoming.push(item);
+        continue;
+      }
+
+      // arrived/admitted/discharged are only from PATIENT_ADMITTED
+      if (tripStatus === "PATIENT_ADMITTED") {
+        if (dischargeStatus === "HOSPITAL_REACHED") arrived.push(item);
+        else if (dischargeStatus === "ADMITTED") admitted.push(item);
+        else if (dischargeStatus === "DISCHARGED") discharged.push(item);
+        else {
+          // fallback: if unknown discharge_status, keep it visible (arrived)
+          arrived.push(item);
+        }
+      }
+    }
+
+    return res.json({
+      success: true,
+      incoming,
+      arrived,
+      admitted,
+      discharged,
+    });
+  } catch (e) {
+    next(e);
+  }
+}
+
+
 module.exports = {
   incoming,
   arrived,
   admitted,
   discharged,
+  dashboard,
   dischargePatient,
   nearbyHospitalsDB,
   placesNearbyController,
