@@ -144,7 +144,11 @@ export default function Sidebar({
                 </div>
               )}
               <div className="min-w-0">
-                <div className="truncate text-sm font-bold bg-gradient-to-r from-slate-700 to-slate-900 dark:from-slate-300 dark:to-white bg-clip-text text-transparent">
+                <div
+                  className={`truncate text-sm font-bold ${
+                    isLight ? "text-slate-800" : "text-slate-100"
+                  }`}
+                >
                   {title}
                 </div>
                 {subtitle && (
