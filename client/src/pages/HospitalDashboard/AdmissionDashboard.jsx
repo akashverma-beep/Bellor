@@ -64,7 +64,7 @@ export default function AdmissionDashboard() {
       treatment_summary: "",
       identity_type: "",
       identity_number: "",
-      discharge_status: "HOSPITAL_REACHED",
+      discharge_status: "ADMITTED",
       severity: "CRITICAL",
       status: "ON_WAY",
       vehicle: "",
@@ -84,7 +84,7 @@ export default function AdmissionDashboard() {
     symptoms: patient.symptoms || "",
     diagnosis: patient.diagnosis || "",
     treatment_summary: patient.treatment_summary || "",
-    discharge_status: patient.discharge_status || "HOSPITAL_REACHED",
+    discharge_status: patient.discharge_status || "ADMITTED",
   });
 
   const [saving, setSaving] = useState(false);
@@ -188,19 +188,19 @@ export default function AdmissionDashboard() {
         symptoms: form.symptoms || null,
         diagnosis: form.diagnosis || null,
         treatment_summary: form.treatment_summary || null,
-        discharge_status: form.discharge_status || null,
+        discharge_status: form.discharge_status || "ADMITTED",
         id_card_type: form.identity_type || null,
         id_card_number: form.identity_number.trim() || null,
       };
 
       await api.post(`/hospital/admissions/${id}`, payload);
 
-      setToast({ type: "success", msg: "✅ Admission saved successfully!" });
+      setToast({ type: "success", msg: "âœ… Admission saved successfully!" });
       setTimeout(() => navigate("/dashboard"), 1500);
     } catch (e) {
       setToast({
         type: "error",
-        msg: e?.response?.data?.message || "❌ Save failed. Please check input and try again.",
+        msg: e?.response?.data?.message || "âŒ Save failed. Please check input and try again.",
       });
       setTimeout(() => setToast(null), 3000);
     } finally {
@@ -237,7 +237,7 @@ export default function AdmissionDashboard() {
     try {
       await api.post(`/hospital/admissions/${id}/assign-doctor`, { doctorId: doctor.id });
       setAssignedDoctorId(doctor.id);
-      setToast({ type: "success", msg: `👨‍⚕️ Dr. ${doctor.name || "Doctor"} assigned successfully` });
+      setToast({ type: "success", msg: `ðŸ‘¨â€âš•ï¸ Dr. ${doctor.name || "Doctor"} assigned successfully` });
       setTimeout(() => setToast(null), 2500);
     } catch (e) {
       setDoctorError(e?.response?.data?.message || "Failed to assign doctor");
@@ -257,29 +257,21 @@ export default function AdmissionDashboard() {
 
   const isLight = theme === "light";
 
-  const severityColors = isCritical
+  const severityBadgeCls = isCritical
     ? isLight
-      ? "from-red-500 to-orange-500"
-      : "from-red-600 to-orange-600"
+      ? "bg-red-100 text-red-700 border-red-200"
+      : "bg-red-900/30 text-red-300 border-red-700"
     : isLight
-      ? "from-emerald-500 to-green-500"
-      : "from-emerald-600 to-green-600";
+      ? "bg-emerald-100 text-emerald-700 border-emerald-200"
+      : "bg-emerald-900/30 text-emerald-300 border-emerald-700";
 
   return (
-    <div className={`relative min-h-screen overflow-hidden ${
-      isLight 
-        ? 'bg-gradient-to-br from-slate-50 via-slate-100 to-slate-200' 
-        : 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950'
+    <div className={`relative min-h-screen ${
+      isLight ? "bg-slate-50" : "bg-slate-950"
     }`}>
-      {/* Animated Background */}
-      <div className="fixed inset-0 overflow-hidden">
-        <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob" />
-        <div className="absolute top-0 -right-4 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000" />
-        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000" />
-      </div>
 
       {/* Main Content */}
-      <div className={`relative z-10 min-h-screen p-3 lg:p-6 transition-opacity duration-700 ${
+      <div className={`relative z-10 min-h-screen p-3 lg:p-6 transition-opacity duration-300 ${
         isPageLoaded ? "opacity-100" : "opacity-0"
       }`}>
         <div className="mx-auto max-w-[1800px]">
@@ -287,23 +279,23 @@ export default function AdmissionDashboard() {
           <div className="mb-4 lg:mb-6 flex flex-wrap items-center justify-between gap-3">
             <button
               onClick={back}
-              className={`group flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-all duration-300 hover:-translate-x-1 hover:shadow-lg ${
-                isLight 
-                  ? 'border-slate-200 bg-white/90 text-slate-700 hover:bg-white' 
-                  : 'border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800'
+              className={`group flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors ${
+                isLight
+                  ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
               }`}
             >
-              <ArrowBackIcon sx={{ fontSize: 18 }} className="group-hover:-translate-x-1 transition-transform" />
+              <ArrowBackIcon sx={{ fontSize: 18 }} />
               Back to Dashboard
             </button>
 
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-                className={`p-2.5 rounded-xl border transition-all duration-300 hover:scale-110 ${
-                  isLight 
-                    ? 'border-slate-200 bg-white/90 text-slate-700 hover:bg-white' 
-                    : 'border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800'
+                className={`p-2.5 rounded-xl border transition-colors ${
+                  isLight
+                    ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
                 }`}
               >
                 {theme === "light" ? <DarkModeIcon sx={{ fontSize: 20 }} /> : <LightModeIcon sx={{ fontSize: 20 }} />}
@@ -313,20 +305,18 @@ export default function AdmissionDashboard() {
 
           {/* Title Section */}
           <div className="mb-6 lg:mb-8">
-            <h1 className="text-3xl lg:text-4xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+            <h1 className={`text-2xl lg:text-3xl font-semibold ${
+              isLight ? "text-slate-900" : "text-white"
+            }`}>
               Admission Dashboard
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <span className={`px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r ${severityColors} text-white`}>
+              <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${severityBadgeCls}`}>
                 {patient.severity || "NORMAL"}
               </span>
               <span className={`text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
                 <LocalHospitalIcon sx={{ fontSize: 14, mr: 0.5 }} />
                 {passedHospital}
-              </span>
-              <span className={`text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                <AccessTimeIcon sx={{ fontSize: 14, mr: 0.5 }} />
-                {new Date().toLocaleTimeString()}
               </span>
             </div>
           </div>
@@ -341,9 +331,9 @@ export default function AdmissionDashboard() {
                 {formProgress}%
               </span>
             </div>
-            <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div className={`h-2 rounded-full overflow-hidden ${isLight ? "bg-slate-200" : "bg-slate-700"}`}>
               <div 
-                className="h-full rounded-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-500"
+                className="h-full rounded-full bg-emerald-500 transition-all duration-500"
                 style={{ width: `${formProgress}%` }}
               />
             </div>
@@ -352,8 +342,8 @@ export default function AdmissionDashboard() {
           {/* Main Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-4 lg:gap-6">
             {/* Left Sidebar - Patient Details */}
-            <div className={`rounded-2xl border shadow-2xl backdrop-blur-xl overflow-hidden ${
-              isLight ? 'bg-white/95 border-slate-200' : 'bg-slate-900/95 border-slate-700'
+            <div className={`rounded-xl border shadow-sm overflow-hidden ${
+              isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
             }`}>
               <div className={`p-4 border-b ${isLight ? 'border-slate-200' : 'border-slate-700'}`}>
                 <h2 className="text-lg font-bold flex items-center gap-2">
@@ -378,8 +368,8 @@ export default function AdmissionDashboard() {
                 </div>
 
                 {/* Distance & ETA */}
-                <div className={`p-4 rounded-xl bg-gradient-to-r from-blue-500/10 to-purple-500/10 border ${
-                  isLight ? 'border-blue-200' : 'border-blue-800'
+                <div className={`p-4 rounded-xl border ${
+                  isLight ? "border-slate-200 bg-slate-50" : "border-slate-700 bg-slate-800"
                 }`}>
                   <div className="flex items-center justify-between mb-2">
                     <span className={`text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
@@ -395,7 +385,7 @@ export default function AdmissionDashboard() {
                       <AccessTimeIcon sx={{ fontSize: 14, mr: 0.5 }} />
                       Estimated Arrival
                     </span>
-                    <span className="font-bold text-lg text-blue-500">
+                    <span className="font-bold text-lg text-emerald-500">
                       {etaText}
                     </span>
                   </div>
@@ -413,22 +403,22 @@ export default function AdmissionDashboard() {
                       onClick={() => handleStepClick(step)}
                       onMouseEnter={() => setHoveredStep(step)}
                       onMouseLeave={() => setHoveredStep(null)}
-                      className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all duration-300 ${
+                      className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-colors ${
                         activeStep === step
-                          ? 'bg-gradient-to-r from-blue-500/20 to-purple-500/20 scale-[1.02]'
+                          ? isLight ? "bg-slate-100" : "bg-slate-800"
                           : hoveredStep === step
-                          ? isLight ? 'bg-slate-100' : 'bg-slate-800'
-                          : ''
+                            ? isLight ? "bg-slate-100" : "bg-slate-800"
+                            : ""
                       }`}
                     >
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
                         step < activeStep
-                          ? 'bg-gradient-to-r from-emerald-500 to-green-500 text-white'
+                          ? "bg-emerald-500 text-white"
                           : step === activeStep
-                          ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white animate-pulse'
+                            ? "bg-blue-500 text-white"
                           : isLight
-                          ? 'bg-slate-200 text-slate-500'
-                          : 'bg-slate-700 text-slate-400'
+                            ? "bg-slate-200 text-slate-500"
+                            : "bg-slate-700 text-slate-400"
                       }`}>
                         {step < activeStep ? <CheckCircleIcon sx={{ fontSize: 16 }} /> : step}
                       </div>
@@ -447,7 +437,7 @@ export default function AdmissionDashboard() {
                 {/* Assigned Doctor */}
                 {assignedDoctorId && (
                   <div className={`p-3 rounded-xl border ${
-                    isLight ? 'border-emerald-200 bg-emerald-50' : 'border-emerald-800 bg-emerald-900/20'
+                    isLight ? "border-emerald-200 bg-emerald-50" : "border-emerald-800 bg-emerald-900/20"
                   }`}>
                     <div className="flex items-center gap-2">
                       <VerifiedIcon sx={{ fontSize: 20, color: '#10b981' }} />
@@ -464,8 +454,8 @@ export default function AdmissionDashboard() {
             </div>
 
             {/* Main Form */}
-            <div className={`ad-form rounded-2xl border shadow-2xl backdrop-blur-xl overflow-hidden ${
-              isLight ? 'bg-white/95 border-slate-200' : 'bg-slate-900/95 border-slate-700'
+            <div className={`ad-form rounded-xl border shadow-sm overflow-hidden ${
+              isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
             }`}>
               <div className={`p-4 border-b ${isLight ? 'border-slate-200' : 'border-slate-700'}`}>
                 <h2 className="text-lg font-bold flex items-center gap-2">
@@ -478,11 +468,11 @@ export default function AdmissionDashboard() {
                 {/* Toast Notification */}
                 {toast && (
                   <div
-                    className={`mb-4 flex items-center gap-3 p-3 rounded-xl border ${
-                      toast.type === "success"
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500'
-                        : 'border-red-500/30 bg-red-500/10 text-red-500'
-                    }`}
+                      className={`mb-4 flex items-center gap-3 p-3 rounded-xl border ${
+                        toast.type === "success"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-red-200 bg-red-50 text-red-700"
+                      }`}
                   >
                     {toast.type === "success" ? (
                       <CheckCircleIcon sx={{ fontSize: 20 }} />
@@ -504,10 +494,10 @@ export default function AdmissionDashboard() {
                         Patient Name *
                       </label>
                       <input
-                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 ${
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:ring-2 ${
                           isLight 
                             ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                            : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
+                            : 'border-slate-700 bg-slate-800 focus:border-blue-400 focus:ring-blue-400/20'
                         }`}
                         value={form.name}
                         onChange={(e) => setField("name", e.target.value)}
@@ -523,10 +513,10 @@ export default function AdmissionDashboard() {
                         Relative Phone *
                       </label>
                       <input
-                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 ${
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:ring-2 ${
                           isLight 
                             ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                            : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
+                            : 'border-slate-700 bg-slate-800 focus:border-blue-400 focus:ring-blue-400/20'
                         }`}
                         value={form.relative_phone}
                         onChange={(e) => setField("relative_phone", e.target.value)}
@@ -547,10 +537,10 @@ export default function AdmissionDashboard() {
                       </label>
                       <input
                         type="number"
-                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 ${
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:ring-2 ${
                           isLight 
                             ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                            : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
+                            : 'border-slate-700 bg-slate-800 focus:border-blue-400 focus:ring-blue-400/20'
                         }`}
                         value={form.age}
                         onChange={(e) => setField("age", e.target.value)}
@@ -568,10 +558,10 @@ export default function AdmissionDashboard() {
                         Gender
                       </label>
                       <select
-                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 ${
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:ring-2 ${
                           isLight 
                             ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                            : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
+                            : 'border-slate-700 bg-slate-800 focus:border-blue-400 focus:ring-blue-400/20'
                         }`}
                         value={form.gender}
                         onChange={(e) => setField("gender", e.target.value)}
@@ -594,10 +584,10 @@ export default function AdmissionDashboard() {
                         ID Type
                       </label>
                       <select
-                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 ${
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:ring-2 ${
                           isLight 
                             ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                            : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
+                            : 'border-slate-700 bg-slate-800 focus:border-blue-400 focus:ring-blue-400/20'
                         }`}
                         value={form.identity_type}
                         onChange={(e) => {
@@ -623,10 +613,10 @@ export default function AdmissionDashboard() {
                           {identityMeta.label}
                         </label>
                         <input
-                          className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 ${
+                          className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:ring-2 ${
                             isLight 
                               ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                              : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
+                              : 'border-slate-700 bg-slate-800 focus:border-blue-400 focus:ring-blue-400/20'
                           }`}
                           value={form.identity_number}
                           onChange={(e) => setField("identity_number", e.target.value)}
@@ -634,29 +624,6 @@ export default function AdmissionDashboard() {
                         />
                       </div>
                     )}
-                  </div>
-
-                  {/* Status */}
-                  <div>
-                    <label className={`block text-xs font-bold mb-1 flex items-center gap-1 ${
-                      isLight ? 'text-slate-700' : 'text-slate-300'
-                    }`}>
-                      <MedicalServicesIcon sx={{ fontSize: 14 }} />
-                      Admission Status
-                    </label>
-                    <select
-                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 ${
-                        isLight 
-                          ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                          : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
-                      }`}
-                      value={form.discharge_status}
-                      onChange={(e) => setField("discharge_status", e.target.value)}
-                    >
-                      <option value="ADMITTED">🏥 Admitted</option>
-                      <option value="DISCHARGED">✅ Discharged</option>
-                      <option value="REFERRED">🔄 Referred</option>
-                    </select>
                   </div>
 
                   {/* Medical Information */}
@@ -669,10 +636,10 @@ export default function AdmissionDashboard() {
                     </label>
                     <textarea
                       rows="3"
-                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 resize-none ${
+                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:ring-2 resize-none ${
                         isLight 
                           ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                          : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
+                          : 'border-slate-700 bg-slate-800 focus:border-blue-400 focus:ring-blue-400/20'
                       }`}
                       value={form.symptoms}
                       onChange={(e) => setField("symptoms", e.target.value)}
@@ -689,10 +656,10 @@ export default function AdmissionDashboard() {
                     </label>
                     <textarea
                       rows="3"
-                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 resize-none ${
+                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:ring-2 resize-none ${
                         isLight 
                           ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                          : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
+                          : 'border-slate-700 bg-slate-800 focus:border-blue-400 focus:ring-blue-400/20'
                       }`}
                       value={form.diagnosis}
                       onChange={(e) => setField("diagnosis", e.target.value)}
@@ -709,10 +676,10 @@ export default function AdmissionDashboard() {
                     </label>
                     <textarea
                       rows="3"
-                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all focus:ring-2 resize-none ${
+                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-colors focus:ring-2 resize-none ${
                         isLight 
                           ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                          : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
+                          : 'border-slate-700 bg-slate-800 focus:border-blue-400 focus:ring-blue-400/20'
                       }`}
                       value={form.treatment_summary}
                       onChange={(e) => setField("treatment_summary", e.target.value)}
@@ -721,12 +688,12 @@ export default function AdmissionDashboard() {
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t ${
-                    isLight ? 'border-slate-200' : 'border-slate-700'
-                  }">
+                  <div className={`flex flex-wrap items-center justify-end gap-3 pt-4 border-t ${
+                    isLight ? "border-slate-200" : "border-slate-700"
+                  }`}>
                     <button
                       onClick={onAssignDoctor}
-                      className="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold text-sm transition-all duration-300 hover:shadow-lg hover:shadow-purple-500/30 hover:-translate-y-0.5"
+                      className="flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 text-white font-semibold text-sm transition-colors hover:bg-blue-700"
                     >
                       <MedicalServicesIcon sx={{ fontSize: 18 }} />
                       Assign Doctor
@@ -734,11 +701,11 @@ export default function AdmissionDashboard() {
                     
                     <button
                       onClick={back}
-                      className="flex items-center gap-2 px-5 py-3 rounded-xl border text-sm font-bold transition-all duration-300 hover:-translate-y-0.5 ${
+                      className={`flex items-center gap-2 px-5 py-3 rounded-xl border text-sm font-semibold transition-colors ${
                         isLight 
-                          ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' 
-                          : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
-                      }"
+                          ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50" 
+                          : "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
+                      }`}
                     >
                       <CancelIcon sx={{ fontSize: 18 }} />
                       Cancel
@@ -747,7 +714,7 @@ export default function AdmissionDashboard() {
                     <button
                       onClick={saveAdmission}
                       disabled={saving}
-                      className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold text-sm transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/30 hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
+                      className="flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-sm transition-colors hover:bg-emerald-700 disabled:opacity-50"
                     >
                       <SaveIcon sx={{ fontSize: 18 }} />
                       {saving ? "Saving..." : "Save Admission"}
@@ -763,17 +730,17 @@ export default function AdmissionDashboard() {
       {/* Doctor Assignment Panel */}
       {doctorPanelOpen && (
         <div 
-          className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex justify-end bg-black/40"
           onClick={() => setDoctorPanelOpen(false)}
         >
           <div
-            className={`w-full max-w-md h-screen overflow-y-auto border-l shadow-2xl animate-slideIn ${
+            className={`w-full max-w-md h-screen overflow-y-auto border-l shadow-lg ${
               isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-700'
             }`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className={`sticky top-0 flex items-center justify-between gap-4 p-4 border-b backdrop-blur-xl ${
-              isLight ? 'bg-white/80 border-slate-200' : 'bg-slate-900/80 border-slate-700'
+            <div className={`sticky top-0 flex items-center justify-between gap-4 p-4 border-b ${
+              isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
             }`}>
               <h3 className="text-lg font-bold flex items-center gap-2">
                 <MedicalServicesIcon sx={{ fontSize: 20, color: '#8b5cf6' }} />
@@ -781,7 +748,7 @@ export default function AdmissionDashboard() {
               </h3>
               <button
                 onClick={() => setDoctorPanelOpen(false)}
-                className={`p-2 rounded-lg transition-all hover:scale-110 ${
+                className={`p-2 rounded-lg transition-colors ${
                   isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
                 }`}
               >
@@ -793,10 +760,10 @@ export default function AdmissionDashboard() {
               {/* Search */}
               <div className="relative mb-4">
                 <input
-                  className={`w-full rounded-xl border px-4 py-3 pl-10 text-sm outline-none transition-all focus:ring-2 ${
+                  className={`w-full rounded-xl border px-4 py-3 pl-10 text-sm outline-none transition-colors focus:ring-2 ${
                     isLight 
                       ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                      : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
+                      : 'border-slate-700 bg-slate-800 focus:border-blue-400 focus:ring-blue-400/20'
                   }`}
                   type="search"
                   placeholder="Search doctors..."
@@ -850,12 +817,12 @@ export default function AdmissionDashboard() {
                       return (
                         <div
                           key={doctor.id}
-                          className={`p-4 rounded-xl border transition-all duration-300 hover:shadow-lg ${
+                          className={`p-4 rounded-xl border transition-colors ${
                             isAssigned
-                              ? 'border-emerald-500/50 bg-gradient-to-r from-emerald-500/10 to-green-500/10'
+                              ? "border-emerald-300 bg-emerald-50"
                               : isLight
                                 ? 'border-slate-200 bg-white hover:border-slate-300'
-                                : 'border-slate-700 bg-slate-800/50 hover:border-slate-600'
+                                : 'border-slate-700 bg-slate-800 hover:border-slate-600'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-3">
@@ -898,10 +865,10 @@ export default function AdmissionDashboard() {
                             <button
                               onClick={() => assignDoctor(doctor)}
                               disabled={isWorking || isAssigned}
-                              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${
+                              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
                                 isAssigned
-                                  ? 'bg-gradient-to-r from-emerald-500 to-green-500 text-white cursor-default'
-                                  : 'bg-gradient-to-r from-blue-500 to-purple-500 text-white hover:shadow-lg hover:shadow-blue-500/30 hover:-translate-y-0.5 disabled:opacity-50'
+                                  ? "bg-emerald-600 text-white cursor-default"
+                                  : "bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
                               }`}
                             >
                               {isWorking ? "..." : isAssigned ? "Assigned" : "Assign"}
@@ -918,39 +885,6 @@ export default function AdmissionDashboard() {
         </div>
       )}
 
-      <style jsx>{`
-        @keyframes blob {
-          0% { transform: translate(0px, 0px) scale(1); }
-          33% { transform: translate(30px, -50px) scale(1.1); }
-          66% { transform: translate(-20px, 20px) scale(0.9); }
-          100% { transform: translate(0px, 0px) scale(1); }
-        }
-        
-        @keyframes slideIn {
-          from {
-            transform: translateX(100%);
-          }
-          to {
-            transform: translateX(0);
-          }
-        }
-        
-        .animate-blob {
-          animation: blob 7s infinite;
-        }
-        
-        .animation-delay-2000 {
-          animation-delay: 2s;
-        }
-        
-        .animation-delay-4000 {
-          animation-delay: 4s;
-        }
-        
-        .animate-slideIn {
-          animation: slideIn 0.3s ease-out;
-        }
-      `}</style>
     </div>
   );
 }

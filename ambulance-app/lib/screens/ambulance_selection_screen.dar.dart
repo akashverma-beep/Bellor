@@ -71,6 +71,15 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   static const Color _warningAmber = Color(0xFFFFAA33);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
+  static const List<String> _hindiFontFallbacks = <String>[
+    'Noto Sans Devanagari',
+    'Hind',
+    'Kohinoor Devanagari',
+    'Lohit Devanagari',
+    'Nirmala UI',
+    'Mangal',
+    'sans-serif',
+  ];
   static final Color _glassWhite = Colors.white.withOpacity(0.08);
   static final Color _glassBorder = Colors.white.withOpacity(0.19);
 
@@ -667,6 +676,11 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   }
 
   Widget _buildSectionTitle() {
+    final useHindiTypography = context.isHindi;
+    final sectionTitle = useHindiTypography
+        ? '\u090f\u092e\u094d\u092c\u0941\u0932\u0947\u0902\u0938 \u090f\u0935\u0902 \u091a\u093e\u0932\u0915 \u091a\u0941\u0928\u0947\u0902'
+        : 'Select Ambulance & Driver';
+
     return SlideTransition(
       position: _slideUpAnimation,
       child: FadeTransition(
@@ -742,22 +756,42 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: AppText(
-                          "Select Ambulance & Driver",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.3,
-                            height: 1.2,
-                            shadows: [
-                              Shadow(
-                                color: _accentCyan.withOpacity(
-                                  0.5 * _textGlowAnimation.value,
-                                ),
-                                blurRadius: 10,
-                              ),
-                            ],
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: AppText(
+                            sectionTitle,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.visible,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: useHindiTypography ? 20 : 22,
+                              fontWeight: useHindiTypography
+                                  ? FontWeight.w700
+                                  : FontWeight.w900,
+                              letterSpacing: useHindiTypography ? 0.0 : 0.3,
+                              height: useHindiTypography ? 1.34 : 1.2,
+                              fontFamily: useHindiTypography
+                                  ? 'Noto Sans Devanagari'
+                                  : null,
+                              fontFamilyFallback: useHindiTypography
+                                  ? _hindiFontFallbacks
+                                  : null,
+                              leadingDistribution: useHindiTypography
+                                  ? TextLeadingDistribution.proportional
+                                  : null,
+                              shadows: useHindiTypography
+                                  ? null
+                                  : [
+                                      Shadow(
+                                        color: _accentCyan.withOpacity(
+                                          0.5 * _textGlowAnimation.value,
+                                        ),
+                                        blurRadius: 10,
+                                      ),
+                                    ],
+                            ),
                           ),
                         ),
                       ),
@@ -781,6 +815,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   }
 
   Widget _buildAmbulanceDropdown() {
+    final useHindiTypography = context.isHindi;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -797,11 +833,24 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
               ),
               const SizedBox(width: 8),
               AppText(
-                'Ambulance Vehicle',
+                useHindiTypography
+                    ? '\u090f\u092e\u094d\u092c\u0941\u0932\u0947\u0902\u0938 \u0935\u093e\u0939\u0928'
+                    : 'Ambulance Vehicle',
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.9),
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
+                  fontFamily: useHindiTypography
+                      ? 'Noto Sans Devanagari'
+                      : null,
+                  fontFamilyFallback: useHindiTypography
+                      ? _hindiFontFallbacks
+                      : null,
+                  letterSpacing: useHindiTypography ? 0.0 : null,
+                  height: useHindiTypography ? 1.34 : null,
+                  leadingDistribution: useHindiTypography
+                      ? TextLeadingDistribution.proportional
+                      : null,
                 ),
               ),
             ],
@@ -915,6 +964,19 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                       color: Colors.white.withOpacity(0.6),
                                       fontSize: 16,
                                       fontWeight: FontWeight.w500,
+                                      fontFamily: useHindiTypography
+                                          ? 'Noto Sans Devanagari'
+                                          : null,
+                                      fontFamilyFallback: useHindiTypography
+                                          ? _hindiFontFallbacks
+                                          : null,
+                                      letterSpacing: useHindiTypography
+                                          ? 0.0
+                                          : null,
+                                      height: useHindiTypography ? 1.34 : null,
+                                      leadingDistribution: useHindiTypography
+                                          ? TextLeadingDistribution.proportional
+                                          : null,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -923,6 +985,19 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                     style: TextStyle(
                                       color: Colors.white.withOpacity(0.5),
                                       fontSize: 12,
+                                      fontFamily: useHindiTypography
+                                          ? 'Noto Sans Devanagari'
+                                          : null,
+                                      fontFamilyFallback: useHindiTypography
+                                          ? _hindiFontFallbacks
+                                          : null,
+                                      letterSpacing: useHindiTypography
+                                          ? 0.0
+                                          : null,
+                                      height: useHindiTypography ? 1.34 : null,
+                                      leadingDistribution: useHindiTypography
+                                          ? TextLeadingDistribution.proportional
+                                          : null,
                                     ),
                                   ),
                                 ],
@@ -984,17 +1059,54 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                               controller: _ambulanceSearchController,
                               focusNode: _ambulanceSearchFocus,
                               onChanged: _onAmbulanceSearchChanged,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 14,
+                                fontWeight: useHindiTypography
+                                    ? FontWeight.w500
+                                    : null,
+                                fontFamily: useHindiTypography ? 'Hind' : null,
+                                fontFamilyFallback: useHindiTypography
+                                    ? _hindiFontFallbacks
+                                    : null,
+                                letterSpacing: useHindiTypography ? 0.0 : null,
+                                height: useHindiTypography ? 1.38 : null,
+                                leadingDistribution: useHindiTypography
+                                    ? TextLeadingDistribution.proportional
+                                    : null,
                               ),
+                              strutStyle: useHindiTypography
+                                  ? const StrutStyle(
+                                      fontFamily: 'Hind',
+                                      fontFamilyFallback: _hindiFontFallbacks,
+                                      height: 1.38,
+                                      leading: 0.12,
+                                      forceStrutHeight: false,
+                                    )
+                                  : null,
                               decoration: InputDecoration(
                                 hintText: context.tr(
                                   'Search ambulance by number, type...',
                                 ),
                                 hintStyle: TextStyle(
-                                  color: Colors.white.withOpacity(0.6),
-                                  fontSize: 13,
+                                  color: const Color(0xFFF0F4FA),
+                                  fontSize: 14,
+                                  fontWeight: useHindiTypography
+                                      ? FontWeight.w500
+                                      : null,
+                                  fontFamily: useHindiTypography
+                                      ? 'Hind'
+                                      : null,
+                                  fontFamilyFallback: useHindiTypography
+                                      ? _hindiFontFallbacks
+                                      : null,
+                                  letterSpacing: useHindiTypography
+                                      ? 0.0
+                                      : null,
+                                  height: useHindiTypography ? 1.38 : null,
+                                  leadingDistribution: useHindiTypography
+                                      ? TextLeadingDistribution.proportional
+                                      : null,
                                 ),
                                 prefixIcon: Icon(
                                   Icons.search_rounded,
@@ -1305,6 +1417,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   }
 
   Widget _buildDriverDropdown() {
+    final useHindiTypography = context.isHindi;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -1322,6 +1436,17 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                   color: Colors.white.withOpacity(0.9),
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
+                  fontFamily: useHindiTypography
+                      ? 'Noto Sans Devanagari'
+                      : null,
+                  fontFamilyFallback: useHindiTypography
+                      ? _hindiFontFallbacks
+                      : null,
+                  letterSpacing: useHindiTypography ? 0.0 : null,
+                  height: useHindiTypography ? 1.34 : null,
+                  leadingDistribution: useHindiTypography
+                      ? TextLeadingDistribution.proportional
+                      : null,
                 ),
               ),
             ],
@@ -1381,7 +1506,9 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                           ),
                                         ),
                                         child: AppText(
-                                          'ASSIGNED',
+                                          context.isHindi
+                                              ? 'नियुक्त'
+                                              : 'ASSIGNED',
                                           style: TextStyle(
                                             color: _primaryBlue,
                                             fontSize: 10,
@@ -1433,6 +1560,19 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                       color: Colors.white.withOpacity(0.6),
                                       fontSize: 16,
                                       fontWeight: FontWeight.w500,
+                                      fontFamily: useHindiTypography
+                                          ? 'Noto Sans Devanagari'
+                                          : null,
+                                      fontFamilyFallback: useHindiTypography
+                                          ? _hindiFontFallbacks
+                                          : null,
+                                      letterSpacing: useHindiTypography
+                                          ? 0.0
+                                          : null,
+                                      height: useHindiTypography ? 1.34 : null,
+                                      leadingDistribution: useHindiTypography
+                                          ? TextLeadingDistribution.proportional
+                                          : null,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -1441,6 +1581,19 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                     style: TextStyle(
                                       color: Colors.white.withOpacity(0.5),
                                       fontSize: 12,
+                                      fontFamily: useHindiTypography
+                                          ? 'Noto Sans Devanagari'
+                                          : null,
+                                      fontFamilyFallback: useHindiTypography
+                                          ? _hindiFontFallbacks
+                                          : null,
+                                      letterSpacing: useHindiTypography
+                                          ? 0.0
+                                          : null,
+                                      height: useHindiTypography ? 1.34 : null,
+                                      leadingDistribution: useHindiTypography
+                                          ? TextLeadingDistribution.proportional
+                                          : null,
                                     ),
                                   ),
                                 ],
@@ -1502,17 +1655,54 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                               controller: _driverSearchController,
                               focusNode: _driverSearchFocus,
                               onChanged: _onDriverSearchChanged,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 14,
+                                fontWeight: useHindiTypography
+                                    ? FontWeight.w500
+                                    : null,
+                                fontFamily: useHindiTypography ? 'Hind' : null,
+                                fontFamilyFallback: useHindiTypography
+                                    ? _hindiFontFallbacks
+                                    : null,
+                                letterSpacing: useHindiTypography ? 0.0 : null,
+                                height: useHindiTypography ? 1.38 : null,
+                                leadingDistribution: useHindiTypography
+                                    ? TextLeadingDistribution.proportional
+                                    : null,
                               ),
+                              strutStyle: useHindiTypography
+                                  ? const StrutStyle(
+                                      fontFamily: 'Hind',
+                                      fontFamilyFallback: _hindiFontFallbacks,
+                                      height: 1.38,
+                                      leading: 0.12,
+                                      forceStrutHeight: false,
+                                    )
+                                  : null,
                               decoration: InputDecoration(
                                 hintText: context.tr(
                                   'Search driver by name, phone...',
                                 ),
                                 hintStyle: TextStyle(
-                                  color: Colors.white.withOpacity(0.6),
-                                  fontSize: 13,
+                                  color: const Color(0xFFF0F4FA),
+                                  fontSize: 14,
+                                  fontWeight: useHindiTypography
+                                      ? FontWeight.w500
+                                      : null,
+                                  fontFamily: useHindiTypography
+                                      ? 'Hind'
+                                      : null,
+                                  fontFamilyFallback: useHindiTypography
+                                      ? _hindiFontFallbacks
+                                      : null,
+                                  letterSpacing: useHindiTypography
+                                      ? 0.0
+                                      : null,
+                                  height: useHindiTypography ? 1.38 : null,
+                                  leadingDistribution: useHindiTypography
+                                      ? TextLeadingDistribution.proportional
+                                      : null,
                                 ),
                                 prefixIcon: Icon(
                                   Icons.search_rounded,

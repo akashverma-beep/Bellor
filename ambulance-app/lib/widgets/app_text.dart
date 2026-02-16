@@ -2,15 +2,37 @@ import 'package:ambulance_app/localization/language_scope.dart';
 import 'package:flutter/material.dart';
 
 class AppText extends StatelessWidget {
-  static const double _hindiLineHeight = 1.36;
+  static const double _hindiLineHeight = 1.32;
   static const double _defaultLineHeight = 1.22;
+  static const String _hindiPrimaryFont = 'Noto Sans Devanagari';
+  static const List<String> _hindiFontFallbacks = <String>[
+    'Noto Sans Devanagari',
+    'Hind',
+    'Kohinoor Devanagari',
+    'Lohit Devanagari',
+    'Nirmala UI',
+    'Mangal',
+    'sans-serif',
+  ];
   static final RegExp _devanagariPattern = RegExp(r'[\u0900-\u097F]');
   static const Locale _hindiLocale = Locale('hi', 'IN');
-  static const TextHeightBehavior _stableTextHeight = TextHeightBehavior(
+  static const TextHeightBehavior _hindiTextHeight = TextHeightBehavior(
     applyHeightToFirstAscent: true,
     applyHeightToLastDescent: true,
     leadingDistribution: TextLeadingDistribution.proportional,
   );
+  static const TextHeightBehavior _defaultTextHeight = TextHeightBehavior(
+    applyHeightToFirstAscent: true,
+    applyHeightToLastDescent: true,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  static Color? _solidTextColor(Color? color) {
+    if (color == null || color.a >= 0.999) {
+      return color;
+    }
+    return color.withValues(alpha: 1.0);
+  }
 
   const AppText(
     this.data, {
@@ -52,20 +74,42 @@ class AppText extends StatelessWidget {
         ? null
         : context.tr(semanticsLabel!);
     final hasDevanagari = _devanagariPattern.hasMatch(translatedData);
-    final useHindiTypography = context.isHindi || hasDevanagari;
+    // Apply Hindi typography only for Devanagari text to keep embedded
+    // English words visually stable when app locale is Hindi.
+    final useHindiTypography = hasDevanagari;
     final targetLineHeight = useHindiTypography
         ? _hindiLineHeight
         : _defaultLineHeight;
+    final inheritedStyle = DefaultTextStyle.of(context).style;
+    final effectiveStyle = inheritedStyle.merge(style);
+    final effectiveLineHeight = effectiveStyle.height;
 
     final normalizedLetterSpacing = useHindiTypography
-        ? ((style?.letterSpacing ?? 0) > 0 ? 0.0 : style?.letterSpacing)
-        : style?.letterSpacing;
+        ? 0.0
+        : effectiveStyle.letterSpacing;
+    final normalizedColor = useHindiTypography
+        ? _solidTextColor(effectiveStyle.color)
+        : effectiveStyle.color;
 
-    final resolvedStyle = (style ?? const TextStyle()).copyWith(
-      height: style?.height ?? targetLineHeight,
+    final normalizedHeight = useHindiTypography
+        ? ((effectiveLineHeight == null ||
+                  effectiveLineHeight < targetLineHeight)
+              ? targetLineHeight
+              : effectiveLineHeight)
+        : (effectiveLineHeight ?? targetLineHeight);
+
+    final resolvedStyle = effectiveStyle.copyWith(
+      fontFamily: useHindiTypography
+          ? _hindiPrimaryFont
+          : effectiveStyle.fontFamily,
+      fontFamilyFallback: useHindiTypography
+          ? _hindiFontFallbacks
+          : effectiveStyle.fontFamilyFallback,
+      color: normalizedColor,
+      height: normalizedHeight,
       letterSpacing: normalizedLetterSpacing,
       leadingDistribution:
-          style?.leadingDistribution ??
+          effectiveStyle.leadingDistribution ??
           (useHindiTypography
               ? TextLeadingDistribution.proportional
               : TextLeadingDistribution.even),
@@ -73,12 +117,21 @@ class AppText extends StatelessWidget {
 
     final resolvedStrut =
         strutStyle ??
-        StrutStyle.fromTextStyle(
-          resolvedStyle,
-          height: resolvedStyle.height,
-          forceStrutHeight: false,
-          leading: useHindiTypography ? 0.15 : 0.0,
-        );
+        (useHindiTypography
+            ? StrutStyle(
+                fontFamily: _hindiPrimaryFont,
+                fontFamilyFallback: _hindiFontFallbacks,
+                fontSize: resolvedStyle.fontSize,
+                height: resolvedStyle.height,
+                forceStrutHeight: false,
+                leading: 0.08,
+              )
+            : StrutStyle.fromTextStyle(
+                resolvedStyle,
+                height: resolvedStyle.height,
+                forceStrutHeight: false,
+                leading: 0.0,
+              ));
 
     return Text(
       translatedData,
@@ -93,7 +146,9 @@ class AppText extends StatelessWidget {
       maxLines: maxLines,
       semanticsLabel: translatedSemantics,
       textWidthBasis: textWidthBasis,
-      textHeightBehavior: textHeightBehavior ?? _stableTextHeight,
+      textHeightBehavior:
+          textHeightBehavior ??
+          (useHindiTypography ? _hindiTextHeight : _defaultTextHeight),
       selectionColor: selectionColor,
     );
   }

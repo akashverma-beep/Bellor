@@ -14,7 +14,25 @@ Future<void> main() async {
 class BellorApp extends StatelessWidget {
   const BellorApp({super.key, required this.languageController});
 
+  static const String _hindiPrimaryFont = 'Noto Sans Devanagari';
+  static const List<String> _hindiFallbackFonts = <String>[
+    'Noto Sans Devanagari',
+    'Hind',
+    'Kohinoor Devanagari',
+    'Lohit Devanagari',
+    'Nirmala UI',
+    'Mangal',
+    'sans-serif',
+  ];
+
   final LanguageController languageController;
+
+  Color? _solidTextColor(Color? color, {required bool isHindi}) {
+    if (!isHindi || color == null || color.a >= 0.999) {
+      return color;
+    }
+    return color.withValues(alpha: 1.0);
+  }
 
   TextStyle? _normalizeTextStyle(
     TextStyle? style,
@@ -25,12 +43,21 @@ class BellorApp extends StatelessWidget {
       return null;
     }
 
-    final normalizedLetterSpacing = isHindi
-        ? ((style.letterSpacing ?? 0) > 0 ? 0.0 : style.letterSpacing)
-        : style.letterSpacing;
+    final normalizedLetterSpacing = isHindi ? 0.0 : style.letterSpacing;
+    final normalizedHeight = isHindi
+        ? ((style.height == null || style.height! < lineHeight)
+              ? lineHeight
+              : style.height)
+        : (style.height ?? lineHeight);
+    final normalizedColor = _solidTextColor(style.color, isHindi: isHindi);
 
     return style.copyWith(
-      height: style.height ?? lineHeight,
+      fontFamily: isHindi ? _hindiPrimaryFont : style.fontFamily,
+      fontFamilyFallback: isHindi
+          ? _hindiFallbackFonts
+          : style.fontFamilyFallback,
+      color: normalizedColor,
+      height: normalizedHeight,
       letterSpacing: normalizedLetterSpacing,
       leadingDistribution:
           style.leadingDistribution ??
@@ -125,9 +152,12 @@ class BellorApp extends StatelessWidget {
   }
 
   ThemeData _buildTheme({required bool isHindi}) {
-    const hindiPrimaryFont = 'Noto Sans Devanagari';
-    const englishPrimaryFont = 'Inter';
-    final lineHeight = isHindi ? 1.36 : 1.2;
+    const englishPrimaryFont = 'Roboto';
+    final primaryFont = isHindi ? _hindiPrimaryFont : englishPrimaryFont;
+    final primaryFontFallbacks = isHindi
+        ? _hindiFallbackFonts
+        : const <String>[englishPrimaryFont];
+    final lineHeight = isHindi ? 1.32 : 1.2;
 
     final base = ThemeData(
       colorScheme: ColorScheme.fromSeed(
@@ -135,34 +165,21 @@ class BellorApp extends StatelessWidget {
         brightness: Brightness.dark,
       ),
       useMaterial3: true,
-      fontFamily: isHindi ? hindiPrimaryFont : englishPrimaryFont,
+      fontFamily: primaryFont,
     );
-
-    const hindiFallbackFonts = <String>[
-      'Noto Sans Devanagari',
-      'Kohinoor Devanagari',
-      'Lohit Devanagari',
-      'Nirmala UI',
-      'Mangal',
-      'sans-serif',
-    ];
 
     final localizedTextTheme = _applyLineHeight(
       base.textTheme.apply(
-        fontFamily: isHindi ? hindiPrimaryFont : englishPrimaryFont,
-        fontFamilyFallback: isHindi
-            ? hindiFallbackFonts
-            : const <String>[englishPrimaryFont],
+        fontFamily: primaryFont,
+        fontFamilyFallback: primaryFontFallbacks,
       ),
       lineHeight,
       isHindi: isHindi,
     );
     final localizedPrimaryTextTheme = _applyLineHeight(
       base.primaryTextTheme.apply(
-        fontFamily: isHindi ? hindiPrimaryFont : englishPrimaryFont,
-        fontFamilyFallback: isHindi
-            ? hindiFallbackFonts
-            : const <String>[englishPrimaryFont],
+        fontFamily: primaryFont,
+        fontFamilyFallback: primaryFontFallbacks,
       ),
       lineHeight,
       isHindi: isHindi,
@@ -170,10 +187,10 @@ class BellorApp extends StatelessWidget {
 
     final stableTextStyle = TextStyle(
       height: lineHeight,
-      letterSpacing: isHindi ? 0 : null,
       leadingDistribution: isHindi
           ? TextLeadingDistribution.proportional
           : TextLeadingDistribution.even,
+      letterSpacing: isHindi ? 0.0 : null,
     );
 
     return base.copyWith(
@@ -182,7 +199,7 @@ class BellorApp extends StatelessWidget {
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         hintStyle: _normalizeTextStyle(
           base.inputDecorationTheme.hintStyle ??
-              TextStyle(color: Colors.white.withOpacity(0.6)),
+              const TextStyle(color: Color(0xFFE3E8F0)),
           lineHeight,
           isHindi: isHindi,
         ),
@@ -211,9 +228,10 @@ class BellorApp extends StatelessWidget {
       child: AnimatedBuilder(
         animation: languageController,
         builder: (context, _) {
+          final isHindi = languageController.isHindi;
           return MaterialApp(
             title: 'BELLOR Emergency System',
-            theme: _buildTheme(isHindi: languageController.isHindi),
+            theme: _buildTheme(isHindi: isHindi),
             locale: languageController.locale,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [
