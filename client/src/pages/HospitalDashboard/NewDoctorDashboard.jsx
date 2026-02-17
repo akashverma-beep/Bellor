@@ -200,7 +200,7 @@ export default function NewDoctorDashboard() {
 
   const InputField = ({ label, icon: Icon, field, type = "text", placeholder, required = false, pattern, maxLength }) => (
     <div className="group">
-      <label className={`mb-2 flex items-center gap-1 text-xs font-black uppercase tracking-wide ${
+      <label className={`mb-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide ${
         isLight ? 'text-slate-700' : 'text-slate-300'
       }`}>
         {Icon && <Icon sx={{ fontSize: 14 }} />}
@@ -215,11 +215,11 @@ export default function NewDoctorDashboard() {
           required={required}
           maxLength={maxLength}
           pattern={pattern}
-          className={`w-full rounded-xl border px-4 py-3.5 text-sm font-bold outline-none transition-all duration-300 
-            focus:ring-2 focus:scale-[1.01] group-hover:shadow-md
+          className={`w-full rounded-xl border px-4 py-3 text-sm font-medium outline-none transition-colors
+            focus:ring-2
             ${isLight 
               ? 'bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20' 
-              : 'bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white'
+              : 'bg-slate-800 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white'
             } 
             ${getFieldStatus(field) === "error" 
               ? 'border-red-400 focus:ring-red-500/20' 
@@ -244,20 +244,12 @@ export default function NewDoctorDashboard() {
   );
 
   return (
-    <div className={`relative min-h-screen overflow-hidden ${
-      isLight 
-        ? 'bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100' 
-        : 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950'
+    <div className={`relative min-h-screen ${
+      isLight ? "bg-slate-50" : "bg-slate-950"
     }`}>
-      {/* Animated Background */}
-      <div className="fixed inset-0 overflow-hidden">
-        <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob" />
-        <div className="absolute top-0 -right-4 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000" />
-        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000" />
-      </div>
 
       {/* Main Content */}
-      <div className={`relative z-10 min-h-screen p-4 lg:p-6 transition-opacity duration-700 ${
+      <div className={`relative z-10 min-h-screen p-4 lg:p-6 transition-opacity duration-300 ${
         isPageLoaded ? "opacity-100" : "opacity-0"
       }`}>
         <div className="mx-auto max-w-[1600px]">
@@ -265,23 +257,23 @@ export default function NewDoctorDashboard() {
           <div className="mb-6 lg:mb-8 flex flex-wrap items-center justify-between gap-4">
             <button
               onClick={handleCancel}
-              className={`group flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-all duration-300 hover:-translate-x-1 hover:shadow-lg ${
+              className={`group flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors ${
                 isLight 
-                  ? 'border-slate-200 bg-white/90 text-slate-700 hover:bg-white' 
-                  : 'border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800'
+                  ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' 
+                  : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
               }`}
             >
-              <ArrowBackIcon sx={{ fontSize: 18 }} className="group-hover:-translate-x-1 transition-transform" />
+              <ArrowBackIcon sx={{ fontSize: 18 }} />
               Back
             </button>
 
             <div className="flex items-center gap-3">
               <button
                 onClick={toggleTheme}
-                className={`p-2.5 rounded-xl border transition-all duration-300 hover:scale-110 ${
+                className={`p-2.5 rounded-xl border transition-colors ${
                   isLight 
-                    ? 'border-slate-200 bg-white/90 text-slate-700 hover:bg-white' 
-                    : 'border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800'
+                    ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' 
+                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
                 }`}
               >
                 {theme === "light" ? <DarkModeIcon sx={{ fontSize: 20 }} /> : <LightModeIcon sx={{ fontSize: 20 }} />}
@@ -291,17 +283,17 @@ export default function NewDoctorDashboard() {
 
           {/* Title Section */}
           <div className="mb-6 lg:mb-8">
-            <h1 className="text-3xl lg:text-4xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+            <h1 className={`text-2xl lg:text-3xl font-semibold ${
+              isLight ? "text-slate-900" : "text-white"
+            }`}>
               Doctor Registration
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <span className={`px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-blue-500 to-purple-500 text-white`}>
+              <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${
+                isLight ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-blue-900/30 text-blue-300 border-blue-700"
+              }`}>
                 <MedicalServicesIcon sx={{ fontSize: 12, mr: 0.5 }} />
                 New Registration
-              </span>
-              <span className={`text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                <AccessTimeIcon sx={{ fontSize: 14, mr: 0.5 }} />
-                {new Date().toLocaleDateString()} {new Date().toLocaleTimeString()}
               </span>
             </div>
           </div>
@@ -316,17 +308,17 @@ export default function NewDoctorDashboard() {
                 {formProgress}%
               </span>
             </div>
-            <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div className={`h-2 rounded-full overflow-hidden ${isLight ? "bg-slate-200" : "bg-slate-700"}`}>
               <div 
-                className="h-full rounded-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-500"
+                className="h-full rounded-full bg-emerald-500 transition-all duration-500"
                 style={{ width: `${formProgress}%` }}
               />
             </div>
           </div>
 
           {/* Main Form Card */}
-          <div className={`rounded-2xl border shadow-2xl backdrop-blur-xl overflow-hidden ${
-            isLight ? 'bg-white/95 border-slate-200' : 'bg-slate-900/95 border-slate-700'
+          <div className={`rounded-xl border shadow-sm overflow-hidden ${
+            isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-700'
           }`}>
             {/* Form Header */}
             <div className={`p-4 lg:p-6 border-b ${
@@ -342,9 +334,9 @@ export default function NewDoctorDashboard() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => setActiveTab("basic")}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${
+                    className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
                       activeTab === "basic"
-                        ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
+                        ? 'bg-emerald-500 text-white'
                         : isLight
                           ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                           : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -354,9 +346,9 @@ export default function NewDoctorDashboard() {
                   </button>
                   <button
                     onClick={() => setActiveTab("professional")}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${
+                    className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
                       activeTab === "professional"
-                        ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
+                        ? 'bg-emerald-500 text-white'
                         : isLight
                           ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                           : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -366,9 +358,9 @@ export default function NewDoctorDashboard() {
                   </button>
                   <button
                     onClick={() => setActiveTab("availability")}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${
+                    className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
                       activeTab === "availability"
-                        ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
+                        ? 'bg-emerald-500 text-white'
                         : isLight
                           ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                           : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -384,16 +376,16 @@ export default function NewDoctorDashboard() {
             <form onSubmit={submit} className="p-4 lg:p-6">
               {/* Messages */}
               {error && (
-                <div className="mb-6 flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/30">
+                <div className="mb-6 flex items-center gap-3 p-4 rounded-xl border border-red-200 bg-red-50">
                   <WarningIcon sx={{ fontSize: 20, color: '#ef4444' }} />
-                  <span className="text-sm font-bold text-red-500">{error}</span>
+                  <span className="text-sm font-semibold text-red-700">{error}</span>
                 </div>
               )}
               
               {success && (
-                <div className="mb-6 flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                <div className="mb-6 flex items-center gap-3 p-4 rounded-xl border border-emerald-200 bg-emerald-50">
                   <CheckCircleIcon sx={{ fontSize: 20, color: '#10b981' }} />
-                  <span className="text-sm font-bold text-emerald-500">{success}</span>
+                  <span className="text-sm font-semibold text-emerald-700">{success}</span>
                 </div>
               )}
 
@@ -527,11 +519,11 @@ export default function NewDoctorDashboard() {
                           type="time"
                           value={form.availabilityFrom}
                           onChange={(e) => setField("availabilityFrom", e.target.value)}
-                          className={`w-full rounded-xl border px-4 py-3.5 text-sm font-bold outline-none transition-all duration-300 
-                            focus:ring-2 focus:scale-[1.01]
+                          className={`w-full rounded-xl border px-4 py-3 text-sm font-medium outline-none transition-colors
+                            focus:ring-2
                             ${isLight 
                               ? 'bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20' 
-                              : 'bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white'
+                              : 'bg-slate-800 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white'
                             }`}
                         />
                       </div>
@@ -546,11 +538,11 @@ export default function NewDoctorDashboard() {
                           type="time"
                           value={form.availabilityTo}
                           onChange={(e) => setField("availabilityTo", e.target.value)}
-                          className={`w-full rounded-xl border px-4 py-3.5 text-sm font-bold outline-none transition-all duration-300 
-                            focus:ring-2 focus:scale-[1.01]
+                          className={`w-full rounded-xl border px-4 py-3 text-sm font-medium outline-none transition-colors
+                            focus:ring-2
                             ${isLight 
                               ? 'bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20' 
-                              : 'bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white'
+                              : 'bg-slate-800 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white'
                             }`}
                         />
                       </div>
@@ -591,11 +583,11 @@ export default function NewDoctorDashboard() {
                   type="button"
                   onClick={handleCancel}
                   disabled={saving}
-                  className="flex items-center justify-center gap-2 rounded-xl border px-6 py-3.5 text-sm font-bold transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 ${
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-6 py-3 text-sm font-semibold transition-colors disabled:opacity-50 ${
                     isLight 
                       ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' 
                       : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
-                  }"
+                  }`}
                 >
                   <CancelIcon sx={{ fontSize: 18 }} />
                   Cancel
@@ -604,7 +596,7 @@ export default function NewDoctorDashboard() {
                 <button
                   type="submit"
                   disabled={saving || !form.doctorId || !form.name || !form.mobile || !form.department || !form.email}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl disabled:opacity-50 disabled:hover:translate-y-0"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
                 >
                   {saving ? (
                     <>
@@ -624,7 +616,7 @@ export default function NewDoctorDashboard() {
 
           {/* Quick Tips */}
           <div className={`mt-6 p-4 rounded-xl border ${
-            isLight ? 'bg-white/80 border-slate-200' : 'bg-slate-800/80 border-slate-700'
+            isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-700'
           }`}>
             <div className="flex items-start gap-3">
               <InfoIcon sx={{ fontSize: 20, color: '#3b82f6' }} />
@@ -643,27 +635,6 @@ export default function NewDoctorDashboard() {
           </div>
         </div>
       </div>
-
-      <style jsx>{`
-        @keyframes blob {
-          0% { transform: translate(0px, 0px) scale(1); }
-          33% { transform: translate(30px, -50px) scale(1.1); }
-          66% { transform: translate(-20px, 20px) scale(0.9); }
-          100% { transform: translate(0px, 0px) scale(1); }
-        }
-        
-        .animate-blob {
-          animation: blob 7s infinite;
-        }
-        
-        .animation-delay-2000 {
-          animation-delay: 2s;
-        }
-        
-        .animation-delay-4000 {
-          animation-delay: 4s;
-        }
-      `}</style>
     </div>
   );
 }

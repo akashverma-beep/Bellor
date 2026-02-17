@@ -6,7 +6,7 @@ const Patient = require("./Patient");
 const EmergencyTrip = require("./EmergencyTrip");
 const GPSLog = require("./GPSLog");
 const PatientVital = require("./PatientVital");
-const PatientMedicine = require("./PatientMedicine");
+const PatientMedicine = require("./PatientMedicines");
 const PatientReport = require("./PatientReport");
 const Medicine = require("./Medicine"); 
 
