@@ -14,7 +14,9 @@ import LightModeIcon from "@mui/icons-material/LightMode";
 import LogoutIcon from "@mui/icons-material/Logout";
 import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
+import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
 import AssessmentIcon from '@mui/icons-material/Assessment';
+import bellorLogo from "../../assets/images/logo.png";
 
 const iconMap = {
   // Severity icons
@@ -59,7 +61,9 @@ export default function Sidebar({
   collapsed = false,
   onToggleCollapse,
   compactMode = false,
+  logoVariant = "default",
 }) {
+  const useBellorLogo = String(title || "").toLowerCase().includes("bellor");
   const getIcon = (itemId) => {
     const IconComponent = iconMap[itemId];
     if (!IconComponent) return null;
@@ -86,13 +90,23 @@ export default function Sidebar({
       {/* Hospital Row */}
       <div className={`${compactMode ? "h-16 px-2" : collapsed ? "h-[72px] px-2" : "h-[84px] px-4"} border-b ${isLight ? "border-slate-200" : "border-slate-700"}`}>
         <div className={`flex h-full ${collapsed ? "items-center justify-center" : "items-center gap-3"}`}>
-          {!collapsed && logoSrc && (
+          {!collapsed && (
             <div className="relative">
-              <img
-                src={logoSrc}
-                alt="Hospital logo"
-                className="h-10 w-10 rounded-xl object-cover ring-1 ring-slate-200"
-              />
+              {useBellorLogo ? (
+                <img
+                  src={bellorLogo}
+                  alt="Bellor logo"
+                  className="h-10 w-10 rounded-full bg-white p-0.5 object-contain ring-1 ring-slate-200"
+                />
+              ) : (
+                <div className="h-10 w-10 rounded-full bg-white ring-1 ring-slate-200 flex items-center justify-center">
+                  {logoVariant === "doctor" ? (
+                    <MedicalServicesIcon sx={{ fontSize: 22, color: "#2563eb" }} />
+                  ) : (
+                    <LocalHospitalIcon sx={{ fontSize: 22, color: "#2563eb" }} />
+                  )}
+                </div>
+              )}
             </div>
           )}
           {!collapsed && (

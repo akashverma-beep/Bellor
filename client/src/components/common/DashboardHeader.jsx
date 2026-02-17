@@ -7,6 +7,7 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import PersonIcon from '@mui/icons-material/Person';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import MenuIcon from '@mui/icons-material/Menu';
+import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
 import bellorLogo from "../../assets/images/logo.png";
 
 export default function DashboardHeader({
@@ -17,6 +18,7 @@ export default function DashboardHeader({
   onMenuClick,
   isMobileMenuOpen = false,
   brandTitle = "Bellor",
+  showBrand = true,
   compactMode = false,
 }) {
   const [showNotifications, setShowNotifications] = useState(false);
@@ -30,6 +32,7 @@ export default function DashboardHeader({
       ? "text-slate-500 hover:bg-slate-100"
       : "text-slate-400 hover:bg-slate-800"
   }`;
+  const useBellorLogo = String(brandTitle || "").toLowerCase().includes("bellor");
 
   return (
     <header className={`flex ${compactMode ? "h-16 px-2" : "h-[72px] sm:h-[84px] px-2 sm:px-3 lg:px-4"} items-center justify-between border-b ${containerCls}`}>
@@ -44,14 +47,20 @@ export default function DashboardHeader({
           <MenuIcon sx={{ fontSize: 20 }} />
         </button>
 
-        {!compactMode && (
+        {!compactMode && showBrand && (
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <div className="relative">
-            <img
-              src={bellorLogo}
-              alt="Bellor logo"
-              className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl object-cover ring-1 ring-slate-200"
-            />
+            {useBellorLogo ? (
+              <img
+                src={bellorLogo}
+                alt="Bellor logo"
+                className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-white p-0.5 object-contain ring-1 ring-slate-200"
+              />
+            ) : (
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-white ring-1 ring-slate-200 flex items-center justify-center">
+                <LocalHospitalIcon sx={{ fontSize: 20, color: "#2563eb" }} />
+              </div>
+            )}
             <div className="absolute -bottom-1 -right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-white" />
           </div>
           <div className="min-w-0 hidden sm:block">
