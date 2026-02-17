@@ -199,6 +199,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heartAttack => 'heart attack';
 
   @override
+  String get stroke => 'stroke';
+
+  @override
   String get heartRate => 'heart rate';
 
   @override
@@ -340,6 +343,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get patientOnboard => 'patient onboard';
+
+  @override
+  String get patientAdmitted => 'patient admitted';
 
   @override
   String get patientPhone => 'patient phone';

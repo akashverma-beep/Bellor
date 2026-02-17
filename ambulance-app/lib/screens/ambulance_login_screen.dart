@@ -48,6 +48,15 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
   static const Color _warningAmber = Color(0xFFFFAA33);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
+  static const List<String> _hindiFontFallbacks = <String>[
+    'Hind',
+    'Noto Sans Devanagari',
+    'Kohinoor Devanagari',
+    'Lohit Devanagari',
+    'Nirmala UI',
+    'Mangal',
+    'sans-serif',
+  ];
   static final Color _glassWhite = Colors.white.withOpacity(0.08);
   static final Color _glassBorder = Colors.white.withOpacity(0.19);
 
@@ -211,7 +220,10 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
     showDialog(
       context: context,
       barrierDismissible: false,
+      barrierColor: Colors.black.withValues(alpha: 0.72),
       builder: (context) {
+        final useHindiTypography = context.isHindi;
+
         return Dialog(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -223,7 +235,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color.fromRGBO(0, 204, 136, 0.9),
+                  Color(0xFF00CC88),
                   Color(0xFF00AA6D),
                   Color(0xFF008855),
                 ],
@@ -258,13 +270,15 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                   ),
                 ),
                 const SizedBox(height: 24),
-                const AppText(
-                  '🚑 ACCESS GRANTED',
+                AppText(
+                  useHindiTypography
+                      ? '🚑 प्रवेश स्वीकृत'
+                      : '🚑 ACCESS GRANTED',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
+                    letterSpacing: useHindiTypography ? 0.0 : 1.2,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -279,25 +293,54 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 AppText(
-                  'Role: $staffRole',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                const AppText(
                   'BELLOR Emergency Response System',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    height: 1.5,
+                    fontSize: useHindiTypography ? 18 : 16,
+                    fontWeight: useHindiTypography
+                        ? FontWeight.w400
+                        : FontWeight.w500,
+                    height: useHindiTypography ? 1.38 : 1.5,
+                    fontFamily: useHindiTypography
+                        ? 'Noto Sans Devanagari'
+                        : null,
+                    fontFamilyFallback: useHindiTypography
+                        ? const <String>[
+                            'Noto Sans Devanagari',
+                            ..._hindiFontFallbacks,
+                          ]
+                        : null,
+                    letterSpacing: useHindiTypography ? 0.0 : null,
+                    leadingDistribution: useHindiTypography
+                        ? TextLeadingDistribution.proportional
+                        : null,
                   ),
+                  strutStyle: useHindiTypography
+                      ? const StrutStyle(
+                          fontFamily: 'Noto Sans Devanagari',
+                          fontFamilyFallback: <String>[
+                            'Hind',
+                            'Kohinoor Devanagari',
+                            'Lohit Devanagari',
+                            'Nirmala UI',
+                            'Mangal',
+                            'sans-serif',
+                          ],
+                          height: 1.38,
+                          leading: 0.18,
+                          forceStrutHeight: false,
+                        )
+                      : null,
+                  textHeightBehavior: useHindiTypography
+                      ? const TextHeightBehavior(
+                          applyHeightToFirstAscent: true,
+                          applyHeightToLastDescent: true,
+                          leadingDistribution:
+                              TextLeadingDistribution.proportional,
+                        )
+                      : null,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
@@ -554,6 +597,8 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
     required TextEditingController controller,
     bool isPassword = false,
   }) {
+    final useHindiTypography = context.isHindi;
+
     return AnimatedBuilder(
       animation: _fieldRevealAnimation,
       builder: (context, child) {
@@ -588,17 +633,37 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
           TextField(
             controller: controller,
             obscureText: isPassword && !_isPasswordVisible,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               color: Colors.white,
               fontWeight: FontWeight.w500,
+              fontFamily: useHindiTypography ? 'Hind' : null,
+              fontFamilyFallback: useHindiTypography
+                  ? _hindiFontFallbacks
+                  : null,
+              height: useHindiTypography ? 1.36 : null,
+              letterSpacing: useHindiTypography ? 0.0 : null,
+              leadingDistribution: useHindiTypography
+                  ? TextLeadingDistribution.proportional
+                  : null,
             ),
             cursorColor: _accentCyan,
             decoration: InputDecoration(
               hintText: context.tr("Enter your ${label.toLowerCase()}"),
               hintStyle: TextStyle(
-                color: Colors.white.withOpacity(0.6),
+                color: useHindiTypography
+                    ? const Color(0xFFE3E8F0)
+                    : Colors.white.withOpacity(0.6),
                 fontSize: 14,
+                fontFamily: useHindiTypography ? 'Hind' : null,
+                fontFamilyFallback: useHindiTypography
+                    ? _hindiFontFallbacks
+                    : null,
+                height: useHindiTypography ? 1.36 : null,
+                letterSpacing: useHindiTypography ? 0.0 : null,
+                leadingDistribution: useHindiTypography
+                    ? TextLeadingDistribution.proportional
+                    : null,
               ),
               filled: true,
               fillColor: _glassWhite,

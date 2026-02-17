@@ -1,15 +1,17 @@
 const { ApiError } = require("../utils/ApiError");
-const { Ambulance, Driver, Hospital, User } = require("../models");
+const { Ambulance, Driver, Hospital, User, HospitalStaff } = require("../models");
 
 const ADMIN_CREATABLE_ROLES = new Set([
   "HOSPITAL_ADMIN",
   "DOCTOR",
-  "AMBULANCE_STAFF"
+  "AMBULANCE_STAFF",
+  "HOSPITAL_STAFF",
 ]);
 
 async function createUser(req, res, next) {
   try {
-    let { name, phone, email, password, role } = req.body;
+    let { name, phone, email, password, role, hospital_id, designation, department, shift_type } =
+      req.body;
 
     if (!name || !phone || !password || !role) {
       throw new ApiError(400, "name, phone, password, role are required");
@@ -17,23 +19,65 @@ async function createUser(req, res, next) {
 
     role = String(role).trim().toUpperCase();
     if (!ADMIN_CREATABLE_ROLES.has(role)) {
-      throw new ApiError(400, "Only HOSPITAL_ADMIN / DOCTOR / AMBULANCE_STAFF can be created here");
+      throw new ApiError(
+        400,
+        "Only HOSPITAL_ADMIN / DOCTOR / AMBULANCE_STAFF / HOSPITAL_STAFF can be created here"
+      );
     }
 
     const exists = await User.findOne({ where: { phone } });
     if (exists) throw new ApiError(409, "Phone already registered");
 
-    const user = await User.create({
-      name,
-      phone,
-      email: email || null,
-      role,
-      password_hash: password
+    const sequelize = User.sequelize;
+
+    const { user, staffProfile } = await sequelize.transaction(async (t) => {
+      const createdUser = await User.create(
+        {
+          name,
+          phone,
+          email: email || null,
+          role,
+          hospital_id: hospital_id || null,
+          password_hash: password,
+        },
+        { transaction: t }
+      );
+
+      let createdStaffProfile = null;
+      if (role === "HOSPITAL_STAFF") {
+        if (!HospitalStaff) throw new ApiError(500, "HospitalStaff model not configured");
+        createdStaffProfile = await HospitalStaff.create(
+          {
+            user_id: createdUser.id,
+            hospital_id: hospital_id || null,
+            designation: designation || null,
+            department: department || null,
+            shift_type: shift_type || null,
+          },
+          { transaction: t }
+        );
+      }
+
+      return { user: createdUser, staffProfile: createdStaffProfile };
     });
 
     res.status(201).json({
       success: true,
-      user: { id: user.id, name: user.name, phone: user.phone, role: user.role }
+      user: {
+        id: user.id,
+        name: user.name,
+        phone: user.phone,
+        role: user.role,
+        staff_profile: staffProfile
+          ? {
+              id: staffProfile.id,
+              hospital_id: staffProfile.hospital_id,
+              designation: staffProfile.designation,
+              department: staffProfile.department,
+              shift_type: staffProfile.shift_type,
+            }
+          : null,
+      },
     });
   } catch (err) {
     next(err);

@@ -40,7 +40,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get ageInYears => 'आयु (वर्षों में)';
 
   @override
-  String get ambulance => 'एम्बुलेंस';
+  String get ambulance => 'एंबुलेंस';
 
   @override
   String get appNeedsToBeRestarted => 'ऐप को पुनः प्रारंभ करना आवश्यक है।';
@@ -49,7 +49,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get available247 => '24x7 सेवा उपलब्ध';
 
   @override
-  String get backToHome => 'मुखपृष्ठ पर वापस जाएं';
+  String get backToHome => 'होम पर वापस जाएं';
 
   @override
   String get beatsPerMinute => 'धड़कन प्रति मिनट';
@@ -89,7 +89,7 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String
   get centralAmbulanceServicesNewGpsTrackingSystemImplementedForAllDistrictAmbulances =>
-      'केंद्रीय एम्बुलेंस सेवाएं: सभी जिला एम्बुलेंस में नई GPS ट्रैकिंग प्रणाली लागू की गई है।';
+      'केंद्रीय एंबुलेंस सेवाएं: सभी जिला एंबुलेंस में नई GPS ट्रैकिंग प्रणाली लागू की गई है।';
 
   @override
   String get changeProfilePicture => 'प्रोफ़ाइल फोटो बदलें';
@@ -123,7 +123,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get couldNotAccessImage => 'छवि तक पहुंच नहीं हो सकी।';
 
   @override
-  String get createGreenTrip => 'ग्रीन श्रेणी की ट्रिप बनाएं';
+  String get createGreenTrip => 'ग्रीन प्रकार की ट्रिप बनाएं';
 
   @override
   String get ctScan => 'सीटी स्कैन';
@@ -138,7 +138,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get departments => 'विभाग:';
 
   @override
-  String get destination => 'गंतव्य';
+  String get destination => 'मंजिल';
 
   @override
   String get driver => 'चालक';
@@ -196,13 +196,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get healthCalendar => 'स्वास्थ्य कैलेंडर';
 
   @override
-  String get heartAttack => 'हृदयाघात';
+  String get heartAttack => 'हार्ट अटैक';
+
+  @override
+  String get stroke => 'स्ट्रोक';
 
   @override
   String get heartRate => 'हृदय गति';
 
   @override
-  String get home => 'मुखपृष्ठ';
+  String get home => 'होम';
 
   @override
   String get hospitalInformation => 'अस्पताल की जानकारी';
@@ -272,7 +275,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get navigate => 'दिशा-निर्देश';
 
   @override
-  String get noAmbulancesAvailable => 'कोई एम्बुलेंस उपलब्ध नहीं है';
+  String get noAmbulancesAvailable => 'कोई एंबुलेंस उपलब्ध नहीं है';
 
   @override
   String get noData => 'कोई डेटा नहीं';
@@ -340,6 +343,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get patientOnboard => 'मरीज वाहन में';
+
+  @override
+  String get patientAdmitted => 'मरीज भर्ती';
 
   @override
   String get patientPhone => 'मरीज का फोन';
@@ -419,14 +425,14 @@ class AppLocalizationsHi extends AppLocalizations {
   String get retry => 'पुनः प्रयास करें';
 
   @override
-  String get routeProgress => 'मार्ग प्रगति';
+  String get routeProgress => 'रूट प्रगति';
 
   @override
   String get save => 'सहेजें';
 
   @override
   String get searchAmbulanceByNumberType =>
-      'नंबर या प्रकार से एम्बुलेंस खोजें...';
+      'नंबर या प्रकार से एंबुलेंस खोजें...';
 
   @override
   String get searchConditions => 'स्थिति/रोग खोजें...';
@@ -447,10 +453,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get selectAHospitalToContinue => 'आगे बढ़ने के लिए अस्पताल चुनें';
 
   @override
-  String get selectAmbulanceAndDriver => 'एम्बुलेंस एवं चालक का चयन करें';
+  String get selectAmbulanceAndDriver => 'एंबुलेंस एवं चालक का चयन करें';
 
   @override
-  String get selectAnAmbulance => 'एक एम्बुलेंस चुनें';
+  String get selectAnAmbulance => 'एक एंबुलेंस चुनें';
 
   @override
   String get selectCondition => 'स्थिति चुनें *';
@@ -511,11 +517,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get tapToChooseFromAvailableDrivers =>
-      'उपलब्ध चालकों में से चुनने के लिए टैप करें';
+      'मौजूद चालक सूची से चुनने हेतु टैप करें';
 
   @override
   String get tapToChooseFromAvailableVehicles =>
-      'उपलब्ध वाहनों में से चुनने के लिए टैप करें';
+      'मौजूद वाहन सूची से चुनने हेतु टैप करें';
 
   @override
   String get text10DigitMobileNumberForTracking =>
@@ -673,7 +679,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String requiredFieldsMissingLabel(Object count) {
-    return '$count आवश्यक फील्ड शेष हैं';
+    return '$count फील्ड बाकी हैं';
   }
 
   @override

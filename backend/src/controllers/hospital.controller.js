@@ -1,6 +1,16 @@
 const { Op } = require("sequelize");
 const { ApiError } = require("../utils/ApiError");
-const { EmergencyTrip, Ambulance, Patient, GPSLog, Driver, Hospital, User } = require("../models");
+const {
+  EmergencyTrip,
+  Ambulance,
+  Patient,
+  GPSLog,
+  Driver,
+  Hospital,
+  User,
+  DoctorProfile,
+  HospitalStaff,
+} = require("../models");
 
 const {
   nearbyHospitals: placesNearby,
@@ -106,6 +116,7 @@ async function incoming(req, res, next) {
       "PATIENT_ONBOARD",
       "ON_WAY",
       "ON_THE_WAY",
+      "REACHED_HOSPITAL",
     ]);
 
     const items = trips.map((t) => mapTripItem(t, hospital));
@@ -123,13 +134,24 @@ async function arrived(req, res, next) {
       attributes: ["id", "name", "latitude", "longitude"],
     });
 
-    const trips = await fetchTripsByStatus(
-      req.user.hospital_id,
-      ["PATIENT_ADMITTED"],       
-      { discharge_status: "HOSPITAL_REACHED" } 
-    );
+    const [reachedTrips, admittedReachedTrips] = await Promise.all([
+      fetchTripsByStatus(req.user.hospital_id, ["REACHED_HOSPITAL"]),
+      fetchTripsByStatus(
+        req.user.hospital_id,
+        ["PATIENT_ADMITTED"],
+        { discharge_status: "HOSPITAL_REACHED" }
+      ),
+    ]);
 
-    const items = trips.map((t) => mapTripItem(t, hospital));
+    // merge without duplicates (a trip might move between statuses)
+    const seen = new Set();
+    const merged = [...reachedTrips, ...admittedReachedTrips].filter((t) => {
+      if (seen.has(t.id)) return false;
+      seen.add(t.id);
+      return true;
+    });
+
+    const items = merged.map((t) => mapTripItem(t, hospital));
     return res.json({ success: true, items });
   } catch (e) {
     next(e);
@@ -308,7 +330,17 @@ async function createDoctor(req, res, next) {
   try {
     if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
 
-    const { doctorId, name, mobile, email, password } = req.body || {};
+    const {
+      doctorId,
+      name,
+      mobile,
+      email,
+      password,
+      specialization,
+      qualification,
+      experience_years,
+      license_number,
+    } = req.body || {};
 
     if (!doctorId || !name || !mobile) {
       throw new ApiError(400, "doctorId, name and mobile are required");
@@ -327,13 +359,37 @@ async function createDoctor(req, res, next) {
       throw new ApiError(400, "Could not derive a password for the doctor");
     }
 
-    const user = await User.create({
-      name: String(name).trim(),
-      phone,
-      email: email ? String(email).trim() : null,
-      role: "DOCTOR",
-      hospital_id: req.user.hospital_id,
-      password_hash: tempPassword,
+    if (!DoctorProfile) throw new ApiError(500, "DoctorProfile model not configured");
+
+    const sequelize = User.sequelize;
+
+    const { user, doctorProfile } = await sequelize.transaction(async (t) => {
+      const createdUser = await User.create(
+        {
+          name: String(name).trim(),
+          phone,
+          email: email ? String(email).trim() : null,
+          role: "DOCTOR",
+          hospital_id: req.user.hospital_id,
+          password_hash: tempPassword,
+        },
+        { transaction: t }
+      );
+
+      const createdProfile = await DoctorProfile.create(
+        {
+          user_id: createdUser.id,
+          hospital_id: req.user.hospital_id,
+          specialization: specialization || null,
+          qualification: qualification || null,
+          experience_years:
+            experience_years === "" || experience_years == null ? null : Number(experience_years),
+          license_number: license_number || doctorId || null,
+        },
+        { transaction: t }
+      );
+
+      return { user: createdUser, doctorProfile: createdProfile };
     });
 
     res.status(201).json({
@@ -344,6 +400,91 @@ async function createDoctor(req, res, next) {
         phone: user.phone,
         email: user.email,
         role: user.role,
+        doctor_profile: {
+          id: doctorProfile.id,
+          hospital_id: doctorProfile.hospital_id,
+          specialization: doctorProfile.specialization,
+          qualification: doctorProfile.qualification,
+          experience_years: doctorProfile.experience_years,
+          license_number: doctorProfile.license_number,
+        },
+      },
+      tempPassword,
+    });
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function createHospitalStaff(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const { name, mobile, email, password, designation, department, shift_type } = req.body || {};
+
+    if (!name || !mobile) {
+      throw new ApiError(400, "name and mobile are required");
+    }
+
+    const phone = String(mobile).trim();
+    if (!/^\d{10}$/.test(phone)) {
+      throw new ApiError(400, "Mobile number must be exactly 10 digits");
+    }
+
+    const exists = await User.findOne({ where: { phone } });
+    if (exists) throw new ApiError(409, "Phone already registered");
+
+    const tempPassword = String(password || mobile).trim();
+    if (!tempPassword) {
+      throw new ApiError(400, "Could not derive a password for the staff");
+    }
+
+    if (!HospitalStaff) throw new ApiError(500, "HospitalStaff model not configured");
+
+    const sequelize = User.sequelize;
+
+    const { user, staffProfile } = await sequelize.transaction(async (t) => {
+      const createdUser = await User.create(
+        {
+          name: String(name).trim(),
+          phone,
+          email: email ? String(email).trim() : null,
+          role: "HOSPITAL_STAFF",
+          hospital_id: req.user.hospital_id,
+          password_hash: tempPassword,
+        },
+        { transaction: t }
+      );
+
+      const createdProfile = await HospitalStaff.create(
+        {
+          user_id: createdUser.id,
+          hospital_id: req.user.hospital_id,
+          designation: designation || null,
+          department: department || null,
+          shift_type: shift_type || null,
+        },
+        { transaction: t }
+      );
+
+      return { user: createdUser, staffProfile: createdProfile };
+    });
+
+    res.status(201).json({
+      success: true,
+      staff: {
+        id: user.id,
+        name: user.name,
+        phone: user.phone,
+        email: user.email,
+        role: user.role,
+        staff_profile: {
+          id: staffProfile.id,
+          hospital_id: staffProfile.hospital_id,
+          designation: staffProfile.designation,
+          department: staffProfile.department,
+          shift_type: staffProfile.shift_type,
+        },
       },
       tempPassword,
     });
@@ -543,16 +684,118 @@ async function assignDoctor(req, res, next) {
   }
 }
 
+async function dashboard(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const hospitalId = req.user.hospital_id;
+
+    // ✅ Hospital once (for ETA + distance)
+    const hospital = await Hospital.findByPk(hospitalId, {
+      attributes: ["id", "name", "latitude", "longitude"],
+    });
+
+    // ✅ Single trips fetch (instead of 4 APIs)
+    const trips = await EmergencyTrip.findAll({
+      where: {
+        hospital_id: hospitalId,
+        status: {
+          [Op.in]: [
+            "PATIENT_ONBOARD",
+            "ON_WAY",
+            "ON_THE_WAY",
+            "REACHED_HOSPITAL",
+            "PATIENT_ADMITTED",
+          ],
+        },
+      },
+      include: [
+        { model: Ambulance, as: "ambulance", attributes: ["vehicle_number", "type"] },
+        { model: Driver, as: "driver", attributes: ["name", "phone"] },
+        {
+          model: Patient,
+          as: "patient",
+          attributes: ["id", "name", "discharge_status"],
+          required: false,
+        },
+        { model: User, as: "staff", attributes: ["name", "phone"], required: false },
+        {
+          model: GPSLog,
+          as: "gps_logs",
+          separate: true,
+          limit: 1,
+          order: [["createdAt", "DESC"]],
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+      limit: 300,
+    });
+
+    // ✅ buckets that match your frontend states
+    const incoming = [];
+    const arrived = [];
+    const admitted = [];
+    const discharged = [];
+
+    for (const t of trips) {
+      const item = mapTripItem(t, hospital);
+
+      const tripStatus = String(t.status || "").toUpperCase();
+      const dischargeStatus = String(t.patient?.discharge_status || "").toUpperCase();
+
+      const isIncomingStatus = [
+        "PATIENT_ONBOARD",
+        "ON_WAY",
+        "ON_THE_WAY",
+        "REACHED_HOSPITAL",
+      ].includes(tripStatus);
+
+      if (isIncomingStatus) {
+        incoming.push(item);
+      }
+
+      if (tripStatus === "REACHED_HOSPITAL") {
+        arrived.push(item);
+        continue;
+      }
+
+      // arrived/admitted/discharged are only from PATIENT_ADMITTED
+      if (tripStatus === "PATIENT_ADMITTED") {
+        if (dischargeStatus === "HOSPITAL_REACHED") arrived.push(item);
+        else if (dischargeStatus === "ADMITTED") admitted.push(item);
+        else if (dischargeStatus === "DISCHARGED") discharged.push(item);
+        else {
+          // fallback: if unknown discharge_status, keep it visible (arrived)
+          arrived.push(item);
+        }
+      }
+    }
+
+    return res.json({
+      success: true,
+      incoming,
+      arrived,
+      admitted,
+      discharged,
+    });
+  } catch (e) {
+    next(e);
+  }
+}
+
+
 module.exports = {
   incoming,
   arrived,
   admitted,
   discharged,
+  dashboard,
   dischargePatient,
   nearbyHospitalsDB,
   placesNearbyController,
   placesSearchController,
   createDoctor,
+  createHospitalStaff,
   saveAdmission,
   listAdmissionDoctors,
   assignDoctorToAdmission,

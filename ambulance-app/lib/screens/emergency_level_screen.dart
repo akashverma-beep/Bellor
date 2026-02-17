@@ -34,7 +34,30 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
   static const Color _lightGray = Color(0xFFCCCCCC);
+  static const List<String> _hindiFontFallbacks = <String>[
+    'Hind',
+    'Noto Sans Devanagari',
+    'Kohinoor Devanagari',
+    'Lohit Devanagari',
+    'Nirmala UI',
+    'Mangal',
+    'sans-serif',
+  ];
   static final Color _glassBorder = Colors.white.withOpacity(0.19);
+
+  String _emergencyDisplayLabel(String type) {
+    final isHindi = Localizations.localeOf(context).languageCode == 'hi';
+    if (type == 'RED') {
+      return isHindi ? 'गंभीर' : 'CRITICAL';
+    }
+    return isHindi ? 'सामान्य' : 'NORMAL';
+  }
+
+  String _selectedEmergencyText(String type) {
+    final isHindi = Localizations.localeOf(context).languageCode == 'hi';
+    final label = _emergencyDisplayLabel(type);
+    return isHindi ? '$label आपातकाल चुना गया' : '$label EMERGENCY SELECTED';
+  }
 
   void _handleEmergencySelection(String type) {
     setState(() => _selectedEmergencyType = type);
@@ -190,12 +213,15 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
                 ),
                 const SizedBox(height: 12),
                 AppText(
-                  type,
-                  style: const TextStyle(
+                  _emergencyDisplayLabel(type),
+                  style: TextStyle(
                     color: Colors.white,
-                    fontSize: 40,
+                    fontSize: 32,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 2,
+                    letterSpacing: Localizations.localeOf(context).languageCode ==
+                            'hi'
+                        ? 0.0
+                        : 2,
                   ),
                 ),
                 if (isSelected) ...[
@@ -230,6 +256,8 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
   }
 
   Widget _buildTitle() {
+    final isHindi = Localizations.localeOf(context).languageCode == 'hi';
+
     return Column(
       children: [
         AppText(
@@ -255,12 +283,28 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
           ),
         ),
         const SizedBox(height: 10),
-        const AppText(
+        AppText(
           'Select Emergency Type',
+          strutStyle: isHindi
+              ? const StrutStyle(
+                  fontFamily: 'Hind',
+                  fontFamilyFallback: _hindiFontFallbacks,
+                  height: 1.4,
+                  leading: 0.12,
+                  forceStrutHeight: false,
+                )
+              : null,
           style: TextStyle(
-            color: Colors.white70,
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
+            color: isHindi ? Colors.white : Colors.white70,
+            fontSize: isHindi ? 17 : 16,
+            fontWeight: isHindi ? FontWeight.w600 : FontWeight.w500,
+            fontFamily: isHindi ? 'Hind' : null,
+            fontFamilyFallback: isHindi ? _hindiFontFallbacks : null,
+            height: isHindi ? 1.4 : null,
+            letterSpacing: isHindi ? 0.0 : null,
+            leadingDistribution: isHindi
+                ? TextLeadingDistribution.proportional
+                : null,
           ),
         ),
       ],
@@ -349,7 +393,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
                     ),
                     const SizedBox(width: 10),
                     AppText(
-                      '${_selectedEmergencyType!} EMERGENCY SELECTED',
+                      _selectedEmergencyText(_selectedEmergencyType!),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,

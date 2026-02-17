@@ -25,6 +25,65 @@ import WarningIcon from '@mui/icons-material/Warning';
 import InfoIcon from '@mui/icons-material/Info';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import WorkIcon from '@mui/icons-material/Work';
+function InputField({
+  label,
+  icon: Icon,
+  field,
+  type = "text",
+  placeholder,
+  required = false,
+  pattern,
+  maxLength,
+  form,
+  setField,
+  isLight,
+  getFieldStatus,
+}) {
+  return (
+    <div className="group">
+      <label className={`mb-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide ${
+        isLight ? 'text-slate-700' : 'text-slate-300'
+      }`}>
+        {Icon && <Icon sx={{ fontSize: 14 }} />}
+        {label} {required && <span className="text-red-500">*</span>}
+      </label>
+      <div className="relative">
+        <input
+          type={type}
+          value={form[field]}
+          onChange={(e) => setField(field, e.target.value)}
+          placeholder={placeholder}
+          required={required}
+          maxLength={maxLength}
+          pattern={pattern}
+          className={`w-full rounded-xl border px-4 py-3 text-sm font-medium outline-none transition-colors
+            focus:ring-2
+            ${isLight
+              ? 'bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20'
+              : 'bg-slate-800 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white'
+            }
+            ${getFieldStatus(field) === "error"
+              ? 'border-red-400 focus:ring-red-500/20'
+              : getFieldStatus(field) === "valid"
+                ? 'border-emerald-400 focus:ring-emerald-500/20'
+                : ''
+            }`}
+        />
+        {getFieldStatus(field) === "valid" && (
+          <CheckCircleIcon sx={{ fontSize: 18, color: '#10b981' }} className="absolute right-3 top-1/2 -translate-y-1/2" />
+        )}
+      </div>
+      {getFieldStatus(field) === "error" && (
+        <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-red-500">
+          <ErrorIcon sx={{ fontSize: 12 }} />
+          {field === "mobile" ? "10 digits required" :
+           field === "email" ? "Valid email required" :
+           "Required field"}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export default function NewDoctorDashboard() {
   const navigate = useNavigate();
@@ -197,51 +256,7 @@ export default function NewDoctorDashboard() {
   };
 
   const isLight = theme === "light";
-
-  const InputField = ({ label, icon: Icon, field, type = "text", placeholder, required = false, pattern, maxLength }) => (
-    <div className="group">
-      <label className={`mb-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide ${
-        isLight ? 'text-slate-700' : 'text-slate-300'
-      }`}>
-        {Icon && <Icon sx={{ fontSize: 14 }} />}
-        {label} {required && <span className="text-red-500">*</span>}
-      </label>
-      <div className="relative">
-        <input
-          type={type}
-          value={form[field]}
-          onChange={(e) => setField(field, e.target.value)}
-          placeholder={placeholder}
-          required={required}
-          maxLength={maxLength}
-          pattern={pattern}
-          className={`w-full rounded-xl border px-4 py-3 text-sm font-medium outline-none transition-colors
-            focus:ring-2
-            ${isLight 
-              ? 'bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20' 
-              : 'bg-slate-800 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white'
-            } 
-            ${getFieldStatus(field) === "error" 
-              ? 'border-red-400 focus:ring-red-500/20' 
-              : getFieldStatus(field) === "valid" 
-                ? 'border-emerald-400 focus:ring-emerald-500/20' 
-                : ''
-            }`}
-        />
-        {getFieldStatus(field) === "valid" && (
-          <CheckCircleIcon sx={{ fontSize: 18, color: '#10b981' }} className="absolute right-3 top-1/2 -translate-y-1/2" />
-        )}
-      </div>
-      {getFieldStatus(field) === "error" && (
-        <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-red-500">
-          <ErrorIcon sx={{ fontSize: 12 }} />
-          {field === "mobile" ? "10 digits required" : 
-           field === "email" ? "Valid email required" : 
-           "Required field"}
-        </span>
-      )}
-    </div>
-  );
+  const inputFieldProps = { form, setField, isLight, getFieldStatus };
 
   return (
     <div className={`relative min-h-screen ${
@@ -393,7 +408,7 @@ export default function NewDoctorDashboard() {
               {activeTab === "basic" && (
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <InputField
+                    <InputField {...inputFieldProps}
                       label="Doctor ID"
                       icon={BadgeIcon}
                       field="doctorId"
@@ -401,7 +416,7 @@ export default function NewDoctorDashboard() {
                       required
                     />
                     
-                    <InputField
+                    <InputField {...inputFieldProps}
                       label="Full Name"
                       icon={PersonIcon}
                       field="name"
@@ -409,7 +424,7 @@ export default function NewDoctorDashboard() {
                       required
                     />
                     
-                    <InputField
+                    <InputField {...inputFieldProps}
                       label="Mobile Number"
                       icon={PhoneIcon}
                       field="mobile"
@@ -418,7 +433,7 @@ export default function NewDoctorDashboard() {
                       maxLength={10}
                     />
                     
-                    <InputField
+                    <InputField {...inputFieldProps}
                       label="Email Address"
                       icon={EmailIcon}
                       field="email"
@@ -427,7 +442,7 @@ export default function NewDoctorDashboard() {
                       required
                     />
                     
-                    <InputField
+                    <InputField {...inputFieldProps}
                       label="Department"
                       icon={LocalHospitalIcon}
                       field="department"
@@ -435,7 +450,7 @@ export default function NewDoctorDashboard() {
                       required
                     />
                     
-                    <InputField
+                    <InputField {...inputFieldProps}
                       label="Address"
                       icon={LocationOnIcon}
                       field="address"
@@ -449,21 +464,21 @@ export default function NewDoctorDashboard() {
               {activeTab === "professional" && (
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <InputField
+                    <InputField {...inputFieldProps}
                       label="Specialization"
                       icon={MedicalServicesIcon}
                       field="specialization"
                       placeholder="e.g. Interventional Cardiology"
                     />
                     
-                    <InputField
+                    <InputField {...inputFieldProps}
                       label="Qualification"
                       icon={WorkIcon}
                       field="qualification"
                       placeholder="e.g. MD, DM"
                     />
                     
-                    <InputField
+                    <InputField {...inputFieldProps}
                       label="Years of Experience"
                       icon={AccessTimeIcon}
                       field="experience"
@@ -471,7 +486,7 @@ export default function NewDoctorDashboard() {
                       placeholder="e.g. 10"
                     />
                     
-                    <InputField
+                    <InputField {...inputFieldProps}
                       label="Consultation Fee (₹)"
                       icon={LocalHospitalIcon}
                       field="consultationFee"
@@ -501,7 +516,7 @@ export default function NewDoctorDashboard() {
               {activeTab === "availability" && (
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <InputField
+                    <InputField {...inputFieldProps}
                       label="Available Days"
                       icon={ScheduleIcon}
                       field="availabilityDays"

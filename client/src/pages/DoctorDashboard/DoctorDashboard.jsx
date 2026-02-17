@@ -377,6 +377,12 @@ export default function DoctorDashboard() {
           p.driver?.toLowerCase().includes(q) ||
           p.note?.toLowerCase().includes(q)
         );
+      })
+      .sort((a, b) => {
+        const aCritical = a.status === "CRITICAL" || a.severity === "CRITICAL";
+        const bCritical = b.status === "CRITICAL" || b.severity === "CRITICAL";
+        if (aCritical === bCritical) return 0;
+        return aCritical ? -1 : 1;
       });
   }, [displayPatients, query, filter, viewMode, appliedFilters]);
 
@@ -1004,8 +1010,8 @@ export default function DoctorDashboard() {
                                   <button
                                     className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                                       isLight
-                                        ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                        : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                                        ? "bg-emerald-500 text-white hover:bg-emerald-600"
+                                        : "bg-emerald-600 text-white hover:bg-emerald-500"
                                     }`}
                                     onClick={(e) => { 
                                       e.stopPropagation(); 
@@ -1191,9 +1197,9 @@ export default function DoctorDashboard() {
                 </button>
                 <button
                   className={`px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors ${
-                    selectedPatient.status === "CRITICAL"
-                      ? 'bg-red-500 hover:bg-red-600'
-                      : 'bg-blue-500 hover:bg-blue-600'
+                    isLight
+                      ? "bg-emerald-500 hover:bg-emerald-600"
+                      : "bg-emerald-600 hover:bg-emerald-500"
                   }`}
                   onClick={() => {
                     setSelectedPatient(null);

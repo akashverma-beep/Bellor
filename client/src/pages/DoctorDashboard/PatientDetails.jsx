@@ -454,6 +454,9 @@ export default function PatientDetails() {
                         <CheckCircleIcon sx={{ fontSize: 20, color: "#10b981" }} />
                       )}
                     </h1>
+                    <p className={`text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                      Patient ID: {patient.id}
+                    </p>
                   </div>
                 </div>
 
