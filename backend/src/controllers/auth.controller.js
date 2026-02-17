@@ -6,6 +6,7 @@ const {
   Relative,
   DoctorProfile,
   HospitalStaff,
+  AmbulanceStaff,
 } = require("../models");
 
 const ALLOWED_ROLES = new Set([
@@ -64,19 +65,43 @@ async function register(req, res, next) {
 
       // ✅ Role-based profile insert
       if (createdUser.role === "RELATIVE") {
-        // optional fields
-        const { address, relation_type, emergency_contact } = req.body;
+        const {
+          address,
+          relation_type,
+          patient_mobile_no,
+          patient_name,
+          relative_mobile_no, // optional override
+          relative_name, // optional override
+        } = req.body;
 
         if (!Relative) throw new ApiError(500, "Relative model not configured");
 
         await Relative.create(
           {
             user_id: createdUser.id,
+            relative_name: relative_name || createdUser.name,
+            relative_mobile_no: relative_mobile_no || createdUser.phone,
+            patient_mobile_no: patient_mobile_no || null,
+            patient_name: patient_name || null,
+            email: createdUser.email,
+            is_active: createdUser.is_active,
             address: address || null,
             relation_type: relation_type || null,
-            emergency_contact: emergency_contact || null,
           },
-          { transaction: t }
+          {
+            transaction: t,
+            fields: [
+              "user_id",
+              "relative_name",
+              "relative_mobile_no",
+              "patient_mobile_no",
+              "patient_name",
+              "email",
+              "is_active",
+              "address",
+              "relation_type",
+            ],
+          }
         );
       }
 
@@ -86,6 +111,7 @@ async function register(req, res, next) {
           specialization,
           qualification,
           experience_years,
+          experience,
           license_number,
         } = req.body;
 
@@ -95,22 +121,38 @@ async function register(req, res, next) {
           {
             user_id: createdUser.id,
             hospital_id: hospital_id || null,
+            doctor_name: createdUser.name,
+            doctor_mobile_no: createdUser.phone,
+            email: createdUser.email,
+            is_active: createdUser.is_active,
             specialization: specialization || null,
             qualification: qualification || null,
-            experience_years: experience_years ?? null,
+            experience_years: (() => {
+              const val = experience_years ?? experience;
+              return val === "" || val == null ? null : Number(val);
+            })(),
             license_number: license_number || null,
           },
-          { transaction: t }
+          {
+            transaction: t,
+            fields: [
+              "user_id",
+              "hospital_id",
+              "doctor_name",
+              "doctor_mobile_no",
+              "email",
+              "is_active",
+              "specialization",
+              "qualification",
+              "experience_years",
+              "license_number",
+            ],
+          }
         );
       }
 
       if (createdUser.role === "HOSPITAL_STAFF") {
-        const {
-          hospital_id,
-          designation,
-          department,
-          shift_type,
-        } = req.body;
+        const { hospital_id, designation, department, shift_type } = req.body;
 
         if (!HospitalStaff) throw new ApiError(500, "HospitalStaff model not configured");
 
@@ -118,6 +160,10 @@ async function register(req, res, next) {
           {
             user_id: createdUser.id,
             hospital_id: hospital_id || null,
+            name: createdUser.name,
+            phone: createdUser.phone,
+            email: createdUser.email,
+            is_active: createdUser.is_active,
             designation: designation || null,
             department: department || null,
             shift_type: shift_type || null,
@@ -127,19 +173,25 @@ async function register(req, res, next) {
       }
 
       if (createdUser.role === "AMBULANCE_STAFF") {
-  const { ambulance_id, designation, license_number, shift_type } = req.body;
+        const { ambulance_id, designation, license_number, shift_type } = req.body;
 
-  await AmbulanceStaff.create(
-    {
-      user_id: createdUser.id,
-      ambulance_id: ambulance_id || null,
-      designation: designation || null,
-      license_number: license_number || null,
-      shift_type: shift_type || null,
-    },
-    { transaction: t }
-  );
-}
+        if (!AmbulanceStaff) throw new ApiError(500, "AmbulanceStaff model not configured");
+
+        await AmbulanceStaff.create(
+          {
+            user_id: createdUser.id,
+            ambulance_id: ambulance_id || null,
+            name: createdUser.name,
+            phone: createdUser.phone,
+            email: createdUser.email,
+            is_active: createdUser.is_active,
+            designation: designation || null,
+            license_number: license_number || null,
+            shift_type: shift_type || null,
+          },
+          { transaction: t }
+        );
+      }
 
 
       return createdUser;
@@ -204,6 +256,9 @@ async function me(req, res) {
   if (HospitalStaff) {
     include.push({ model: HospitalStaff, as: "staff_profile", required: false });
   }
+  if (AmbulanceStaff) {
+    include.push({ model: AmbulanceStaff, as: "ambulance_staff_profile", required: false });
+  }
 
   const u = await User.findByPk(req.user.id, {
     attributes: ["id", "name", "phone", "email", "role", "hospital_id"],
@@ -225,6 +280,7 @@ async function me(req, res) {
       relative_profile: u.relative_profile || null,
       doctor_profile: u.doctor_profile || null,
       staff_profile: u.staff_profile || null,
+      ambulance_staff_profile: u.ambulance_staff_profile || null,
     },
   });
 }

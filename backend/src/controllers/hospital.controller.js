@@ -339,7 +339,12 @@ async function createDoctor(req, res, next) {
       specialization,
       qualification,
       experience_years,
+      experience,
       license_number,
+      department,
+      address,
+      availability,
+      consultationFee,
     } = req.body || {};
 
     if (!doctorId || !name || !mobile) {
@@ -380,13 +385,49 @@ async function createDoctor(req, res, next) {
         {
           user_id: createdUser.id,
           hospital_id: req.user.hospital_id,
+          doctor_code: doctorId || null,
+          doctor_name: createdUser.name,
+          doctor_mobile_no: createdUser.phone,
+          email: createdUser.email,
+          is_active: createdUser.is_active,
+          department: department || null,
+          address: address || null,
+          availability_days: availability?.days || null,
+          availability_from: availability?.from || null,
+          availability_to: availability?.to || null,
+          consultation_fee:
+            consultationFee === "" || consultationFee == null ? null : Number(consultationFee),
           specialization: specialization || null,
           qualification: qualification || null,
           experience_years:
-            experience_years === "" || experience_years == null ? null : Number(experience_years),
+            (() => {
+              const val = experience_years ?? experience;
+              return val === "" || val == null ? null : Number(val);
+            })(),
           license_number: license_number || doctorId || null,
         },
-        { transaction: t }
+        {
+          transaction: t,
+          fields: [
+            "user_id",
+            "hospital_id",
+            "doctor_code",
+            "doctor_name",
+            "doctor_mobile_no",
+            "email",
+            "is_active",
+            "department",
+            "address",
+            "availability_days",
+            "availability_from",
+            "availability_to",
+            "consultation_fee",
+            "specialization",
+            "qualification",
+            "experience_years",
+            "license_number",
+          ],
+        }
       );
 
       return { user: createdUser, doctorProfile: createdProfile };
@@ -403,10 +444,17 @@ async function createDoctor(req, res, next) {
         doctor_profile: {
           id: doctorProfile.id,
           hospital_id: doctorProfile.hospital_id,
+          doctor_code: doctorProfile.doctor_code,
           specialization: doctorProfile.specialization,
           qualification: doctorProfile.qualification,
           experience_years: doctorProfile.experience_years,
           license_number: doctorProfile.license_number,
+          department: doctorProfile.department,
+          address: doctorProfile.address,
+          availability_days: doctorProfile.availability_days,
+          availability_from: doctorProfile.availability_from,
+          availability_to: doctorProfile.availability_to,
+          consultation_fee: doctorProfile.consultation_fee,
         },
       },
       tempPassword,
@@ -460,6 +508,10 @@ async function createHospitalStaff(req, res, next) {
         {
           user_id: createdUser.id,
           hospital_id: req.user.hospital_id,
+          name: createdUser.name,
+          phone: createdUser.phone,
+          email: createdUser.email,
+          is_active: createdUser.is_active,
           designation: designation || null,
           department: department || null,
           shift_type: shift_type || null,

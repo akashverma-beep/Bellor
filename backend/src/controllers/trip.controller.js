@@ -261,9 +261,26 @@ async function createTrip(req, res, next) {
       if (!existingProfile) {
         await Relative.create({
           user_id: relativeUser.id,
-          emergency_contact: relativePhone,
+          relative_name: relativeUser.name,
+          relative_mobile_no: relativePhone,
+          patient_mobile_no: p?.phone || patient?.phone || null,
+          patient_name: p?.name || patient?.name || null,
+          email: relativeUser.email || null,
+          is_active: relativeUser.is_active,
           address: null,
           relation_type: null,
+        }, {
+          fields: [
+            "user_id",
+            "relative_name",
+            "relative_mobile_no",
+            "patient_mobile_no",
+            "patient_name",
+            "email",
+            "is_active",
+            "address",
+            "relation_type",
+          ],
         });
       }
     }

@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import api from "../../utils/api";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
-import himg1 from "../../assets/images/himg1.jpg";
 
 // Material UI Icons
 import DashboardIcon from '@mui/icons-material/Dashboard';
@@ -809,9 +808,8 @@ export default function SuperAdminDashboard() {
           `}
         >
           <Sidebar
-            title="Super Admin"
+            title="Bellor Superadmin"
             subtitle="System Control"
-            logoSrc={himg1}
             isLight={isLight}
             sections={sidebarSections}
             activeItem={tab}
@@ -844,7 +842,7 @@ export default function SuperAdminDashboard() {
               onMenuClick={() => setIsMobileMenuOpen((prev) => !prev)}
               isMobileMenuOpen={isMobileMenuOpen}
               compactMode={isCompactViewport}
-              brandTitle="Bellor Superadmin"
+              showBrand={false}
             />
           </div>
 
@@ -955,63 +953,6 @@ export default function SuperAdminDashboard() {
               )}
             </div>
           )}
-
-          {/* Tabs */}
-          <div className="mb-6 flex items-center justify-between">
-            <div className={`flex gap-2 p-1 rounded-xl ${
-              isLight ? 'bg-slate-100' : 'bg-slate-800'
-            }`}>
-              <button
-                onClick={() => setTab("overview")}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-300 flex items-center gap-2 ${
-                  tab === "overview"
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                    : isLight
-                      ? 'text-slate-600 hover:bg-white'
-                      : 'text-slate-400 hover:bg-slate-700'
-                }`}
-              >
-                <DashboardIcon sx={{ fontSize: 16 }} />
-                Overview
-              </button>
-              <button
-                onClick={() => setTab("hospitals")}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-300 flex items-center gap-2 ${
-                  tab === "hospitals"
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                    : isLight
-                      ? 'text-slate-600 hover:bg-white'
-                      : 'text-slate-400 hover:bg-slate-700'
-                }`}
-              >
-                <LocalHospitalIcon sx={{ fontSize: 16 }} />
-                Hospitals ({db.hospitals.length})
-              </button>
-              <button
-                onClick={() => setTab("ambulances")}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-300 flex items-center gap-2 ${
-                  tab === "ambulances"
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                    : isLight
-                      ? 'text-slate-600 hover:bg-white'
-                      : 'text-slate-400 hover:bg-slate-700'
-                }`}
-              >
-                <LocalShippingIcon sx={{ fontSize: 16 }} />
-                Ambulances ({db.ambulances.length})
-              </button>
-            </div>
-
-            {tab !== "overview" && editingEnabled && (
-              <button
-                onClick={() => openCreate(tab === "hospitals" ? "hospital" : "ambulance")}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-purple-500 text-white text-sm font-bold hover:shadow-lg transition-all"
-              >
-                <AddIcon sx={{ fontSize: 18 }} />
-                Add {tab === "hospitals" ? "Hospital" : "Ambulance"}
-              </button>
-            )}
-          </div>
 
           {/* Content */}
           {tab === "overview" && (
@@ -1405,9 +1346,11 @@ export default function SuperAdminDashboard() {
                         </td>
                         <td className={`p-4 ${isLight ? 'text-slate-900' : 'text-white'}`}>{a.type}</td>
                         <td className="p-4">
-                          <span className={`inline-block w-2 h-2 rounded-full ${
-                            a.is_active ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
-                          }`} />
+                          <span className={`text-xs font-semibold ${
+                            a.is_active ? 'text-black-600' : 'text-slate-600'
+                          }`}>
+                            {a.is_active ? "Yes" : "No"}
+                          </span>
                         </td>
                         <td className="p-4">
                           <span className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>

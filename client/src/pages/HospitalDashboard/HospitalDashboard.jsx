@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
-import himg1 from "../../assets/images/himg1.jpg";
 import {
   LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -580,7 +579,6 @@ export default function Dashboard() {
           <Sidebar
             title={screenSize.isMobile ? hospitalName.substring(0, 15) + (hospitalName.length > 15 ? '...' : '') : hospitalName}
             subtitle={sidebarSubtitle}
-            logoSrc={himg1}
             isLight={isLight}
             sections={sidebarSections}
             activeItem={sidebarActiveItem}
