@@ -1,4 +1,4 @@
-﻿// client/src/pages/DoctorDashboard/PatientDetails.jsx
+// client/src/pages/DoctorDashboard/PatientDetails.jsx
 // PatientDetails.jsx - Professional Edition (Backend ONLY, no dummy data)
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -97,7 +97,7 @@ export default function PatientDetails() {
     setTimeout(() => setSaveSuccess(false), 1600);
   };
 
-  // âœ… Load everything from backend
+  // ✅ Load everything from backend
   const load = async () => {
     try {
       setError("");
@@ -358,7 +358,7 @@ export default function PatientDetails() {
     { id: "reports", label: "Reports", icon: <DescriptionIcon /> },
   ];
 
-  // âœ… Tailwind-safe (no dynamic class strings)
+  // ✅ Tailwind-safe (no dynamic class strings)
   const tabActiveClassesCritical =
     "bg-gradient-to-r from-red-500/10 to-orange-500/10 text-red-500 border-b-2 border-red-500";
   const tabActiveClassesNormal =
@@ -473,7 +473,7 @@ export default function PatientDetails() {
                           : "bg-gradient-to-r from-emerald-500 to-green-500"
                       } text-white`}
                     >
-                      ðŸ‘¤
+                      👤
                     </div>
                   </div>
 
@@ -488,6 +488,9 @@ export default function PatientDetails() {
                         <CheckCircleIcon sx={{ fontSize: 20, color: "#10b981" }} />
                       )}
                     </h1>
+                    <p className={`text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                      Patient ID: {patient.id}
+                    </p>
                   </div>
                 </div>
 
@@ -512,13 +515,13 @@ export default function PatientDetails() {
               </div>
 
               {/* Info Grid */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-6">
                 <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
                   <div className="flex items-center gap-2 mb-1">
                     <CalendarTodayIcon sx={{ fontSize: 14, color: "#3b82f6" }} />
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Age</span>
                   </div>
-                  <span className="text-sm font-bold">{patient.age ?? "â€”"} years</span>
+                  <span className="text-sm font-bold">{patient.age ?? "—"} years</span>
                 </div>
 
                 <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
@@ -526,7 +529,7 @@ export default function PatientDetails() {
                     <WcIcon sx={{ fontSize: 14, color: "#8b5cf6" }} />
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Gender</span>
                   </div>
-                  <span className="text-sm font-bold">{patient.gender ?? "â€”"}</span>
+                  <span className="text-sm font-bold">{patient.gender ?? "—"}</span>
                 </div>
 
                 <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
@@ -535,7 +538,7 @@ export default function PatientDetails() {
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Ward - Bed</span>
                   </div>
                   <span className="text-sm font-bold">
-                    {patient.ward || "â€”"} â€¢ {patient.bed || "â€”"}
+                    {patient.ward || "—"} • {patient.bed || "—"}
                   </span>
                 </div>
 
@@ -548,6 +551,14 @@ export default function PatientDetails() {
                     {patient.admissionTime ||
                       (patient.createdAt ? new Date(patient.createdAt).toLocaleString() : "—")}
                   </span>
+                </div>
+
+                <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
+                  <div className="flex items-center gap-2 mb-1">
+                    <LocalHospitalIcon sx={{ fontSize: 14, color: "#ef4444" }} />
+                    <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Doctor</span>
+                  </div>
+                  <span className="text-sm font-bold">{patient.doctor || patient.doctorName || "—"}</span>
                 </div>
               </div>
             </div>
@@ -601,7 +612,7 @@ export default function PatientDetails() {
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <AirIcon sx={{ fontSize: 14 }} />
-                        SpOâ‚‚ (%)
+                        SpO₂ (%)
                       </label>
                       <input
                         value={vitals.spo2}
@@ -616,7 +627,7 @@ export default function PatientDetails() {
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <ThermostatIcon sx={{ fontSize: 14 }} />
-                        Temperature (Â°C)
+                        Temperature (°C)
                       </label>
                       <input
                         value={vitals.temp}
@@ -690,7 +701,7 @@ export default function PatientDetails() {
                     </div>
                   </div>
 
-                  {/* <div className={`p-4 rounded-xl ${isLight ? "bg-blue-50" : "bg-blue-900/20"}`}>
+                  <div className={`p-4 rounded-xl ${isLight ? "bg-blue-50" : "bg-blue-900/20"}`}>
                     <div className="flex items-start gap-3">
                       <SyncIcon sx={{ fontSize: 20, color: "#3b82f6" }} className="animate-spin-slow" />
                       <div>
@@ -700,7 +711,7 @@ export default function PatientDetails() {
                         </p>
                       </div>
                     </div>
-                  </div> */}
+                  </div>
 
                   <button
                     onClick={saveVitalsToBackend}
@@ -730,10 +741,10 @@ export default function PatientDetails() {
                           >
                             <div>
                               <div className="text-xs font-bold">
-                                BP {v.bp_systolic || "â€”"}/{v.bp_diastolic || "â€”"} â€¢ Pulse {v.pulse || "â€”"} â€¢ SpOâ‚‚ {v.spo2 || "â€”"} â€¢ Temp {v.temperature_c || "â€”"}
+                                BP {v.bp_systolic || "—"}/{v.bp_diastolic || "—"} • Pulse {v.pulse || "—"} • SpO₂ {v.spo2 || "—"} • Temp {v.temperature_c || "—"}
                               </div>
                               <div className={`text-xs mt-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                                {v.diagnosis || "â€”"}
+                                {v.diagnosis || "—"}
                               </div>
                             </div>
                             <div className={`text-xs whitespace-nowrap ${isLight ? "text-slate-500" : "text-slate-400"}`}>

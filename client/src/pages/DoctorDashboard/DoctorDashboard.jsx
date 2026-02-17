@@ -1,4 +1,4 @@
-﻿// DoctorDashboard.jsx - Professional Edition
+// DoctorDashboard.jsx - Professional Edition
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";

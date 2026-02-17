@@ -7,6 +7,7 @@ const {
   EmergencyTrip,
   GPSLog,
   User,
+  Relative,
 } = require("../models");
 const { sendSms, sendWhatsapp, voiceCall } = require("../utils/notify");
 const { env } = require("../config/env");
@@ -254,6 +255,19 @@ async function createTrip(req, res, next) {
         password_hash: "123456",
       }));
 
+    // Create a basic relative profile row so data lands in `relatives` table too
+    if (Relative && relativeUser.role === "RELATIVE") {
+      const existingProfile = await Relative.findOne({ where: { user_id: relativeUser.id } });
+      if (!existingProfile) {
+        await Relative.create({
+          user_id: relativeUser.id,
+          emergency_contact: relativePhone,
+          address: null,
+          relation_type: null,
+        });
+      }
+    }
+
     // Notify hospital
     try {
       if (hospital.is_registered) {
@@ -325,6 +339,19 @@ async function updateTripStatus(req, res, next) {
     trip.status = status;
     await trip.save();
 
+    // ✅ reached hospital => capture arrival against patient record
+    if (status === "REACHED_HOSPITAL" && trip.patient_id) {
+      await Patient.update(
+        {
+          discharge_status: "HOSPITAL_REACHED",
+          hospital_id: trip.hospital_id,
+          ambulance_id: trip.ambulance_id,
+          registered_by_staff_id: trip.staff_id,
+        },
+        { where: { id: trip.patient_id } }
+      );
+    }
+
     // ✅ patient admitted => patient table update (ALSO ensure hospital/staff are set)
     if (status === "PATIENT_ADMITTED" && trip.patient_id) {
       await Patient.update(
@@ -339,21 +366,21 @@ async function updateTripStatus(req, res, next) {
     }
 
     // ✅ patient admitted => mark resources AVAILABLE too
-if (status === "PATIENT_ADMITTED") {
-  if (trip.ambulance_id) {
-    await Ambulance.update(
-      { status: normalizeAmbulanceStatus("Available") },
-      { where: { id: trip.ambulance_id } }
-    );
-  }
+    if (status === "PATIENT_ADMITTED") {
+      if (trip.ambulance_id) {
+        await Ambulance.update(
+          { status: normalizeAmbulanceStatus("Available") },
+          { where: { id: trip.ambulance_id } }
+        );
+      }
 
-  if (trip.driver_id) {
-    await Driver.update(
-      { status: normalizeDriverStatus("Available") },
-      { where: { id: trip.driver_id } }
-    );
-  }
-}
+      if (trip.driver_id) {
+        await Driver.update(
+          { status: normalizeDriverStatus("Available") },
+          { where: { id: trip.driver_id } }
+        );
+      }
+    }
 
 
     // ✅ realtime emit

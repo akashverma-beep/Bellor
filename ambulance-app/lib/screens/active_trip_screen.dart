@@ -11,6 +11,7 @@ import '../services/auth_api.dart';
 import '../config/api_constants.dart';
 import '../services/trip_api.dart';
 
+import 'package:ambulance_app/localization/language_scope.dart';
 import 'package:ambulance_app/widgets/app_text.dart';
 
 class ActiveTripScreen extends StatefulWidget {
@@ -409,6 +410,21 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     return widget.emergencyType == 'RED' ? _emergencyRed : _successGreen;
   }
 
+  String get _localizedEmergencyTypeLabel {
+    final normalized = widget.emergencyType.trim().toUpperCase();
+    if (!context.isHindi) {
+      return normalized;
+    }
+    switch (normalized) {
+      case 'RED':
+        return 'रेड';
+      case 'GREEN':
+        return 'ग्रीन';
+      default:
+        return widget.emergencyType;
+    }
+  }
+
   // Helper function to get status ID from status name
   String _statusIdByName(String statusName) {
     final status = _statusOptions.firstWhere(
@@ -582,15 +598,65 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AppText(
-                      widget.staffRole.toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1,
+                    if (context.isHindi)
+                      Text(
+                        context.tr(widget.staffRole),
+                        locale: const Locale('hi', 'IN'),
+                        style: const TextStyle(
+                          color: Color(0xFFF2F6FC),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.0,
+                          height: 1.18,
+                          fontFamily: 'Hind',
+                          fontFamilyFallback: <String>[
+                            'Hind',
+                            'Noto Sans Devanagari',
+                            'Kohinoor Devanagari',
+                            'Lohit Devanagari',
+                            'Nirmala UI',
+                            'Mangal',
+                            'sans-serif',
+                          ],
+                          leadingDistribution:
+                              TextLeadingDistribution.proportional,
+                        ),
+                        strutStyle: const StrutStyle(
+                          fontFamily: 'Hind',
+                          fontFamilyFallback: <String>[
+                            'Hind',
+                            'Noto Sans Devanagari',
+                            'Kohinoor Devanagari',
+                            'Lohit Devanagari',
+                            'Nirmala UI',
+                            'Mangal',
+                            'sans-serif',
+                          ],
+                          height: 1.18,
+                          leading: 0.0,
+                          forceStrutHeight: false,
+                        ),
+                        textHeightBehavior: const TextHeightBehavior(
+                          applyHeightToFirstAscent: true,
+                          applyHeightToLastDescent: true,
+                          leadingDistribution:
+                              TextLeadingDistribution.proportional,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    else
+                      AppText(
+                        widget.staffRole.toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
                     const SizedBox(height: 4),
                     AppText(
                       widget.staffName,
@@ -631,7 +697,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                           ),
                         ),
                         AppText(
-                          widget.emergencyType,
+                          _localizedEmergencyTypeLabel,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -723,7 +789,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             ),
                           ),
                           child: AppText(
-                            '${widget.emergencyType} Emergency',
+                            '${_localizedEmergencyTypeLabel} ${context.isHindi ? 'आपातकाल' : 'Emergency'}',
                             style: TextStyle(
                               color: _primaryColor,
                               fontSize: 12,
@@ -1067,6 +1133,15 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     required String label,
     required String value,
   }) {
+    final isHindi = context.isHindi;
+    const hindiInfoFallbacks = <String>[
+      'Noto Sans Devanagari',
+      'Hind',
+      'Nirmala UI',
+      'Mangal',
+      'sans-serif',
+    ];
+
     return Row(
       children: [
         Icon(icon, color: _accentCyan, size: 18),
@@ -1079,17 +1154,46 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                 label,
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.6),
-                  fontSize: 12,
+                  fontSize: isHindi ? 13 : 12,
+                  fontWeight: isHindi ? FontWeight.w500 : FontWeight.w400,
+                  height: isHindi ? 1.28 : null,
+                  letterSpacing: isHindi ? 0.0 : null,
+                  fontFamily: isHindi ? 'Noto Sans Devanagari' : null,
+                  fontFamilyFallback: isHindi ? hindiInfoFallbacks : null,
                 ),
+                strutStyle: isHindi
+                    ? const StrutStyle(
+                        fontFamily: 'Noto Sans Devanagari',
+                        fontFamilyFallback: hindiInfoFallbacks,
+                        fontSize: 13,
+                        height: 1.28,
+                        leading: 0.04,
+                        forceStrutHeight: false,
+                      )
+                    : null,
               ),
               const SizedBox(height: 2),
               AppText(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
-                  fontSize: 14,
+                  fontSize: isHindi ? 15 : 14,
                   fontWeight: FontWeight.w500,
+                  height: isHindi ? 1.26 : null,
+                  letterSpacing: isHindi ? 0.0 : null,
+                  fontFamily: isHindi ? 'Noto Sans Devanagari' : null,
+                  fontFamilyFallback: isHindi ? hindiInfoFallbacks : null,
                 ),
+                strutStyle: isHindi
+                    ? const StrutStyle(
+                        fontFamily: 'Noto Sans Devanagari',
+                        fontFamilyFallback: hindiInfoFallbacks,
+                        fontSize: 15,
+                        height: 1.26,
+                        leading: 0.04,
+                        forceStrutHeight: false,
+                      )
+                    : null,
               ),
             ],
           ),
@@ -1235,7 +1339,11 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                         'Route Progress',
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.7),
-                          fontSize: 12,
+                          fontSize: context.isHindi ? 13 : 12,
+                          fontWeight: context.isHindi
+                              ? FontWeight.w500
+                              : FontWeight.w400,
+                          height: context.isHindi ? 1.34 : null,
                         ),
                       ),
                       AppText(
@@ -1305,6 +1413,15 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   }
 
   Widget _buildStatusUpdate() {
+    final isHindiTypography = context.isHindi;
+    const hindiStatusFallbacks = <String>[
+      'Hind',
+      'Noto Sans Devanagari',
+      'Nirmala UI',
+      'Mangal',
+      'sans-serif',
+    ];
+
     return SlideTransition(
       position: _slideAnimation,
       child: FadeTransition(
@@ -1393,12 +1510,33 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                                 AppText(
                                   status['name'],
                                   style: TextStyle(
-                                    color: isCurrent
-                                        ? Colors.white
-                                        : Colors.white.withOpacity(0.9),
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                    fontSize: isHindiTypography ? 16 : 15,
+                                    fontWeight: isHindiTypography
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                    height: isHindiTypography ? 1.26 : null,
+                                    letterSpacing: isHindiTypography
+                                        ? 0.0
+                                        : null,
+                                    fontFamily: isHindiTypography
+                                        ? 'Hind'
+                                        : null,
+                                    fontFamilyFallback: isHindiTypography
+                                        ? hindiStatusFallbacks
+                                        : null,
                                   ),
+                                  strutStyle: isHindiTypography
+                                      ? const StrutStyle(
+                                          fontFamily: 'Hind',
+                                          fontFamilyFallback:
+                                              hindiStatusFallbacks,
+                                          fontSize: 16,
+                                          height: 1.26,
+                                          leading: 0.04,
+                                          forceStrutHeight: false,
+                                        )
+                                      : null,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -1411,7 +1549,28 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                                         color: statusColor,
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
+                                        height: isHindiTypography ? 1.26 : null,
+                                        letterSpacing: isHindiTypography
+                                            ? 0.0
+                                            : null,
+                                        fontFamily: isHindiTypography
+                                            ? 'Hind'
+                                            : null,
+                                        fontFamilyFallback: isHindiTypography
+                                            ? hindiStatusFallbacks
+                                            : null,
                                       ),
+                                      strutStyle: isHindiTypography
+                                          ? const StrutStyle(
+                                              fontFamily: 'Hind',
+                                              fontFamilyFallback:
+                                                  hindiStatusFallbacks,
+                                              fontSize: 11,
+                                              height: 1.26,
+                                              leading: 0.04,
+                                              forceStrutHeight: false,
+                                            )
+                                          : null,
                                     ),
                                   ),
                               ],
@@ -1473,7 +1632,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                               'COMPLETE TRIP ',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 12,
+                                fontSize: 14,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 0.5,
                               ),

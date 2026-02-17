@@ -102,6 +102,15 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   static const Color _warningAmber = Color(0xFFFFAA33);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
+  static const List<String> _hindiFontFallbacks = <String>[
+    'Hind',
+    'Noto Sans Devanagari',
+    'Kohinoor Devanagari',
+    'Lohit Devanagari',
+    'Nirmala UI',
+    'Mangal',
+    'sans-serif',
+  ];
   static final Color _glassWhite = Colors.white.withOpacity(0.08);
   static final Color _glassBorder = Colors.white.withOpacity(0.19);
 
@@ -580,7 +589,26 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     );
   }
 
+  String _localizedEmergencyTypeLabel(String emergencyType) {
+    final normalized = emergencyType.trim().toUpperCase();
+    if (!context.isHindi) {
+      return normalized;
+    }
+    switch (normalized) {
+      case 'GREEN':
+        return 'ग्रीन';
+      case 'RED':
+        return 'रेड';
+      default:
+        return emergencyType;
+    }
+  }
+
   Widget _buildHeader() {
+    final isHindiTypography = context.isHindi;
+    final emergencyTypeLabel = _localizedEmergencyTypeLabel(
+      widget.emergencyType,
+    );
     return SlideTransition(
       position: _slideAnimation,
       child: FadeTransition(
@@ -622,15 +650,51 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AppText(
-                      widget.staffRole.toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1,
+                    if (isHindiTypography)
+                      Text(
+                        context.tr(widget.staffRole),
+                        locale: const Locale('hi', 'IN'),
+                        style: const TextStyle(
+                          color: Color(0xFFF2F6FC),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.0,
+                          height: 1.18,
+                          fontFamily: 'Hind',
+                          fontFamilyFallback: _hindiFontFallbacks,
+                          leadingDistribution:
+                              TextLeadingDistribution.proportional,
+                        ),
+                        strutStyle: const StrutStyle(
+                          fontFamily: 'Hind',
+                          fontFamilyFallback: _hindiFontFallbacks,
+                          height: 1.18,
+                          leading: 0.0,
+                          forceStrutHeight: false,
+                        ),
+                        textHeightBehavior: const TextHeightBehavior(
+                          applyHeightToFirstAscent: true,
+                          applyHeightToLastDescent: true,
+                          leadingDistribution:
+                              TextLeadingDistribution.proportional,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    else
+                      AppText(
+                        widget.staffRole.toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.0,
+                          height: 1.0,
+                          leadingDistribution: TextLeadingDistribution.even,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
                     const SizedBox(height: 4),
                     AppText(
                       widget.staffName,
@@ -672,7 +736,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                           ),
                         ),
                         AppText(
-                          'GREEN',
+                          emergencyTypeLabel,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -718,7 +782,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     hintText: context.tr('Search hospitals...'),
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                    hintStyle: const TextStyle(color: Color(0xFFE3E8F0)),
                     prefixIcon: Icon(
                       Icons.search,
                       color: Colors.white.withOpacity(0.7),
@@ -918,6 +982,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   }
 
   Widget _buildHospitalCard(Map<String, dynamic> hospital) {
+    final useHindiTypography = context.isHindi;
     bool isSelected = _selectedHospital?['id'] == hospital['id'];
     IconData icon = hospital['icon'] as IconData;
     Color cardColor = hospital['color'] as Color;
@@ -1180,9 +1245,28 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         children: [
                           AppText(
                             'Departments:',
+                            strutStyle: useHindiTypography
+                                ? const StrutStyle(
+                                    fontFamily: 'Hind',
+                                    height: 1.38,
+                                    leading: 0.1,
+                                    forceStrutHeight: false,
+                                  )
+                                : null,
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
-                              fontSize: 12,
+                              color: useHindiTypography
+                                  ? Colors.white
+                                  : Colors.white.withOpacity(0.7),
+                              fontSize: useHindiTypography ? 13 : 12,
+                              fontWeight: useHindiTypography
+                                  ? FontWeight.w600
+                                  : null,
+                              fontFamily: useHindiTypography ? 'Hind' : null,
+                              letterSpacing: useHindiTypography ? 0.0 : null,
+                              height: useHindiTypography ? 1.38 : null,
+                              leadingDistribution: useHindiTypography
+                                  ? TextLeadingDistribution.proportional
+                                  : null,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -1239,9 +1323,28 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         children: [
                           AppText(
                             'Equipment:',
+                            strutStyle: useHindiTypography
+                                ? const StrutStyle(
+                                    fontFamily: 'Hind',
+                                    height: 1.38,
+                                    leading: 0.1,
+                                    forceStrutHeight: false,
+                                  )
+                                : null,
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
-                              fontSize: 12,
+                              color: useHindiTypography
+                                  ? Colors.white
+                                  : Colors.white.withOpacity(0.7),
+                              fontSize: useHindiTypography ? 13 : 12,
+                              fontWeight: useHindiTypography
+                                  ? FontWeight.w600
+                                  : null,
+                              fontFamily: useHindiTypography ? 'Hind' : null,
+                              letterSpacing: useHindiTypography ? 0.0 : null,
+                              height: useHindiTypography ? 1.38 : null,
+                              leadingDistribution: useHindiTypography
+                                  ? TextLeadingDistribution.proportional
+                                  : null,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -1357,8 +1460,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                       Flexible(
                         child: AppText(
                           _selectedHospital != null
-                              ? "CONTINUE WITH SELECTED HOSPITAL"
-                              : "SELECT A HOSPITAL TO CONTINUE",
+                              ? 'Continue with selected hospital'
+                              : 'Select a hospital to continue',
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -1385,6 +1488,49 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   }
 
   Widget _buildLoadingScreen() {
+    final isHindiTypography = context.isHindi;
+    final loadingTitleStyle = TextStyle(
+      color: isHindiTypography ? Colors.white : Colors.white.withOpacity(0.8),
+      fontSize: isHindiTypography ? 17 : 16,
+      fontWeight: isHindiTypography ? FontWeight.w600 : FontWeight.w500,
+      letterSpacing: isHindiTypography ? 0.0 : null,
+      height: isHindiTypography ? 1.26 : null,
+      fontFamily: isHindiTypography ? 'Hind' : null,
+      fontFamilyFallback: isHindiTypography ? _hindiFontFallbacks : null,
+      leadingDistribution: isHindiTypography
+          ? TextLeadingDistribution.proportional
+          : TextLeadingDistribution.even,
+      shadows: isHindiTypography
+          ? const <Shadow>[Shadow(color: Color(0x33FFFFFF), blurRadius: 0.4)]
+          : null,
+    );
+    final loadingSubtitleStyle = TextStyle(
+      color: isHindiTypography
+          ? const Color(0xFFF2F6FC)
+          : Colors.white.withOpacity(0.5),
+      fontSize: isHindiTypography ? 15 : 14,
+      fontWeight: isHindiTypography ? FontWeight.w500 : null,
+      letterSpacing: isHindiTypography ? 0.0 : null,
+      height: isHindiTypography ? 1.24 : null,
+      fontFamily: isHindiTypography ? 'Hind' : null,
+      fontFamilyFallback: isHindiTypography ? _hindiFontFallbacks : null,
+      leadingDistribution: isHindiTypography
+          ? TextLeadingDistribution.proportional
+          : TextLeadingDistribution.even,
+      shadows: isHindiTypography
+          ? const <Shadow>[Shadow(color: Color(0x22FFFFFF), blurRadius: 0.35)]
+          : null,
+    );
+    final hindiLoadingStrut = isHindiTypography
+        ? const StrutStyle(
+            fontFamily: 'Hind',
+            fontFamilyFallback: _hindiFontFallbacks,
+            height: 1.24,
+            leading: 0.04,
+            forceStrutHeight: false,
+          )
+        : null;
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -1400,19 +1546,16 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
           const SizedBox(height: 20),
           AppText(
             'Loading nearby hospitals...',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.8),
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
+            style: loadingTitleStyle,
+            strutStyle: hindiLoadingStrut,
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
           AppText(
             'Fetching hospitals within 15km radius',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.5),
-              fontSize: 14,
-            ),
+            style: loadingSubtitleStyle,
+            strutStyle: hindiLoadingStrut,
+            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -1446,6 +1589,22 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
+                strutStyle: context.isHindi
+                    ? const StrutStyle(
+                        fontFamily: 'Noto Sans Devanagari',
+                        fontFamilyFallback: <String>[
+                          'Noto Sans Devanagari',
+                          'Hind',
+                          'Nirmala UI',
+                          'Mangal',
+                          'sans-serif',
+                        ],
+                        fontSize: 16,
+                        height: 1.26,
+                        leading: 0.04,
+                        forceStrutHeight: false,
+                      )
+                    : null,
               ),
               const SizedBox(height: 8),
               AppText(
@@ -1454,6 +1613,22 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   color: Colors.white.withOpacity(0.5),
                   fontSize: 14,
                 ),
+                strutStyle: context.isHindi
+                    ? const StrutStyle(
+                        fontFamily: 'Noto Sans Devanagari',
+                        fontFamilyFallback: <String>[
+                          'Noto Sans Devanagari',
+                          'Hind',
+                          'Nirmala UI',
+                          'Mangal',
+                          'sans-serif',
+                        ],
+                        fontSize: 14,
+                        height: 1.26,
+                        leading: 0.04,
+                        forceStrutHeight: false,
+                      )
+                    : null,
               ),
               const SizedBox(height: 16),
               GestureDetector(
@@ -1487,6 +1662,9 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
 
   @override
   Widget build(BuildContext context) {
+    final emergencyTypeLabel = _localizedEmergencyTypeLabel(
+      widget.emergencyType,
+    );
     return Scaffold(
       resizeToAvoidBottomInset: true,
       backgroundColor: _darkBg,
@@ -1538,7 +1716,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           AppText(
-                            '${widget.emergencyType} EMERGENCY',
+                            '$emergencyTypeLabel ${context.isHindi ? 'आपातकाल' : 'EMERGENCY'}',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 28,
@@ -1591,6 +1769,22 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                               color: Colors.white.withOpacity(0.7),
                               fontSize: 14,
                             ),
+                            strutStyle: context.isHindi
+                                ? const StrutStyle(
+                                    fontFamily: 'Noto Sans Devanagari',
+                                    fontFamilyFallback: <String>[
+                                      'Noto Sans Devanagari',
+                                      'Hind',
+                                      'Nirmala UI',
+                                      'Mangal',
+                                      'sans-serif',
+                                    ],
+                                    fontSize: 14,
+                                    height: 1.26,
+                                    leading: 0.04,
+                                    forceStrutHeight: false,
+                                  )
+                                : null,
                           ),
                           if (_isSearching)
                             Padding(

@@ -13,6 +13,7 @@ const {
   placesNearbyController,
   placesSearchController,
   createDoctor,
+  createHospitalStaff,
   saveAdmission,
   listAdmissionDoctors,
   assignDoctorToAdmission,
@@ -35,6 +36,7 @@ router.get("/places/search", auth, placesSearchController);
 router.get("/nearby", auth, placesNearbyController);
 router.get("/search", auth, placesSearchController);
 router.post("/doctors", auth, requireRole("HOSPITAL_ADMIN"), createDoctor);
+router.post("/staff", auth, requireRole("HOSPITAL_ADMIN"), createHospitalStaff);
 router.post("/admissions/:tripId", auth, requireRole("HOSPITAL_ADMIN"), saveAdmission);
 router.get("/admissions/:tripId/doctors", auth, requireRole("HOSPITAL_ADMIN"), listAdmissionDoctors);
 router.post("/admissions/:tripId/assign-doctor", auth, requireRole("HOSPITAL_ADMIN"), assignDoctorToAdmission);

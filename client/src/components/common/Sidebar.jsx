@@ -168,13 +168,6 @@ export default function Sidebar({
                         {item.label}
                       </span>
                     )}
-
-                    {/* Critical badge */}
-                    {/* {item.id === "critical" && (
-                      <span className="px-1.5 py-0.5 text-xs font-bold rounded-full bg-red-100 text-red-600">
-                        3
-                      </span>
-                    )} */}
                   </button>
                 );
               })}

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ambulance_app/widgets/app_text.dart';
+import 'package:ambulance_app/screens/ambulance_selection_screen.dar.dart';
 
 class TripCompletionScreen extends StatefulWidget {
   final String emergencyType;
@@ -118,9 +119,17 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
   }
 
   void _startNewCase() {
-    // Navigate back to ambulance selection or dashboard
-    // For now, just pop to root
-    Navigator.popUntil(context, (route) => route.isFirst);
+    // Send user directly to ambulance selection to start a fresh case
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AmbulanceSelectionScreen(
+          staffName: widget.staffName,
+          staffRole: widget.staffRole,
+        ),
+      ),
+      (route) => route.isFirst,
+    );
   }
 
   String _formatDuration(int seconds) {
@@ -174,6 +183,69 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final bool isSmallScreen = constraints.maxWidth < 400;
+                  final bool isHindi =
+                      Localizations.localeOf(context).languageCode == 'hi';
+                  final TextStyle tripBadgeLabelStyle = TextStyle(
+                    color: Colors.white,
+                    fontSize: isSmallScreen ? 10.5 : 11.5,
+                    fontWeight: isHindi ? FontWeight.w600 : FontWeight.w900,
+                    letterSpacing: isHindi ? 0.0 : 1.0,
+                    height: isHindi ? 1.2 : 1.0,
+                    leadingDistribution: isHindi
+                        ? TextLeadingDistribution.proportional
+                        : TextLeadingDistribution.even,
+                    fontFamily: isHindi ? 'Hind' : null,
+                    fontFamilyFallback: isHindi
+                        ? const <String>[
+                            'Hind',
+                            'Noto Sans Devanagari',
+                            'Kohinoor Devanagari',
+                            'Mangal',
+                            'sans-serif',
+                          ]
+                        : null,
+                    shadows: isHindi
+                        ? const <Shadow>[
+                            Shadow(
+                              color: Color(0x66FFFFFF),
+                              blurRadius: 0.6,
+                            ),
+                          ]
+                        : null,
+                  );
+                  Widget buildTripBadgeLabel(String text) {
+                    final label = Text(
+                      text,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.fade,
+                      textAlign: TextAlign.center,
+                      locale: isHindi ? const Locale('hi', 'IN') : null,
+                      strutStyle: isHindi
+                          ? const StrutStyle(
+                              fontFamily: 'Hind',
+                              fontFamilyFallback: <String>[
+                                'Hind',
+                                'Noto Sans Devanagari',
+                                'Kohinoor Devanagari',
+                                'Mangal',
+                                'sans-serif',
+                              ],
+                              height: 1.2,
+                              leading: 0.0,
+                              forceStrutHeight: false,
+                            )
+                          : null,
+                      style: tripBadgeLabelStyle,
+                    );
+                    if (isHindi) {
+                      return label;
+                    }
+                    return FittedBox(fit: BoxFit.scaleDown, child: label);
+                  }
+                  final String tripBadgeTitle = isHindi ? 'यात्रा' : 'TRIP';
+                  final String tripBadgeStatus =
+                      isHindi ? 'पूर्ण' : 'COMPLETED';
 
                   return IntrinsicHeight(
                     child: Row(
@@ -439,36 +511,8 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: AppText(
-                                        'TRIP',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: isSmallScreen ? 10 : 11,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 1.0,
-                                          height: 1.0,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                        maxLines: 1,
-                                      ),
-                                    ),
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: AppText(
-                                        'COMPLETED',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: isSmallScreen ? 10 : 11,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 1.0,
-                                          height: 1.0,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                        maxLines: 1,
-                                      ),
-                                    ),
+                                    buildTripBadgeLabel(tripBadgeTitle),
+                                    buildTripBadgeLabel(tripBadgeStatus),
                                   ],
                                 ),
                               ),
@@ -588,6 +632,9 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
+        final isHindi = Localizations.localeOf(context).languageCode == 'hi';
+        final summaryHeader = isHindi ? 'यात्रा सारांश' : 'TRIP SUMMARY';
+
         return Transform.translate(
           offset: Offset(0, _slideAnimation.value),
           child: Opacity(
@@ -639,7 +686,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                       ],
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
                         // Icon with Glow
                         Container(
@@ -665,50 +712,33 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                         ),
                         const SizedBox(width: 16),
 
-                        // Trip Summary Text with Highlight
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            AppText(
-                              'TRIP',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 26,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 3,
-                                height: 0.9,
-                                shadows: [
-                                  Shadow(
-                                    color: _primaryBlue.withOpacity(0.8),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                  Shadow(
-                                    color: Colors.black.withOpacity(0.3),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ],
-                              ),
+                        // Single-line summary title
+                        Expanded(
+                          child: AppText(
+                            summaryHeader,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _accentCyan,
+                              fontSize: isHindi ? 30 : 25,
+                              fontWeight:
+                                  isHindi ? FontWeight.w700 : FontWeight.w900,
+                              letterSpacing: isHindi ? 0 : 2.2,
+                              height: isHindi ? 1.04 : 1.0,
+                              shadows: [
+                                Shadow(
+                                  color: _accentCyan.withOpacity(0.65),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 2),
+                                ),
+                                Shadow(
+                                  color: Colors.black.withOpacity(0.25),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
                             ),
-                            AppText(
-                              'SUMMARY',
-                              style: TextStyle(
-                                color: _accentCyan,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 3,
-                                height: 1.0,
-                                shadows: [
-                                  Shadow(
-                                    color: _accentCyan.withOpacity(0.6),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
@@ -968,45 +998,55 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
 
                     // Success Animation
                     _buildSuccessAnimation(),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 15),
 
                     // Success Message
                     AnimatedBuilder(
                       animation: _controller,
                       builder: (context, child) {
+                        final isHindi =
+                            Localizations.localeOf(context).languageCode == 'hi';
+                        final titleText =
+                            isHindi ? 'मिशन पूर्ण हुआ!' : 'MISSION COMPLETED!';
+                        final titlePaint = Paint()
+                          ..shader = const LinearGradient(
+                            colors: [_successGreen, _accentCyan],
+                          ).createShader(const Rect.fromLTWH(0, 0, 360, 80));
+
                         return Transform.translate(
                           offset: Offset(0, _slideAnimation.value),
                           child: Opacity(
                             opacity: _fadeAnimation.value,
                             child: Column(
                               children: [
-                                ShaderMask(
-                                  shaderCallback: (bounds) {
-                                    return LinearGradient(
-                                      colors: [_successGreen, _accentCyan],
-                                    ).createShader(bounds);
-                                  },
-                                  child: AppText(
-                                    'MISSION COMPLETED!',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 1.2,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                AppText(
-                                  'Patient safely delivered to hospital\nEmergency response completed successfully',
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.9),
-                                    fontSize: 16,
-                                    height: 1.5,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                Text(
+                                  titleText,
                                   textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    foreground: titlePaint,
+                                    fontSize: 32,
+                                    fontWeight: isHindi
+                                        ? FontWeight.w700
+                                        : FontWeight.w900,
+                                    letterSpacing: isHindi ? 0 : 1.2,
+                                    height: isHindi ? 1.1 : null,
+                                    fontFamily: isHindi ? 'Hind' : null,
+                                  ),
+                                  strutStyle: isHindi
+                                      ? const StrutStyle(
+                                          fontFamily: 'Hind',
+                                          fontSize: 32,
+                                          height: 1.1,
+                                          leading: 0.0,
+                                          forceStrutHeight: true,
+                                        )
+                                      : null,
+                                  textHeightBehavior: const TextHeightBehavior(
+                                    applyHeightToFirstAscent: true,
+                                    applyHeightToLastDescent: true,
+                                    leadingDistribution:
+                                        TextLeadingDistribution.proportional,
+                                  ),
                                 ),
                               ],
                             ),
@@ -1014,7 +1054,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                         );
                       },
                     ),
-                    const SizedBox(height: 35),
+                    const SizedBox(height:15),
 
                     // Trip Summary
                     Padding(

@@ -1,4 +1,4 @@
-﻿// AdmissionDashboard.jsx - Professional Edition
+// AdmissionDashboard.jsx - Professional Edition
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import api from "../../utils/api";
