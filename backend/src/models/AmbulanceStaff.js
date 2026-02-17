@@ -21,6 +21,24 @@ const AmbulanceStaff = sequelize.define(
       allowNull: true,
     },
 
+    // denormalized user fields for quick access / reporting
+    name: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+    },
+    phone: {
+      type: DataTypes.STRING(15),
+      allowNull: true,
+    },
+    email: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+    },
+    is_active: {
+      type: DataTypes.BOOLEAN,
+      allowNull: true,
+    },
+
     designation: {
       type: DataTypes.STRING(100),
       allowNull: true,
