@@ -1,6 +1,9 @@
 // SuperAdminDashboard.jsx - Fixed Version
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "../../utils/api";
+import Sidebar from "../../components/common/Sidebar";
+import DashboardHeader from "../../components/common/DashboardHeader";
+import himg1 from "../../assets/images/himg1.jpg";
 
 // Material UI Icons
 import DashboardIcon from '@mui/icons-material/Dashboard';
@@ -459,7 +462,9 @@ export default function SuperAdminDashboard() {
     };
   }, [now]);
 
-  const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
+  const toggleTheme = useCallback(() => {
+    setTheme((t) => (t === "dark" ? "light" : "dark"));
+  }, []);
   useEffect(() => {
     localStorage.setItem(LS_THEME, theme);
     document.body.className = theme;
@@ -499,6 +504,22 @@ export default function SuperAdminDashboard() {
   const [city, setCity] = useState("ALL");
   const [status, setStatus] = useState("ALL");
   const [showFilters, setShowFilters] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isCompactViewport, setIsCompactViewport] = useState(false);
+
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 1280px)");
+    const syncViewport = () => setIsCompactViewport(mql.matches);
+    syncViewport();
+    mql.addEventListener("change", syncViewport);
+    return () => mql.removeEventListener("change", syncViewport);
+  }, []);
+
+  useEffect(() => {
+    setIsSidebarCollapsed(isCompactViewport);
+    setIsMobileMenuOpen(isCompactViewport);
+  }, [isCompactViewport]);
 
   const cities = useMemo(() => {
     const set = new Set(["ALL"]);
@@ -731,72 +752,106 @@ export default function SuperAdminDashboard() {
   };
 
   const isLight = theme === "light";
+  const effectiveSidebarCollapsed = isCompactViewport ? true : isSidebarCollapsed;
+
+  const sidebarSections = useMemo(
+    () => [
+      {
+        title: "Overview",
+        items: [
+          { id: "overview", label: "Overview" },
+          { id: "hospitals", label: "Hospitals" },
+          { id: "ambulances", label: "Ambulances" },
+        ],
+      },
+      {
+        title: "Quick Actions",
+        items: [
+          { id: "toggle-theme", label: theme === "light" ? "Dark Mode" : "Light Mode" },
+          { id: "logout", label: "Logout" },
+        ],
+      },
+    ],
+    [theme]
+  );
+
+  const onSidebarSelect = useCallback(
+    (id) => {
+      if (id === "toggle-theme") {
+        toggleTheme();
+        return;
+      }
+      if (id === "logout") {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        window.location.href = "/login";
+        return;
+      }
+      if (id === "overview" || id === "hospitals" || id === "ambulances") {
+        setTab(id);
+      }
+      if (!isCompactViewport) setIsMobileMenuOpen(false);
+    },
+    [isCompactViewport, toggleTheme]
+  );
 
   return (
-    <div className={`relative min-h-screen overflow-hidden ${
-      isLight 
-        ? 'bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100' 
-        : 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950'
-    }`}>
-      {/* Animated Background */}
-      <div className="fixed inset-0 overflow-hidden">
-        <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob" />
-        <div className="absolute top-0 -right-4 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000" />
-        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000" />
-      </div>
+    <div className={`relative min-h-screen ${isLight ? "bg-slate-50" : "bg-slate-950"}`}>
+      <div className="relative z-10 flex h-screen overflow-hidden">
+        <div
+          className={`
+            fixed lg:relative inset-y-0 left-0 z-30 transform transition-transform duration-300 ease-in-out
+            ${
+              isCompactViewport
+                ? (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full")
+                : (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")
+            }
+          `}
+        >
+          <Sidebar
+            title="Super Admin"
+            subtitle="System Control"
+            logoSrc={himg1}
+            isLight={isLight}
+            sections={sidebarSections}
+            activeItem={tab}
+            onSelect={onSidebarSelect}
+            collapsed={effectiveSidebarCollapsed}
+            onToggleCollapse={() => {
+              if (isCompactViewport) {
+                setIsMobileMenuOpen((prev) => !prev);
+              } else {
+                setIsSidebarCollapsed((prev) => !prev);
+              }
+            }}
+            compactMode={isCompactViewport}
+          />
+        </div>
 
-      {/* Main Content */}
-      <div className={`relative z-10 min-h-screen p-4 lg:p-6 transition-opacity duration-700 ${
-        isPageLoaded ? "opacity-100" : "opacity-0"
-      }`}>
-        <div className="mx-auto max-w-[1600px]">
-          {/* Header */}
-          <header className="mb-6 lg:mb-8 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="relative group">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-md" />
-                <div className="relative w-12 h-12 lg:w-14 lg:h-14 rounded-2xl bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center text-white text-xl lg:text-2xl font-bold">
-                  🛡️
-                </div>
-              </div>
-              <div>
-                <h1 className="text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                  Super Admin Dashboard
-                </h1>
-                <p className={`text-xs lg:text-sm flex items-center gap-2 ${
-                  isLight ? 'text-slate-600' : 'text-slate-400'
-                }`}>
-                  <AccessTimeIcon sx={{ fontSize: 14 }} />
-                  {ist.time} • {ist.date} (IST)
-                </p>
-              </div>
-            </div>
+        {!isCompactViewport && isMobileMenuOpen && (
+          <div
+            className="fixed inset-0 bg-black/20 z-20 lg:hidden"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+        )}
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={refreshData}
-                className={`p-2.5 rounded-xl border transition-all duration-300 hover:rotate-180 ${
-                  isLight 
-                    ? 'border-slate-200 bg-white/90 text-slate-700 hover:bg-white' 
-                    : 'border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                <RefreshIcon sx={{ fontSize: 20 }} />
-              </button>
-              
-              <button
-                onClick={toggleTheme}
-                className={`p-2.5 rounded-xl border transition-all duration-300 hover:scale-110 ${
-                  isLight 
-                    ? 'border-slate-200 bg-white/90 text-slate-700 hover:bg-white' 
-                    : 'border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                {theme === "light" ? <DarkModeIcon sx={{ fontSize: 20 }} /> : <LightModeIcon sx={{ fontSize: 20 }} />}
-              </button>
-            </div>
-          </header>
+        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${isCompactViewport && isMobileMenuOpen ? "pl-[70px]" : ""}`}>
+          <div className={`sticky top-0 z-20 ${
+            isLight ? "bg-slate-50/90" : "bg-slate-950/90"
+          } backdrop-blur-sm border-b ${isLight ? "border-slate-200" : "border-slate-800"}`}>
+            <DashboardHeader
+              isLight={isLight}
+              onMenuClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              isMobileMenuOpen={isMobileMenuOpen}
+              compactMode={isCompactViewport}
+              brandTitle="Bellor Superadmin"
+            />
+          </div>
 
+          <div className={`flex-1 overflow-y-auto p-4 lg:p-6 transition-opacity duration-700 ${
+            isPageLoaded ? "opacity-100" : "opacity-0"
+          }`}>
+            <div className="mx-auto max-w-[1600px]">
           {/* Search & Filters */}
           <div className="mb-6 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[300px] relative">
@@ -1095,10 +1150,10 @@ export default function SuperAdminDashboard() {
                               </div>
                             </div>
                             <div className="text-right">
-                              <span className={`inline-block px-2 py-1 rounded-full text-xs font-bold ${
+                              <span className={`inline-block px-2 py-1 rounded-full text-xs font-bold text-black ${
                                 h.status === "ACTIVE" 
-                                  ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
-                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                                  ? 'bg-emerald-100 dark:bg-emerald-900/30'
+                                  : 'bg-slate-100 dark:bg-slate-800'
                               }`}>
                                 {h.status}
                               </span>
@@ -1164,14 +1219,16 @@ export default function SuperAdminDashboard() {
                               </div>
                             </div>
                             <div className="text-right">
-                              <span className={`inline-block px-2 py-1 rounded-full text-xs font-bold ${
+                              <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold tracking-wide border text-black ${
                                 a.status === "AVAILABLE" 
-                                  ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
+                                  ? 'bg-emerald-100 border-emerald-300 dark:bg-emerald-500/20 dark:border-emerald-500/40'
                                   : a.status === "BUSY"
-                                  ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400'
-                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                                  ? 'bg-amber-100 border-amber-300 dark:bg-amber-500/20 dark:border-amber-500/40'
+                                  : a.status === "IN_SERVICE"
+                                  ? 'bg-blue-100 border-blue-300 dark:bg-blue-500/20 dark:border-blue-500/40'
+                                  : 'bg-slate-100 border-slate-300 dark:bg-slate-800 dark:border-slate-600'
                               }`}>
-                                {a.status}
+                                {String(a.status || "UNKNOWN").replaceAll("_", " ")}
                               </span>
                               <div className={`text-xs mt-2 ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>
                                 {prettyDate(a.updatedAt)}
@@ -1226,10 +1283,10 @@ export default function SuperAdminDashboard() {
                           <div className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{h.area}</div>
                         </td>
                         <td className="p-4">
-                          <span className={`inline-block px-2 py-1 rounded-full text-xs font-bold ${
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold tracking-wide border text-black ${
                             h.status === "ACTIVE" 
-                              ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                              ? 'bg-emerald-100 border-emerald-300 dark:bg-emerald-500/20 dark:border-emerald-500/40'
+                              : 'bg-slate-100 border-slate-300 dark:bg-slate-800 dark:border-slate-600'
                           }`}>
                             {h.status}
                           </span>
@@ -1334,16 +1391,16 @@ export default function SuperAdminDashboard() {
                         </td>
                         <td className={`p-4 ${isLight ? 'text-slate-900' : 'text-white'}`}>{a.city}</td>
                         <td className="p-4">
-                          <span className={`inline-block px-2 py-1 rounded-full text-xs font-bold ${
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold tracking-wide border text-black ${
                             a.status === "AVAILABLE" 
-                              ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
+                              ? 'bg-emerald-100 border-emerald-300 dark:bg-emerald-500/20 dark:border-emerald-500/40'
                               : a.status === "BUSY"
-                              ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400'
+                              ? 'bg-amber-100 border-amber-300 dark:bg-amber-500/20 dark:border-amber-500/40'
                               : a.status === "IN_SERVICE"
-                              ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                              ? 'bg-blue-100 border-blue-300 dark:bg-blue-500/20 dark:border-blue-500/40'
+                              : 'bg-slate-100 border-slate-300 dark:bg-slate-800 dark:border-slate-600'
                           }`}>
-                            {a.status}
+                            {String(a.status || "UNKNOWN").replaceAll("_", " ")}
                           </span>
                         </td>
                         <td className={`p-4 ${isLight ? 'text-slate-900' : 'text-white'}`}>{a.type}</td>
@@ -1412,6 +1469,8 @@ export default function SuperAdminDashboard() {
             </div>
           )}
         </div>
+      </div>
+      </div>
       </div>
 
       {/* Modals */}

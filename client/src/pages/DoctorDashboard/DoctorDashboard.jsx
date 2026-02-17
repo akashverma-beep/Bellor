@@ -1,32 +1,81 @@
-// DoctorDashboard.jsx - Professional Edition
-import React, { useEffect, useMemo, useState } from "react";
+﻿// DoctorDashboard.jsx - Updated with proper icon mapping and removed navigation items
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
+import Sidebar from "../../components/common/Sidebar";
+import DashboardHeader from "../../components/common/DashboardHeader";
+import himg1 from "../../assets/images/himg1.jpg";
 
-// Material UI Icons
-import SearchIcon from '@mui/icons-material/Search';
+// Material UI Icons - Import all icons that will be used in the sidebar
+import LayersIcon from '@mui/icons-material/Layers';
+import WarningIcon from '@mui/icons-material/Warning';
+import TimelineIcon from '@mui/icons-material/Timeline';
+import AssessmentIcon from '@mui/icons-material/Assessment';
+import PeopleIcon from '@mui/icons-material/People';
+import FavoriteIcon from '@mui/icons-material/Favorite';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import LogoutIcon from '@mui/icons-material/Logout';
+import SearchIcon from '@mui/icons-material/Search';
 import PersonIcon from '@mui/icons-material/Person';
 import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
-import WarningIcon from '@mui/icons-material/Warning';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import PeopleIcon from '@mui/icons-material/People';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import FavoriteIcon from '@mui/icons-material/Favorite';
-import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
-import AirIcon from '@mui/icons-material/Air';
-import OpacityIcon from '@mui/icons-material/Opacity';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import ErrorIcon from '@mui/icons-material/Error';
 import VerifiedIcon from '@mui/icons-material/Verified';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import FilterListIcon from '@mui/icons-material/FilterList';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
 import BedIcon from '@mui/icons-material/Bed';
 import WcIcon from '@mui/icons-material/Wc';
+import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
+import AirIcon from '@mui/icons-material/Air';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
+import AddIcon from '@mui/icons-material/Add';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import TrendingDownIcon from '@mui/icons-material/TrendingDown';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import PhoneIcon from '@mui/icons-material/Phone';
+import EmailIcon from '@mui/icons-material/Email';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import StarIcon from '@mui/icons-material/Star';
+import ShieldIcon from '@mui/icons-material/Shield';
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import TrackChangesIcon from '@mui/icons-material/TrackChanges';
+import BoltIcon from '@mui/icons-material/Bolt';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
+import OpacityIcon from '@mui/icons-material/Opacity';
+import ThermostatIcon from '@mui/icons-material/Thermostat';
+import SpeedIcon from '@mui/icons-material/Speed';
+import MedicalServicesIcon from '@mui/icons-material/MedicalServices';
+import BiotechIcon from '@mui/icons-material/Biotech';
+import ScienceIcon from '@mui/icons-material/Science';
+import VaccinesIcon from '@mui/icons-material/Vaccines';
+import BloodtypeIcon from '@mui/icons-material/Bloodtype';
+import EmergencyIcon from '@mui/icons-material/Emergency';
+import WeekendIcon from '@mui/icons-material/Weekend';
+import ShareIcon from '@mui/icons-material/Share';
+import PrintIcon from '@mui/icons-material/Print';
+import DownloadIcon from '@mui/icons-material/Download';
+import CircleIcon from '@mui/icons-material/Circle';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import BarChartIcon from '@mui/icons-material/BarChart';
+import PieChartIcon from '@mui/icons-material/PieChart';
+import ShowChartIcon from '@mui/icons-material/ShowChart';
+import MenuIcon from '@mui/icons-material/Menu';
+import CloseIcon from '@mui/icons-material/Close';
+import GetAppIcon from '@mui/icons-material/GetApp';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
+
+// Recharts components
+import {
+  PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line,
+  AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
+  ComposedChart, Scatter
+} from 'recharts';
 
 function useCountUp(value, duration = 600) {
   const [display, setDisplay] = useState(0);
@@ -53,41 +102,89 @@ function useCountUp(value, duration = 600) {
 
 export default function DoctorDashboard() {
   const navigate = useNavigate();
-
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("ALL");
-  const [openId, setOpenId] = useState(null);
+  const [me, setMe] = useState(null);
+  const [now, setNow] = useState(new Date());
+  const [theme, setTheme] = useState(localStorage.getItem("dashboard-theme") || "light");
   const [patients, setPatients] = useState([]);
-  const [doctorName, setDoctorName] = useState("Doctor");
-  const [hospitalName, setHospitalName] = useState("Hospital");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [isPageLoaded, setIsPageLoaded] = useState(false);
-
-  const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem("bellor_theme");
-    return saved === "dark" ? "dark" : "light";
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("ALL");
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [selectedPatient, setSelectedPatient] = useState(null);
+  const [viewMode, setViewMode] = useState("ALL"); // ALL, CRITICAL, NORMAL, ANALYTICS
+  const [timeRange, setTimeRange] = useState("week"); // day, week, month
+  const [isCompactViewport, setIsCompactViewport] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [draftFilters, setDraftFilters] = useState({
+    severity: "ALL",
+    status: "ALL",
+    sort: "TIME",
   });
+  const [appliedFilters, setAppliedFilters] = useState({
+    severity: "ALL",
+    status: "ALL",
+    sort: "TIME",
+  });
+  const [hoveredCard, setHoveredCard] = useState(null);
+  const [selectedChart, setSelectedChart] = useState("area");
+
+  // Viewport detection
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 1280px)");
+    const syncViewport = () => setIsCompactViewport(mql.matches);
+    syncViewport();
+    mql.addEventListener("change", syncViewport);
+    return () => mql.removeEventListener("change", syncViewport);
+  }, []);
+
+  // Auto collapse sidebar on compact viewport
+  useEffect(() => {
+    setIsSidebarCollapsed(isCompactViewport);
+    setIsMobileMenuOpen(isCompactViewport);
+  }, [isCompactViewport]);
 
   useEffect(() => {
-    localStorage.setItem("bellor_theme", theme);
-    document.body.className = theme;
-    setIsPageLoaded(true);
-  }, [theme]);
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const hardLoginRedirect = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/login";
+  };
+
+  const logout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/login";
+  };
+
+  const toggleTheme = () => {
+    const next = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    localStorage.setItem("dashboard-theme", next);
+  };
+
+  const loadMe = async () => {
+    try {
+      const res = await api.get("/auth/me");
+      setMe(res.data.user);
+    } catch (err) {
+      if (err?.response?.status === 401) hardLoginRedirect();
+    }
+  };
 
   const loadPatients = async () => {
     try {
       setError("");
-      const meRes = await api.get("/auth/me");
-      setDoctorName(meRes.data?.user?.name || "Doctor");
-      setHospitalName(meRes.data?.user?.hospitalName || "Hospital");
       const res = await api.get("/doctor/patients");
       setPatients(Array.isArray(res.data?.patients) ? res.data.patients : []);
     } catch (err) {
       if (err?.response?.status === 401) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        navigate("/login", { replace: true });
+        hardLoginRedirect();
         return;
       }
       setError(err?.response?.data?.message || "Failed to load patients.");
@@ -97,556 +194,1159 @@ export default function DoctorDashboard() {
   };
 
   useEffect(() => {
-    loadPatients();
+    (async () => {
+      try {
+        await loadMe();
+        await loadPatients();
+      } catch {
+        hardLoginRedirect();
+      }
+    })();
   }, []);
 
-  const total = patients.length;
-  const critical = patients.filter((p) => p.status === "CRITICAL").length;
-  const stable = total - critical;
+  // Sample data with patient details
+  const samplePatients = [
+    {
+      id: "1",
+      name: "Sonal Mishra",
+      status: "STABLE",
+      severity: "NORMAL",
+      age: 34,
+      gender: "FEMALE",
+      bp: "--",
+      spo2: "--",
+      note: "Pickup Area: Sarona | Abdominal pain",
+      vehicle: "CG-04-AA-2004",
+      driver: "Kamal Thakur",
+      distance: "8.7 km",
+      distanceKm: 8.7,
+      eta: "14m 54s",
+      etaSec: 894,
+      location: "AIIMS / FEMAT ER"
+    },
+    {
+      id: "2",
+      name: "Kiran Sahu",
+      status: "STABLE",
+      severity: "NORMAL",
+      age: 38,
+      gender: "FEMALE",
+      bp: "--",
+      spo2: "--",
+      note: "Pickup Area: Kachna | Breathlessness",
+      vehicle: "CG-04-AA-2004",
+      driver: "Kamal Thakur",
+      distance: "8.7 km",
+      distanceKm: 8.7,
+      eta: "14m 54s",
+      etaSec: 894,
+      location: "AIIMS / FEMAT ER"
+    }
+  ];
+
+  const displayPatients = patients.length > 0 ? patients : samplePatients;
+  
+  const total = displayPatients.length;
+  const critical = displayPatients.filter((p) => p.status === "CRITICAL" || p.severity === "CRITICAL").length;
+  const stable = displayPatients.filter((p) => p.status !== "CRITICAL" && p.severity !== "CRITICAL").length;
+
+  // Chart data
+  const pieData = [
+    { name: 'Critical', value: critical, color: '#ef4444' },
+    { name: 'Stable', value: stable, color: '#10b981' },
+  ];
+
+  const genderData = [
+    { name: 'Male', value: displayPatients.filter(p => p.gender === 'MALE').length, color: '#3b82f6' },
+    { name: 'Female', value: displayPatients.filter(p => p.gender === 'FEMALE').length, color: '#ec4899' },
+  ];
+
+  const weeklyData = [
+    { day: 'Mon', admissions: 2, discharges: 1, critical: 1 },
+    { day: 'Tue', admissions: 3, discharges: 2, critical: 2 },
+    { day: 'Wed', admissions: 1, discharges: 1, critical: 0 },
+    { day: 'Thu', admissions: 4, discharges: 2, critical: 2 },
+    { day: 'Fri', admissions: 2, discharges: 3, critical: 1 },
+    { day: 'Sat', admissions: 1, discharges: 1, critical: 0 },
+    { day: 'Sun', admissions: 2, discharges: 1, critical: 1 },
+  ];
+
+  const monthlyData = [
+    { month: 'Jan', patients: 12, avgStay: 4.2 },
+    { month: 'Feb', patients: 15, avgStay: 3.8 },
+    { month: 'Mar', patients: 18, avgStay: 4.5 },
+    { month: 'Apr', patients: 14, avgStay: 4.0 },
+    { month: 'May', patients: 16, avgStay: 3.5 },
+    { month: 'Jun', patients: 20, avgStay: 4.8 },
+  ];
+
+  const ageDistribution = [
+    { range: '0-18', count: 2, color: '#60a5fa' },
+    { range: '19-30', count: 5, color: '#34d399' },
+    { range: '31-45', count: 8, color: '#fbbf24' },
+    { range: '46-60', count: 6, color: '#f87171' },
+    { range: '60+', count: 3, color: '#c084fc' },
+  ];
+
+  const radarData = [
+    { subject: 'Response Time', A: 120, B: 110, fullMark: 150 },
+    { subject: 'Patient Care', A: 98, B: 130, fullMark: 150 },
+    { subject: 'Facilities', A: 86, B: 130, fullMark: 150 },
+    { subject: 'Staff Efficiency', A: 99, B: 100, fullMark: 150 },
+    { subject: 'Equipment', A: 85, B: 90, fullMark: 150 },
+    { subject: 'Satisfaction', A: 65, B: 85, fullMark: 150 },
+  ];
+
+  // Enhanced chart data
+  const generateHourlyData = () => {
+    const hours = 24;
+    const data = [];
+    for (let i = 0; i < hours; i++) {
+      data.push({
+        hour: `${i}:00`,
+        incoming: Math.floor(Math.random() * 8) + 2,
+        critical: Math.floor(Math.random() * 4),
+        normal: Math.floor(Math.random() * 6) + 1,
+        responseTime: Math.floor(Math.random() * 15) + 5,
+      });
+    }
+    return data;
+  };
+
+  const generateDailyData = () => {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return days.map(day => ({
+      day,
+      patients: Math.floor(Math.random() * 30) + 20,
+      emergencies: Math.floor(Math.random() * 10) + 5,
+      surgeries: Math.floor(Math.random() * 8) + 2,
+    }));
+  };
+
+  const generateVitalsData = () => {
+    return [
+      { name: 'Heart Rate', value: 85, unit: 'bpm', icon: <FavoriteBorderIcon sx={{ fontSize: 16 }} />, normal: '60-100', status: 'normal' },
+      { name: 'BP Systolic', value: 120, unit: 'mmHg', icon: <MonitorHeartIcon sx={{ fontSize: 16 }} />, normal: '90-120', status: 'normal' },
+      { name: 'BP Diastolic', value: 80, unit: 'mmHg', icon: <MonitorHeartIcon sx={{ fontSize: 16 }} />, normal: '60-80', status: 'normal' },
+      { name: 'SpO2', value: 98, unit: '%', icon: <AirIcon sx={{ fontSize: 16 }} />, normal: '95-100', status: 'normal' },
+      { name: 'Temperature', value: 37.2, unit: '°C', icon: <ThermostatIcon sx={{ fontSize: 16 }} />, normal: '36.5-37.5', status: 'normal' },
+      { name: 'Respiratory', value: 16, unit: '/min', icon: <OpacityIcon sx={{ fontSize: 16 }} />, normal: '12-20', status: 'normal' }
+    ];
+  };
+
+  const hourlyData = generateHourlyData();
+  const dailyData = generateDailyData();
+  const vitalsData = generateVitalsData();
 
   const totalAnim = useCountUp(total);
   const criticalAnim = useCountUp(critical);
   const stableAnim = useCountUp(stable);
 
+  // Get display status function
+  const getDisplayStatus = useCallback((patient) => {
+    return patient.status || "UNKNOWN";
+  }, []);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    return patients
+    let filteredByView = displayPatients;
+    if (viewMode === "CRITICAL") {
+      filteredByView = displayPatients.filter((p) => p.status === "CRITICAL" || p.severity === "CRITICAL");
+    } else if (viewMode === "NORMAL") {
+      filteredByView = displayPatients.filter((p) => p.status !== "CRITICAL" && p.severity !== "CRITICAL");
+    } else if (viewMode === "ANALYTICS") {
+      return [];
+    }
+
+    return filteredByView
       .filter((p) => {
-        if (filter === "CRITICAL") return p.status === "CRITICAL";
-        if (filter === "STABLE") return p.status !== "CRITICAL";
+        if (filter === "CRITICAL") return p.status === "CRITICAL" || p.severity === "CRITICAL";
+        if (filter === "STABLE") return p.status !== "CRITICAL" && p.severity !== "CRITICAL";
         return true;
+      })
+      .filter((p) => {
+        if (appliedFilters.severity === "ALL") return true;
+        return (p.severity || p.status) === appliedFilters.severity;
       })
       .filter((p) => {
         if (!q) return true;
         return (
           p.name?.toLowerCase().includes(q) || 
-          p.id?.toLowerCase().includes(q) ||
-          p.ward?.toLowerCase().includes(q)
+          p.vehicle?.toLowerCase().includes(q) ||
+          p.driver?.toLowerCase().includes(q) ||
+          p.note?.toLowerCase().includes(q)
         );
+      })
+      .sort((a, b) => {
+        const aCritical = a.status === "CRITICAL" || a.severity === "CRITICAL";
+        const bCritical = b.status === "CRITICAL" || b.severity === "CRITICAL";
+        if (aCritical === bCritical) return 0;
+        return aCritical ? -1 : 1;
       });
-  }, [patients, query, filter]);
-
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    navigate("/login", { replace: true });
-  };
+  }, [displayPatients, query, filter, viewMode, appliedFilters]);
 
   const openPatient = (p) => {
-    navigate(`/doctor/patient/${p.id}`, { state: { patient: p, theme } });
+    setSelectedPatient(p);
   };
 
-  const toggleExpand = (id) => {
-    setOpenId((prev) => (prev === id ? null : id));
+  const navigateToPatientDetails = (patient) => {
+    navigate(`/doctor/patient/${patient.id}`, { 
+      state: { 
+        patient: patient,
+        from: 'dashboard'
+      } 
+    });
   };
 
-  const toggleTheme = () => {
-    setTheme((t) => (t === "light" ? "dark" : "light"));
+  const fmtEta = (sec) => {
+    if (typeof sec !== "number") return null;
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
   };
 
-  const refreshData = () => {
-    setLoading(true);
-    loadPatients();
-  };
-
+  const hospitalName = me?.hospitalName || "AIIMS Raipur";
+  const doctorName = me?.name || "Dr. Ananya Rao";
   const isLight = theme === "light";
 
+  // Define icon components for sidebar
+  const getIconComponent = (iconName) => {
+    switch(iconName) {
+      case "Layers":
+        return <LayersIcon />;
+      case "Warning":
+        return <WarningIcon />;
+      case "Timeline":
+        return <TimelineIcon />;
+      case "Assessment":
+        return <AssessmentIcon />;
+      case "Theme":
+        return theme === "light" ? <DarkModeIcon /> : <LightModeIcon />;
+      case "Logout":
+        return <LogoutIcon />;
+      default:
+        return null;
+    }
+  };
+
+  const sidebarSections = [
+    {
+      title: "CASES",
+      items: [
+        { id: "ALL", label: "All Cases", short: "AL", icon: getIconComponent("Layers") },
+        { id: "CRITICAL", label: "Critical", short: "CR", icon: getIconComponent("Warning") },
+        { id: "NORMAL", label: "Normal", short: "NR", icon: getIconComponent("Timeline") },
+        { id: "ANALYTICS", label: "Analytics", short: "AN", icon: getIconComponent("Assessment") },
+      ],
+    },
+    {
+      title: "QUICK ACTIONS",
+      items: [
+        { id: "toggle-theme", label: theme === "light" ? "Dark Mode" : "Light Mode", short: "TH", icon: getIconComponent("Theme") },
+        { id: "logout", label: "Logout", short: "LO", icon: getIconComponent("Logout") },
+      ],
+    },
+  ];
+
+  const onSidebarSelect = (id) => {
+    if (id === "ALL") setViewMode("ALL");
+    else if (id === "CRITICAL") setViewMode("CRITICAL");
+    else if (id === "NORMAL") setViewMode("NORMAL");
+    else if (id === "ANALYTICS") setViewMode("ANALYTICS");
+    else if (id === "toggle-theme") toggleTheme();
+    else if (id === "logout") logout();
+    
+    if (!isCompactViewport) setIsMobileMenuOpen(false);
+  };
+
+  const onChatClick = () => {
+    alert("Chat support is coming soon.");
+  };
+
+  const onLanguageChange = (lang) => {
+    localStorage.setItem("dashboard-lang", lang);
+  };
+
+  const chartColors = {
+    text: isLight ? '#334155' : '#e2e8f0',
+    grid: isLight ? '#e2e8f0' : '#334155',
+    tooltip: isLight ? '#ffffff' : '#1e293b',
+  };
+
+  const sidebarSubtitle = `${now.toLocaleDateString(undefined, {
+    weekday: "short", year: "numeric", month: "short", day: "numeric"
+  })} | ${now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
+
+  const effectiveSidebarCollapsed = isCompactViewport ? true : isSidebarCollapsed;
+
+  const chipBaseCls = (selected) => `px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+    selected
+      ? isLight
+        ? "bg-emerald-500 text-white border-emerald-500"
+        : "bg-emerald-600 text-white border-emerald-600"
+      : isLight
+        ? "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+        : "bg-slate-800 text-slate-300 border-slate-600 hover:bg-slate-700"
+  }`;
+
+  const panelTitle = viewMode === "ANALYTICS" ? "Analytics Dashboard" :
+    viewMode === "CRITICAL" ? "Critical Cases" :
+      viewMode === "NORMAL" ? "Normal Cases" :
+        "All Cases";
+
   return (
-    <div className={`relative min-h-screen overflow-hidden ${
-      isLight 
-        ? 'bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100' 
-        : 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950'
-    }`}>
-      {/* Animated Background */}
-      <div className="fixed inset-0 overflow-hidden">
-        <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob" />
-        <div className="absolute top-0 -right-4 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000" />
-        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000" />
-      </div>
-
+    <div className={`relative min-h-screen overflow-x-hidden ${isLight ? "bg-slate-50" : "bg-slate-950"}`}>
       {/* Main Content */}
-      <div className={`relative z-10 min-h-screen p-4 lg:p-6 transition-opacity duration-700 ${
-        isPageLoaded ? "opacity-100" : "opacity-0"
-      }`}>
-        <div className="mx-auto max-w-[1600px]">
-          {/* Header */}
-          <div className="mb-6 lg:mb-8 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="relative group">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-md" />
-                <div className="relative w-12 h-12 lg:w-14 lg:h-14 rounded-2xl bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center text-white text-xl lg:text-2xl font-bold">
-                  👨‍⚕️
-                </div>
-              </div>
-              <div>
-                <h1 className="text-xl lg:text-2xl font-bold flex items-center gap-2">
-                  <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                    {doctorName}
-                  </span>
-                  <VerifiedIcon sx={{ fontSize: 18, color: '#3b82f6' }} />
-                </h1>
-                <p className={`text-xs lg:text-sm flex items-center gap-1 ${
-                  isLight ? 'text-slate-600' : 'text-slate-400'
-                }`}>
-                  <LocalHospitalIcon sx={{ fontSize: 14 }} />
-                  {hospitalName}
-                </p>
-              </div>
-            </div>
+      <div className="relative z-10 flex h-screen overflow-hidden">
+        {/* Sidebar */}
+        <div className={`
+          fixed lg:relative inset-y-0 left-0 z-30 transform transition-transform duration-300 ease-in-out
+          ${
+            isCompactViewport
+              ? (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full")
+              : (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")
+          }
+        `}>
+          <Sidebar
+            title={doctorName}
+            subtitle={sidebarSubtitle}
+            logoSrc={himg1}
+            isLight={isLight}
+            sections={sidebarSections}
+            activeItem={viewMode}
+            onSelect={onSidebarSelect}
+            collapsed={effectiveSidebarCollapsed}
+            onToggleCollapse={() => {
+              if (isCompactViewport) {
+                setIsMobileMenuOpen((prev) => !prev);
+              } else {
+                setIsSidebarCollapsed((prev) => !prev);
+              }
+            }}
+            compactMode={isCompactViewport}
+          />
+        </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={refreshData}
-                className={`p-2.5 rounded-xl border transition-all duration-300 hover:rotate-180 ${
-                  isLight 
-                    ? 'border-slate-200 bg-white/90 text-slate-700 hover:bg-white' 
-                    : 'border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                <RefreshIcon sx={{ fontSize: 20 }} />
-              </button>
-              
-              <button
-                onClick={toggleTheme}
-                className={`p-2.5 rounded-xl border transition-all duration-300 hover:scale-110 ${
-                  isLight 
-                    ? 'border-slate-200 bg-white/90 text-slate-700 hover:bg-white' 
-                    : 'border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                {theme === "light" ? <DarkModeIcon sx={{ fontSize: 20 }} /> : <LightModeIcon sx={{ fontSize: 20 }} />}
-              </button>
-              
-              <button
-                onClick={logout}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all duration-300 hover:-translate-y-0.5 ${
-                  isLight 
-                    ? 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100' 
-                    : 'border-red-800 bg-red-900/30 text-red-400 hover:bg-red-900/50'
-                }`}
-              >
-                <LogoutIcon sx={{ fontSize: 18 }} />
-                <span className="hidden sm:inline text-sm font-bold">Logout</span>
-              </button>
-            </div>
+        {/* Mobile Menu Overlay */}
+        {!isCompactViewport && isMobileMenuOpen && (
+          <div
+            className="fixed inset-0 bg-black/20 z-20 lg:hidden"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+        )}
+
+        {/* Main Content Area */}
+        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${isCompactViewport && isMobileMenuOpen ? "pl-[70px]" : ""}`}>
+          <div className={`sticky top-0 z-20 ${
+            isLight ? "bg-slate-50/90" : "bg-slate-950/90"
+          } backdrop-blur-sm border-b ${isLight ? "border-slate-200" : "border-slate-800"}`}>
+            <DashboardHeader
+              isLight={isLight}
+              language="EN"
+              onLanguageChange={onLanguageChange}
+              onChatClick={onChatClick}
+              onMenuClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              isMobileMenuOpen={isMobileMenuOpen}
+              compactMode={isCompactViewport}
+              logoSrc={himg1}
+            />
           </div>
 
-          {/* Stats Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6 mb-6 lg:mb-8">
-            {/* Total Patients */}
-            <div className={`relative overflow-hidden rounded-2xl border p-6 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl ${
-              isLight ? 'bg-white/90 border-slate-200' : 'bg-slate-800/90 border-slate-700'
-            }`}>
-              <div className="absolute top-0 right-0 w-32 h-32 -mr-8 -mt-8 rounded-full bg-blue-500/10" />
-              <div className="relative">
-                <div className="flex items-center justify-between mb-4">
-                  <span className={`text-sm font-medium ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                    Total Patients
-                  </span>
-                  <PeopleIcon sx={{ fontSize: 24, color: '#3b82f6' }} />
-                </div>
-                <div className="text-3xl lg:text-4xl font-bold text-blue-500">{totalAnim}</div>
-                <div className={`mt-2 text-xs ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
-                  Under your care
-                </div>
-              </div>
-            </div>
-
-            {/* Critical Patients */}
-            <div className={`relative overflow-hidden rounded-2xl border p-6 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl ${
-              isLight ? 'bg-white/90 border-slate-200' : 'bg-slate-800/90 border-slate-700'
-            }`}>
-              <div className="absolute top-0 right-0 w-32 h-32 -mr-8 -mt-8 rounded-full bg-red-500/10" />
-              <div className="relative">
-                <div className="flex items-center justify-between mb-4">
-                  <span className={`text-sm font-medium ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                    Critical
-                  </span>
-                  <WarningIcon sx={{ fontSize: 24, color: '#ef4444' }} />
-                </div>
-                <div className="text-3xl lg:text-4xl font-bold text-red-500">{criticalAnim}</div>
-                <div className={`mt-2 text-xs ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
-                  Require immediate attention
-                </div>
-              </div>
-            </div>
-
-            {/* Stable Patients */}
-            <div className={`relative overflow-hidden rounded-2xl border p-6 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl ${
-              isLight ? 'bg-white/90 border-slate-200' : 'bg-slate-800/90 border-slate-700'
-            }`}>
-              <div className="absolute top-0 right-0 w-32 h-32 -mr-8 -mt-8 rounded-full bg-emerald-500/10" />
-              <div className="relative">
-                <div className="flex items-center justify-between mb-4">
-                  <span className={`text-sm font-medium ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                    Stable
-                  </span>
-                  <CheckCircleIcon sx={{ fontSize: 24, color: '#10b981' }} />
-                </div>
-                <div className="text-3xl lg:text-4xl font-bold text-emerald-500">{stableAnim}</div>
-                <div className={`mt-2 text-xs ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
-                  Routine monitoring
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Patient List Card */}
-          <div className={`rounded-2xl border shadow-2xl backdrop-blur-xl overflow-hidden ${
-            isLight ? 'bg-white/95 border-slate-200' : 'bg-slate-900/95 border-slate-700'
-          }`}>
-            {/* Card Header */}
-            <div className={`p-4 lg:p-6 border-b ${
-              isLight ? 'border-slate-200' : 'border-slate-700'
-            }`}>
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div>
-                  <h2 className="text-lg lg:text-xl font-bold flex items-center gap-2">
-                    <FavoriteIcon sx={{ fontSize: 24, color: '#ef4444' }} />
-                    Assigned Patients
-                  </h2>
-                  <p className={`text-xs lg:text-sm mt-1 ${
-                    isLight ? 'text-slate-600' : 'text-slate-400'
-                  }`}>
-                    Click on a patient card to expand quick view, or use View Details for full workflow
-                  </p>
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-3">
-                  {/* Search */}
-                  <div className="relative">
-                    <input
-                      className={`w-full sm:w-64 rounded-xl border px-4 py-2.5 pl-10 text-sm outline-none transition-all focus:ring-2 ${
-                        isLight 
-                          ? 'border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-500/20' 
-                          : 'border-slate-700 bg-slate-800/50 focus:border-blue-400 focus:ring-blue-400/20'
-                      }`}
-                      placeholder="Search patients..."
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                    <SearchIcon sx={{ 
-                      fontSize: 16, 
-                      color: isLight ? '#94a3b8' : '#64748b',
-                      position: 'absolute',
-                      left: 12,
-                      top: '50%',
-                      transform: 'translateY(-50%)'
-                    }} />
+          <div className="flex-1 overflow-y-auto p-4 lg:p-6">
+            {viewMode === "ANALYTICS" ? (
+              <div className="space-y-6">
+                {/* Analytics Header */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h1 className={`text-2xl font-bold ${isLight ? "text-slate-900" : "text-white"}`}>Analytics Dashboard</h1>
+                    <p className={`text-sm mt-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>Overview of patient statistics and metrics</p>
                   </div>
-
-                  {/* Filters */}
+                  
+                  {/* Time Range Selector */}
                   <div className="flex gap-2">
-                    <button
-                      onClick={() => setFilter("ALL")}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${
-                        filter === "ALL"
-                          ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                          : isLight
-                            ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                      }`}
-                    >
-                      All
-                    </button>
-                    <button
-                      onClick={() => setFilter("CRITICAL")}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${
-                        filter === "CRITICAL"
-                          ? 'bg-gradient-to-r from-red-500 to-orange-500 text-white'
-                          : isLight
-                            ? 'bg-red-50 text-red-600 hover:bg-red-100'
-                            : 'bg-red-900/30 text-red-400 hover:bg-red-900/50'
-                      }`}
-                    >
-                      Critical
-                    </button>
-                    <button
-                      onClick={() => setFilter("STABLE")}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${
-                        filter === "STABLE"
-                          ? 'bg-gradient-to-r from-emerald-500 to-green-500 text-white'
-                          : isLight
-                            ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-                            : 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
-                      }`}
-                    >
-                      Stable
-                    </button>
+                    {['day', 'week', 'month'].map((range) => (
+                      <button
+                        key={range}
+                        onClick={() => setTimeRange(range)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                          timeRange === range
+                            ? 'bg-blue-500 text-white'
+                            : isLight
+                              ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                              : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        }`}
+                      >
+                        {range.charAt(0).toUpperCase() + range.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Stats Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className={`rounded-lg border p-6 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"}`}>
+                    <div className="flex items-center justify-between mb-3">
+                      <p className={`text-sm font-medium ${isLight ? "text-slate-600" : "text-slate-400"}`}>Total Patients</p>
+                      <PeopleIcon sx={{ color: isLight ? '#3b82f6' : '#60a5fa' }} />
+                    </div>
+                    <p className={`text-3xl font-bold ${isLight ? "text-slate-900" : "text-white"}`}>{totalAnim}</p>
+                    <p className={`text-xs mt-2 flex items-center gap-1 ${isLight ? "text-slate-500" : "text-slate-500"}`}>
+                      <TrendingUpIcon sx={{ fontSize: 14, color: '#10b981' }} />
+                      Under your care
+                    </p>
+                  </div>
+
+                  <div className={`rounded-lg border p-6 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"}`}>
+                    <div className="flex items-center justify-between mb-3">
+                      <p className={`text-sm font-medium flex items-center gap-2 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                        Critical Cases
+                      </p>
+                      <WarningIcon sx={{ color: '#ef4444' }} />
+                    </div>
+                    <p className="text-3xl font-bold text-red-500">{criticalAnim}</p>
+                    <p className={`text-xs mt-2 flex items-center gap-1 ${isLight ? "text-slate-500" : "text-slate-500"}`}>
+                      <TrendingUpIcon sx={{ fontSize: 14, color: '#ef4444' }} />
+                      Require immediate attention
+                    </p>
+                  </div>
+
+                  <div className={`rounded-lg border p-6 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"}`}>
+                    <div className="flex items-center justify-between mb-3">
+                      <p className={`text-sm font-medium flex items-center gap-2 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                        Stable Cases
+                      </p>
+                      <CheckCircleIcon sx={{ color: '#10b981' }} />
+                    </div>
+                    <p className="text-3xl font-bold text-emerald-500">{stableAnim}</p>
+                    <p className={`text-xs mt-2 flex items-center gap-1 ${isLight ? "text-slate-500" : "text-slate-500"}`}>
+                      <TrendingDownIcon sx={{ fontSize: 14, color: '#10b981' }} />
+                      Routine monitoring
+                    </p>
+                  </div>
+                </div>
+
+                {/* Charts Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* Patient Distribution Pie Chart */}
+                  <div className={`rounded-lg border p-6 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"}`}>
+                    <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-white"}`}>Patient Distribution</h3>
+                    <div className="h-64">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={pieData}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={60}
+                            outerRadius={80}
+                            paddingAngle={5}
+                            dataKey="value"
+                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                            labelLine={false}
+                          >
+                            {pieData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip 
+                            contentStyle={{ 
+                              backgroundColor: chartColors.tooltip,
+                              borderColor: isLight ? '#e2e8f0' : '#334155',
+                              color: chartColors.text
+                            }} 
+                          />
+                          <Legend />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  {/* Gender Distribution Pie Chart */}
+                  <div className={`rounded-lg border p-6 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"}`}>
+                    <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-white"}`}>Gender Distribution</h3>
+                    <div className="h-64">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={genderData}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={60}
+                            outerRadius={80}
+                            paddingAngle={5}
+                            dataKey="value"
+                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                            labelLine={false}
+                          >
+                            {genderData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip 
+                            contentStyle={{ 
+                              backgroundColor: chartColors.tooltip,
+                              borderColor: isLight ? '#e2e8f0' : '#334155',
+                              color: chartColors.text
+                            }} 
+                          />
+                          <Legend />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  {/* Weekly Admissions Bar Chart */}
+                  <div className={`rounded-lg border p-6 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"}`}>
+                    <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-white"}`}>Weekly Admissions</h3>
+                    <div className="h-64">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={weeklyData}>
+                          <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+                          <XAxis dataKey="day" stroke={chartColors.text} />
+                          <YAxis stroke={chartColors.text} />
+                          <Tooltip 
+                            contentStyle={{ 
+                              backgroundColor: chartColors.tooltip,
+                              borderColor: isLight ? '#e2e8f0' : '#334155',
+                              color: chartColors.text
+                            }} 
+                          />
+                          <Legend />
+                          <Bar dataKey="admissions" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="discharges" fill="#10b981" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  {/* Critical Cases Trend Line Chart */}
+                  <div className={`rounded-lg border p-6 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"}`}>
+                    <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-white"}`}>Critical Cases Trend</h3>
+                    <div className="h-64">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={weeklyData}>
+                          <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+                          <XAxis dataKey="day" stroke={chartColors.text} />
+                          <YAxis stroke={chartColors.text} />
+                          <Tooltip 
+                            contentStyle={{ 
+                              backgroundColor: chartColors.tooltip,
+                              borderColor: isLight ? '#e2e8f0' : '#334155',
+                              color: chartColors.text
+                            }} 
+                          />
+                          <Legend />
+                          <Line type="monotone" dataKey="critical" stroke="#ef4444" strokeWidth={2} />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  {/* Monthly Patients Area Chart */}
+                  <div className={`rounded-lg border p-6 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"}`}>
+                    <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-white"}`}>Monthly Patient Volume</h3>
+                    <div className="h-64">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={monthlyData}>
+                          <defs>
+                            <linearGradient id="patientsGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#8884d8" stopOpacity={0.1} />
+                              <stop offset="95%" stopColor="#8884d8" stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+                          <XAxis dataKey="month" stroke={chartColors.text} />
+                          <YAxis stroke={chartColors.text} />
+                          <Tooltip 
+                            contentStyle={{ 
+                              backgroundColor: chartColors.tooltip,
+                              borderColor: isLight ? '#e2e8f0' : '#334155',
+                              color: chartColors.text
+                            }} 
+                          />
+                          <Legend />
+                          <Area type="monotone" dataKey="patients" stroke="#8884d8" fill="url(#patientsGrad)" />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  {/* Age Distribution Bar Chart */}
+                  <div className={`rounded-lg border p-6 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"}`}>
+                    <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-white"}`}>Age Distribution</h3>
+                    <div className="h-64">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={ageDistribution}>
+                          <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+                          <XAxis dataKey="range" stroke={chartColors.text} />
+                          <YAxis stroke={chartColors.text} />
+                          <Tooltip 
+                            contentStyle={{ 
+                              backgroundColor: chartColors.tooltip,
+                              borderColor: isLight ? '#e2e8f0' : '#334155',
+                              color: chartColors.text
+                            }} 
+                          />
+                          <Bar dataKey="count" fill="#f59e0b" radius={[4, 4, 0, 0]}>
+                            {ageDistribution.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.color} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  {/* Performance Radar Chart */}
+                  <div className={`rounded-lg border p-6 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"}`}>
+                    <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-white"}`}>Performance Metrics</h3>
+                    <div className="h-64">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
+                          <PolarGrid stroke={chartColors.grid} />
+                          <PolarAngleAxis dataKey="subject" stroke={chartColors.text} tick={{ fontSize: 10 }} />
+                          <PolarRadiusAxis angle={30} domain={[0, 150]} tick={{ fontSize: 8 }} stroke={chartColors.text} />
+                          <Radar name="Current" dataKey="A" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.3} />
+                          <Radar name="Target" dataKey="B" stroke="#10b981" fill="#10b981" fillOpacity={0.3} />
+                          <Legend wrapperStyle={{ fontSize: "10px" }} />
+                          <Tooltip 
+                            contentStyle={{ 
+                              backgroundColor: chartColors.tooltip,
+                              borderColor: isLight ? '#e2e8f0' : '#334155',
+                              color: chartColors.text
+                            }} 
+                          />
+                        </RadarChart>
+                      </ResponsiveContainer>
+                    </div>
                   </div>
                 </div>
               </div>
-
-              {/* Results count */}
-              <div className={`mt-4 text-xs font-medium ${
-                isLight ? 'text-slate-500' : 'text-slate-400'
-              }`}>
-                Showing {filtered.length} of {total} patients
-              </div>
-            </div>
-
-            {/* Patient List */}
-            <div className="p-4 lg:p-6 max-h-[600px] overflow-y-auto scrollbar-thin">
-              {loading ? (
-                <div className="space-y-4">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className={`h-24 rounded-xl animate-pulse ${
-                      isLight ? 'bg-slate-100' : 'bg-slate-800'
-                    }`} />
-                  ))}
-                </div>
-              ) : error ? (
-                <div className="p-8 text-center">
-                  <ErrorIcon sx={{ fontSize: 48, color: '#ef4444', mb: 2, opacity: 0.5 }} />
-                  <p className={`text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>{error}</p>
-                  <button
-                    onClick={refreshData}
-                    className="mt-4 px-6 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-purple-500 text-white text-sm font-bold"
-                  >
-                    Try Again
-                  </button>
-                </div>
-              ) : filtered.length === 0 ? (
-                <div className={`p-8 text-center rounded-xl border-2 border-dashed ${
-                  isLight ? 'border-slate-200' : 'border-slate-700'
+            ) : (
+              <div className="space-y-6">
+                {/* Assigned Patients Section */}
+                <main className={`rounded-xl border shadow-sm overflow-hidden ${
+                  isLight ? "border-slate-200 bg-white" : "border-slate-700 bg-slate-800"
                 }`}>
-                  <PeopleIcon sx={{ fontSize: 48, color: isLight ? '#94a3b8' : '#475569', mb: 2 }} />
-                  <p className={`text-sm font-bold ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                    No patients found
-                  </p>
-                  <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
-                    Try adjusting your search or filters
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {filtered.map((p, idx) => {
-                    const isCritical = p.status === "CRITICAL";
-                    const expanded = openId === p.id;
-
-                    return (
-                      <div
-                        key={p.id}
-                        className={`group relative rounded-xl border transition-all duration-300 hover:shadow-lg ${
-                          expanded ? 'scale-[1.01]' : 'hover:scale-[1.01]'
-                        } ${
-                          isCritical
-                            ? isLight
-                              ? 'bg-gradient-to-r from-red-50/50 to-orange-50/50 border-red-200 hover:border-red-300'
-                              : 'bg-gradient-to-r from-red-900/20 to-red-800/20 border-red-800 hover:border-red-700'
-                            : isLight
-                              ? 'bg-gradient-to-r from-emerald-50/50 to-blue-50/50 border-emerald-200 hover:border-emerald-300'
-                              : 'bg-gradient-to-r from-emerald-900/20 to-blue-900/20 border-emerald-800 hover:border-emerald-700'
-                        }`}
-                        style={{ animation: `slideIn 0.3s ease-out ${idx * 0.05}s both` }}
-                      >
-                        {/* Status Strip */}
-                        <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl ${
-                          isCritical ? 'bg-gradient-to-b from-red-500 to-orange-500' : 'bg-gradient-to-b from-emerald-500 to-green-500'
-                        }`} />
-
-                        <div className="p-4 lg:p-5 pl-5">
-                          {/* Main Row */}
-                          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-                            {/* Patient Info */}
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 mb-2">
-                                <span className={`text-lg lg:text-xl font-bold truncate ${
-                                  isCritical
-                                    ? isLight ? 'text-red-900' : 'text-red-300'
-                                    : isLight ? 'text-emerald-900' : 'text-emerald-300'
-                                }`}>
-                                  {p.name}
-                                </span>
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                  isCritical
-                                    ? 'bg-gradient-to-r from-red-500 to-orange-500 text-white'
-                                    : 'bg-gradient-to-r from-emerald-500 to-green-500 text-white'
-                                }`}>
-                                  {p.status}
-                                </span>
-                              </div>
-
-                              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
-                                <div className="flex items-center gap-2">
-                                  <WcIcon sx={{ fontSize: 14, color: isLight ? '#64748b' : '#94a3b8' }} />
-                                  <span className={`text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                                    {p.age || '--'} / {p.gender || '--'}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <BedIcon sx={{ fontSize: 14, color: isLight ? '#64748b' : '#94a3b8' }} />
-                                  <span className={`text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                                    {p.ward || '--'} • {p.bed || '--'}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <MonitorHeartIcon sx={{ fontSize: 14, color: isLight ? '#64748b' : '#94a3b8' }} />
-                                  <span className={`text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                                    BP: {p.bp || '--'}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <AirIcon sx={{ fontSize: 14, color: isLight ? '#64748b' : '#94a3b8' }} />
-                                  <span className={`text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                                    SpO₂: {p.spo2 || '--'}
-                                  </span>
-                                </div>
-                              </div>
-
-                              {p.note && (
-                                <div className={`mt-3 text-xs ${
-                                  isLight ? 'text-slate-500' : 'text-slate-400'
-                                }`}>
-                                  <span className="font-bold">Note:</span> {p.note}
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Actions */}
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleExpand(p.id);
-                                }}
-                                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all duration-300 hover:-translate-y-0.5 ${
-                                  isLight
-                                    ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                                }`}
-                              >
-                                {expanded ? 'Show Less' : 'Quick View'}
-                              </button>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openPatient(p);
-                                }}
-                                className={`flex items-center gap-1 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg ${
-                                  isCritical
-                                    ? 'bg-gradient-to-r from-red-500 to-orange-500 hover:shadow-red-500/30'
-                                    : 'bg-gradient-to-r from-blue-500 to-purple-500 hover:shadow-blue-500/30'
-                                }`}
-                              >
-                                View Details
-                                <ArrowForwardIcon sx={{ fontSize: 14 }} />
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Expanded Section */}
-                          {expanded && (
-                            <div className="mt-4 pt-4 border-t animate-slideDown ${
-                              isLight ? 'border-slate-200' : 'border-slate-700'
-                            }">
-                              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                                <div className={`p-3 rounded-xl ${
-                                  isLight ? 'bg-slate-50' : 'bg-slate-800/50'
-                                }`}>
-                                  <h4 className="text-xs font-bold mb-2 flex items-center gap-1">
-                                    <MonitorHeartIcon sx={{ fontSize: 14, color: '#3b82f6' }} />
-                                    Quick Actions
-                                  </h4>
-                                  <p className={`text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                                    Add vitals, update diagnosis, upload reports, and create prescriptions from the patient workflow.
-                                  </p>
-                                </div>
-                                <div className={`p-3 rounded-xl ${
-                                  isLight ? 'bg-slate-50' : 'bg-slate-800/50'
-                                }`}>
-                                  <h4 className="text-xs font-bold mb-2 flex items-center gap-1">
-                                    <WarningIcon sx={{ fontSize: 14, color: isCritical ? '#ef4444' : '#10b981' }} />
-                                    Clinical Alert
-                                  </h4>
-                                  <p className={`text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                                    {isCritical 
-                                      ? 'Critical case – monitor vitals closely and prepare for immediate intervention.'
-                                      : 'Stable case – routine monitoring and follow-up as scheduled.'}
-                                  </p>
-                                </div>
-                              </div>
-                              
-                              {/* Last Updated */}
-                              {p.lastUpdated && (
-                                <div className={`mt-3 flex items-center gap-1 text-[10px] ${
-                                  isLight ? 'text-slate-400' : 'text-slate-500'
-                                }`}>
-                                  <AccessTimeIcon sx={{ fontSize: 10 }} />
-                                  Last updated: {p.lastUpdated}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                  {/* Header with Title and Search */}
+                  <div className={`flex flex-col gap-3 border-b p-4 ${
+                    isLight ? "border-slate-200" : "border-slate-700"
+                  }`}>
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div>
+                        <h2 className={`text-2xl font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
+                          Assigned Patients
+                        </h2>
                       </div>
-                    );
-                  })}
+
+                      {/* Search and Filters */}
+                      <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                        <div className="relative flex-1 sm:min-w-[260px]">
+                          <input
+                            className={`w-full rounded-lg border px-4 py-2 pl-9 text-sm outline-none transition-colors ${
+                              isLight
+                                ? "border-slate-200 bg-white text-slate-900 focus:border-slate-300"
+                                : "border-slate-700 bg-slate-900 text-slate-100 focus:border-slate-500"
+                            }`}
+                            placeholder="Search patients..."
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                          />
+                          <SearchIcon sx={{
+                            fontSize: 16,
+                            color: isLight ? "#94a3b8" : "#64748b",
+                            position: "absolute",
+                            left: 10,
+                            top: "50%",
+                            transform: "translateY(-50%)"
+                          }} />
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            setDraftFilters(appliedFilters);
+                            setShowFilters(true);
+                          }}
+                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
+                            isLight
+                              ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                              : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                          }`}
+                        >
+                          <FilterListIcon sx={{ fontSize: 16 }} />
+                          Filters
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Patient List */}
+                  <div className="p-4">
+                    {loading ? (
+                      <div className="space-y-3">
+                        {[1, 2, 3].map((i) => (
+                          <div key={i} className={`h-20 rounded-lg border animate-pulse ${
+                            isLight ? "border-slate-200 bg-slate-100" : "border-slate-700 bg-slate-700"
+                          }`} />
+                        ))}
+                      </div>
+                    ) : error ? (
+                      <div className={`rounded-lg border-2 border-dashed p-8 text-center ${
+                        isLight ? "border-slate-300 bg-slate-50" : "border-slate-700 bg-slate-900/50"
+                      }`}>
+                        <ErrorIcon sx={{ fontSize: 40, opacity: 0.3, mb: 2 }} />
+                        <p className="text-red-500">{error}</p>
+                      </div>
+                    ) : filtered.length === 0 ? (
+                      <div className={`rounded-lg border-2 border-dashed p-8 text-center ${
+                        isLight ? "border-slate-300 bg-slate-50" : "border-slate-700 bg-slate-900/50"
+                      }`}>
+                        <ErrorIcon sx={{ fontSize: 40, opacity: 0.3, mb: 2 }} />
+                        <p className={`text-base font-medium ${
+                          isLight ? "text-slate-600" : "text-slate-400"
+                        }`}>No patients found</p>
+                        <p className={`mt-2 text-sm ${
+                          isLight ? "text-slate-500" : "text-slate-500"
+                        }`}>Try adjusting your search or filters</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {filtered.map((patient) => {
+                          const isCritical = patient.status === "CRITICAL" || patient.severity === "CRITICAL";
+                          const status = getDisplayStatus(patient);
+                          const eta = fmtEta(patient.etaSec);
+
+                          return (
+                            <div
+                              key={patient.id}
+                              className={`group relative rounded-lg border p-4 transition-all hover:shadow-md cursor-pointer ${
+                                isCritical
+                                  ? isLight
+                                    ? "bg-gradient-to-r from-red-100/60 to-rose-100/40 border-red-200 hover:border-red-300"
+                                    : "bg-gradient-to-r from-red-900/35 to-rose-900/25 border-red-700 hover:border-red-600"
+                                  : isLight
+                                    ? "bg-gradient-to-r from-emerald-100/60 to-green-100/40 border-emerald-200 hover:border-emerald-300"
+                                    : "bg-gradient-to-r from-emerald-900/35 to-green-900/25 border-emerald-700 hover:border-emerald-600"
+                              }`}
+                              onClick={() => openPatient(patient)}
+                            >
+                              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                                {/* Patient Info */}
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                                      isCritical
+                                        ? "bg-red-100 text-red-700"
+                                        : "bg-emerald-100 text-emerald-700"
+                                    }`}>
+                                      {status}
+                                    </span>
+                                    {patient.severity && (
+                                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                                        isCritical
+                                          ? "bg-red-100 text-red-700"
+                                          : "bg-emerald-100 text-emerald-700"
+                                      }`}>
+                                        {patient.severity}
+                                      </span>
+                                    )}
+                                    {typeof patient.distanceKm === "number" && (
+                                      <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                                        <LocationOnIcon sx={{ fontSize: 12, mr: 0.3 }} />
+                                        {patient.distanceKm.toFixed(1)} km
+                                      </span>
+                                    )}
+                                    {eta && (
+                                      <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                                        <AccessTimeIcon sx={{ fontSize: 12, mr: 0.3 }} />
+                                        ETA {eta}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <h3 className={`text-base font-semibold truncate ${
+                                    isLight ? "text-slate-900" : "text-white"
+                                  }`}>
+                                    {patient.name}
+                                  </h3>
+
+                                  <div className="flex flex-wrap items-center gap-3 mt-2">
+                                    <div className="flex items-center gap-1">
+                                      <WcIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
+                                      <span className={`text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                                        {patient.age || '34'} / {patient.gender || 'FEMALE'}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                      <MonitorHeartIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
+                                      <span className={`text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                                        BP: {patient.bp || '--'}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                      <LocalShippingIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
+                                      <span className={`text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                                        {patient.vehicle || 'CG-04-AA-2004'}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                      <PersonIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
+                                      <span className={`text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                                        {patient.driver || 'Kamal Thakur'}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {patient.note && (
+                                    <p className={`text-sm mt-2 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                                      <span className="font-medium">Note:</span> {patient.note}
+                                    </p>
+                                  )}
+                                </div>
+
+                                {/* Actions - Only Add Details and View Details */}
+                                <div className="flex items-center gap-2 flex-wrap justify-end">
+                                  <button
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                                      isLight
+                                        ? "bg-emerald-500 text-white hover:bg-emerald-600"
+                                        : "bg-emerald-600 text-white hover:bg-emerald-500"
+                                    }`}
+                                    onClick={(e) => { 
+                                      e.stopPropagation(); 
+                                      navigateToPatientDetails(patient);
+                                    }}
+                                  >
+                                    Add Details
+                                  </button>
+
+                                  <button
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-medium text-white transition-colors ${
+                                      patient.status === "CRITICAL"
+                                        ? 'bg-red-500 hover:bg-red-600'
+                                        : 'bg-blue-500 hover:bg-blue-600'
+                                    }`}
+                                    onClick={(e) => { e.stopPropagation(); openPatient(patient); }}
+                                  >
+                                    View Details
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </main>
+
+                {/* Weather Info */}
+                <div className="flex items-center justify-end gap-2 text-sm">
+                  <ThermostatIcon sx={{ fontSize: 16, color: isLight ? '#64748b' : '#94a3b8' }} />
+                  <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>31°C</span>
+                  <span className={isLight ? 'text-slate-400' : 'text-slate-500'}>|</span>
+                  <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>Sunny</span>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      <style jsx>{`
-        @keyframes blob {
-          0% { transform: translate(0px, 0px) scale(1); }
-          33% { transform: translate(30px, -50px) scale(1.1); }
-          66% { transform: translate(-20px, 20px) scale(0.9); }
-          100% { transform: translate(0px, 0px) scale(1); }
-        }
-        
-        @keyframes slideIn {
-          from {
-            opacity: 0;
-            transform: translateY(20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        
-        @keyframes slideDown {
-          from {
-            opacity: 0;
-            transform: translateY(-10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        
-        .animate-blob {
-          animation: blob 7s infinite;
-        }
-        
-        .animation-delay-2000 {
-          animation-delay: 2s;
-        }
-        
-        .animation-delay-4000 {
-          animation-delay: 4s;
-        }
-        
-        .animate-slideDown {
-          animation: slideDown 0.3s ease-out;
-        }
-        
-        .scrollbar-thin::-webkit-scrollbar {
-          width: 4px;
-        }
-        .scrollbar-thin::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .scrollbar-thin::-webkit-scrollbar-thumb {
-          border-radius: 20px;
-          background: ${isLight ? '#cbd5e1' : '#475569'};
-        }
-      `}</style>
+      {/* Patient Detail Modal */}
+      {selectedPatient && (
+        <div
+          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/40"
+          onClick={() => setSelectedPatient(null)}
+        >
+          <div
+            className={`max-h-[90vh] w-full lg:w-[min(800px,96vw)] overflow-y-auto rounded-xl border shadow-lg ${
+              selectedPatient.status === "CRITICAL" || selectedPatient.severity === "CRITICAL"
+                ? isLight
+                  ? "bg-gradient-to-br from-red-100/60 to-rose-100/40 border-red-200"
+                  : "bg-gradient-to-br from-red-900/35 to-rose-900/25 border-red-700"
+                : isLight
+                  ? "bg-gradient-to-br from-emerald-100/60 to-green-100/40 border-emerald-200"
+                  : "bg-gradient-to-br from-emerald-900/35 to-green-900/25 border-emerald-700"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className={`sticky top-0 flex items-center justify-between gap-4 border-b p-4 backdrop-blur-sm z-10 ${
+              selectedPatient.status === "CRITICAL" || selectedPatient.severity === "CRITICAL"
+                ? isLight
+                  ? "bg-red-100/70 border-red-200"
+                  : "bg-red-900/40 border-red-700"
+                : isLight
+                  ? "bg-emerald-100/70 border-emerald-200"
+                  : "bg-emerald-900/40 border-emerald-700"
+            }`}>
+              <div>
+                <h2 className="text-xl font-semibold text-black">
+                  {selectedPatient.name}
+                </h2>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                  <span className={`px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium`}>
+                    {selectedPatient.status}
+                  </span>
+                  {selectedPatient.severity && (
+                    <span className={`px-2 py-0.5 rounded-full font-medium ${
+                      selectedPatient.severity === "CRITICAL"
+                        ? "bg-red-100 text-red-700"
+                        : "bg-emerald-100 text-emerald-700"
+                    }`}>
+                      {selectedPatient.severity}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <button
+                className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 font-medium hover:bg-slate-200 transition-colors"
+                onClick={() => setSelectedPatient(null)}
+              >
+                Close
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-4 lg:p-6">
+              {/* Info Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                {[
+                  { label: "Age / Gender", value: `${selectedPatient.age || '34'} / ${selectedPatient.gender || 'FEMALE'}`, icon: <WcIcon /> },
+                  { label: "Blood Pressure", value: selectedPatient.bp || '--', icon: <MonitorHeartIcon /> },
+                  { label: "SpO₂", value: selectedPatient.spo2 || '--', icon: <AirIcon /> },
+                  { label: "Vehicle", value: selectedPatient.vehicle || 'CG-04-AA-2004', icon: <LocalShippingIcon /> },
+                  { label: "Driver", value: selectedPatient.driver || 'Kamal Thakur', icon: <PersonIcon /> },
+                  { label: "Distance", value: selectedPatient.distance || '8.7 km', icon: <LocationOnIcon /> },
+                  { label: "ETA", value: selectedPatient.eta || '14m 54s', icon: <AccessTimeIcon /> },
+                  { label: "Location", value: selectedPatient.location || 'AIIMS / FEMAT ER', icon: <LocalHospitalIcon /> },
+                ].map((item, idx) => (
+                  <div key={idx} className={`rounded-lg border p-3 ${
+                    selectedPatient.status === "CRITICAL" || selectedPatient.severity === "CRITICAL"
+                      ? isLight
+                        ? "bg-red-50/70 border-red-200"
+                        : "bg-red-900/25 border-red-700"
+                      : isLight
+                        ? "bg-emerald-50/70 border-emerald-200"
+                        : "bg-emerald-900/25 border-emerald-700"
+                  }`}>
+                    <div className="flex items-center gap-1 mb-1">
+                      <span className="text-black">
+                        {React.cloneElement(item.icon, { sx: { fontSize: 14 } })}
+                      </span>
+                      <span className="text-xs font-medium text-black">
+                        {item.label}
+                      </span>
+                    </div>
+                    <p className={`text-sm font-medium truncate ${
+                      isLight ? "text-slate-900" : "text-white"
+                    }`}>
+                      {item.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Note */}
+              {selectedPatient.note && (
+                <div className={`rounded-lg border p-4 mb-4 ${
+                  isLight ? "border-slate-200 bg-slate-50" : "border-slate-700 bg-slate-800"
+                }`}>
+                  <p className={`text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                    <span className="font-medium">Note:</span> {selectedPatient.note}
+                  </p>
+                </div>
+              )}
+
+              {/* Vital Signs */}
+              <div className={`rounded-lg border p-4 ${
+                isLight ? "border-slate-200 bg-slate-50" : "border-slate-700 bg-slate-800"
+              }`}>
+                <h3 className="font-medium mb-3 flex items-center gap-2 text-sm text-black">
+                  <MonitorHeartIcon sx={{ fontSize: 16, color: "#3b82f6" }} />
+                  Vital Signs
+                </h3>
+                <div className="grid grid-cols-3 lg:grid-cols-6 gap-3">
+                  {vitalsData.map((vital, idx) => (
+                    <div key={idx} className="text-center">
+                      <div className={`p-2 rounded-lg ${
+                        isLight ? "bg-white" : "bg-slate-700"
+                      }`}>
+                        <div className="text-sm font-semibold">{vital.value}</div>
+                        <div className="text-xs text-slate-500">{vital.unit}</div>
+                      </div>
+                      <div className="text-xs mt-1 truncate">{vital.name}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Action Buttons in Modal */}
+              <div className="flex items-center justify-end gap-2 mt-4">
+                <button
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    isLight
+                      ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  }`}
+                  onClick={() => setSelectedPatient(null)}
+                >
+                  Close
+                </button>
+                <button
+                  className={`px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors ${
+                    isLight
+                      ? "bg-emerald-500 hover:bg-emerald-600"
+                      : "bg-emerald-600 hover:bg-emerald-500"
+                  }`}
+                  onClick={() => {
+                    setSelectedPatient(null);
+                    navigateToPatientDetails(selectedPatient);
+                  }}
+                >
+                  Add Details
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Filters Popup */}
+      {showFilters && (
+        <div
+          className="fixed inset-0 z-[1090] flex items-center justify-center p-4 bg-black/35"
+          onClick={() => setShowFilters(false)}
+        >
+          <div
+            className={`w-full max-w-md max-h-[88vh] overflow-y-auto rounded-2xl border shadow-xl p-4 ${
+              isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className={`text-lg font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>
+                  Filter Patients
+                </h3>
+                <p className={`text-xs mt-1 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                  Pick chips and apply
+                </p>
+              </div>
+              <button
+                type="button"
+                className={`px-2 py-1 rounded-lg text-xs font-medium ${
+                  isLight ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                }`}
+                onClick={() => setShowFilters(false)}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              <div>
+                <p className={`text-xs font-semibold mb-2 ${isLight ? "text-slate-700" : "text-slate-200"}`}>Severity</p>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { label: "All", value: "ALL" },
+                    { label: "Critical", value: "CRITICAL" },
+                    { label: "Normal", value: "NORMAL" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className={chipBaseCls(draftFilters.severity === opt.value)}
+                      onClick={() => setDraftFilters((prev) => ({ ...prev, severity: opt.value }))}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className={`text-xs font-semibold mb-2 ${isLight ? "text-slate-700" : "text-slate-200"}`}>Status</p>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { label: "All", value: "ALL" },
+                    { label: "Critical", value: "CRITICAL" },
+                    { label: "Stable", value: "STABLE" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className={chipBaseCls(draftFilters.status === opt.value)}
+                      onClick={() => setDraftFilters((prev) => ({ ...prev, status: opt.value }))}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className={`text-xs font-semibold mb-2 ${isLight ? "text-slate-700" : "text-slate-200"}`}>Sort</p>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { label: "Time", value: "TIME" },
+                    { label: "Distance", value: "DISTANCE" },
+                    { label: "Severity", value: "SEVERITY" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className={chipBaseCls(draftFilters.sort === opt.value)}
+                      onClick={() => setDraftFilters((prev) => ({ ...prev, sort: opt.value }))}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                  isLight ? "bg-amber-100 text-amber-700 hover:bg-amber-200" : "bg-amber-900/40 text-amber-200 hover:bg-amber-900/60"
+                }`}
+                onClick={() =>
+                  setDraftFilters({ severity: "ALL", status: "ALL", sort: "TIME" })
+                }
+              >
+                Clear All
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                    isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                  }`}
+                  onClick={() => setShowFilters(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                    isLight ? "bg-emerald-500 text-white hover:bg-emerald-600" : "bg-emerald-600 text-white hover:bg-emerald-700"
+                  }`}
+                  onClick={() => {
+                    setAppliedFilters(draftFilters);
+                    setShowFilters(false);
+                  }}
+                >
+                  Apply Filters
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
