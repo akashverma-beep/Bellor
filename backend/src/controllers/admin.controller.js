@@ -1,5 +1,13 @@
 const { ApiError } = require("../utils/ApiError");
-const { Ambulance, Driver, Hospital, User, HospitalStaff } = require("../models");
+const {
+  Ambulance,
+  Driver,
+  Hospital,
+  User,
+  HospitalStaff,
+  DoctorProfile,
+  AmbulanceStaff,
+} = require("../models");
 
 const ADMIN_CREATABLE_ROLES = new Set([
   "HOSPITAL_ADMIN",
@@ -10,8 +18,29 @@ const ADMIN_CREATABLE_ROLES = new Set([
 
 async function createUser(req, res, next) {
   try {
-    let { name, phone, email, password, role, hospital_id, designation, department, shift_type } =
-      req.body;
+    let {
+      name,
+      phone,
+      email,
+      password,
+      role,
+      hospital_id,
+      designation,
+      department,
+      shift_type,
+      specialization,
+      qualification,
+      experience_years,
+      experience,
+      license_number,
+      ambulance_id,
+      doctor_code,
+      address,
+      availability_days,
+      availability_from,
+      availability_to,
+      consultation_fee,
+    } = req.body;
 
     if (!name || !phone || !password || !role) {
       throw new ApiError(400, "name, phone, password, role are required");
@@ -30,7 +59,8 @@ async function createUser(req, res, next) {
 
     const sequelize = User.sequelize;
 
-    const { user, staffProfile } = await sequelize.transaction(async (t) => {
+    const { user, staffProfile, doctorProfile, ambulanceProfile } = await sequelize.transaction(
+      async (t) => {
       const createdUser = await User.create(
         {
           name,
@@ -43,23 +73,105 @@ async function createUser(req, res, next) {
         { transaction: t }
       );
 
-      let createdStaffProfile = null;
-      if (role === "HOSPITAL_STAFF") {
-        if (!HospitalStaff) throw new ApiError(500, "HospitalStaff model not configured");
-        createdStaffProfile = await HospitalStaff.create(
-          {
-            user_id: createdUser.id,
-            hospital_id: hospital_id || null,
-            designation: designation || null,
-            department: department || null,
-            shift_type: shift_type || null,
-          },
-          { transaction: t }
-        );
-      }
+        let createdStaffProfile = null;
+        let createdDoctorProfile = null;
+        let createdAmbulanceProfile = null;
 
-      return { user: createdUser, staffProfile: createdStaffProfile };
-    });
+        if (role === "HOSPITAL_STAFF") {
+          if (!HospitalStaff) throw new ApiError(500, "HospitalStaff model not configured");
+          createdStaffProfile = await HospitalStaff.create(
+            {
+              user_id: createdUser.id,
+              hospital_id: hospital_id || null,
+              name: createdUser.name,
+              phone: createdUser.phone,
+              email: createdUser.email,
+              is_active: createdUser.is_active,
+              designation: designation || null,
+              department: department || null,
+              shift_type: shift_type || null,
+            },
+            { transaction: t }
+          );
+        }
+
+        if (role === "DOCTOR") {
+          if (!DoctorProfile) throw new ApiError(500, "DoctorProfile model not configured");
+          createdDoctorProfile = await DoctorProfile.create(
+            {
+              user_id: createdUser.id,
+              hospital_id: hospital_id || null,
+              doctor_code: doctor_code || null,
+              doctor_name: createdUser.name,
+              doctor_mobile_no: createdUser.phone,
+              email: createdUser.email,
+              is_active: createdUser.is_active,
+              department: department || null,
+              address: address || null,
+              availability_days: availability_days || null,
+              availability_from: availability_from || null,
+              availability_to: availability_to || null,
+              consultation_fee:
+                consultation_fee === "" || consultation_fee == null ? null : Number(consultation_fee),
+              specialization: specialization || null,
+              qualification: qualification || null,
+              experience_years: (() => {
+                const val = experience_years ?? experience;
+                return val === "" || val == null ? null : Number(val);
+              })(),
+              license_number: license_number || null,
+            },
+            {
+              transaction: t,
+              fields: [
+                "user_id",
+                "hospital_id",
+                "doctor_code",
+                "doctor_name",
+                "doctor_mobile_no",
+                "email",
+                "is_active",
+                "department",
+                "address",
+                "availability_days",
+                "availability_from",
+                "availability_to",
+                "consultation_fee",
+                "specialization",
+                "qualification",
+                "experience_years",
+                "license_number",
+              ],
+            }
+          );
+        }
+
+        if (role === "AMBULANCE_STAFF") {
+          if (!AmbulanceStaff) throw new ApiError(500, "AmbulanceStaff model not configured");
+          createdAmbulanceProfile = await AmbulanceStaff.create(
+            {
+              user_id: createdUser.id,
+              ambulance_id: ambulance_id || null,
+              name: createdUser.name,
+              phone: createdUser.phone,
+              email: createdUser.email,
+              is_active: createdUser.is_active,
+              designation: designation || null,
+              license_number: license_number || null,
+              shift_type: shift_type || null,
+            },
+            { transaction: t }
+          );
+        }
+
+        return {
+          user: createdUser,
+          staffProfile: createdStaffProfile,
+          doctorProfile: createdDoctorProfile,
+          ambulanceProfile: createdAmbulanceProfile,
+        };
+      }
+    );
 
     res.status(201).json({
       success: true,
@@ -75,6 +187,25 @@ async function createUser(req, res, next) {
               designation: staffProfile.designation,
               department: staffProfile.department,
               shift_type: staffProfile.shift_type,
+            }
+          : null,
+        doctor_profile: doctorProfile
+          ? {
+              id: doctorProfile.id,
+              hospital_id: doctorProfile.hospital_id,
+              specialization: doctorProfile.specialization,
+              qualification: doctorProfile.qualification,
+              experience_years: doctorProfile.experience_years,
+              license_number: doctorProfile.license_number,
+            }
+          : null,
+        ambulance_staff_profile: ambulanceProfile
+          ? {
+              id: ambulanceProfile.id,
+              ambulance_id: ambulanceProfile.ambulance_id,
+              designation: ambulanceProfile.designation,
+              license_number: ambulanceProfile.license_number,
+              shift_type: ambulanceProfile.shift_type,
             }
           : null,
       },
