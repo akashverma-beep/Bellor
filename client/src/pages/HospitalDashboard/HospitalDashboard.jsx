@@ -1,4 +1,4 @@
-// HospitalDashboard.jsx - Professional Edition (Consist Style)
+// HospitalDashboard.jsx - Professional Edition with Enhanced Responsive Design
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
@@ -80,7 +80,15 @@ export default function Dashboard() {
   const [selectedChart, setSelectedChart] = useState("area");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isCompactViewport, setIsCompactViewport] = useState(false);
+  
+  // Enhanced responsive breakpoints
+  const [screenSize, setScreenSize] = useState({
+    isMobile: false,
+    isTablet: false,
+    isDesktop: true,
+    isLargeDesktop: false
+  });
+  
   const [showFilters, setShowFilters] = useState(false);
   const [draftFilters, setDraftFilters] = useState({
     severity: "ALL",
@@ -98,18 +106,22 @@ export default function Dashboard() {
     return () => clearInterval(t);
   }, []);
 
+  // Enhanced responsive detection
   useEffect(() => {
-    const mql = window.matchMedia("(max-width: 1280px)");
-    const syncViewport = () => setIsCompactViewport(mql.matches);
-    syncViewport();
-    mql.addEventListener("change", syncViewport);
-    return () => mql.removeEventListener("change", syncViewport);
-  }, []);
+    const checkScreenSize = () => {
+      const width = window.innerWidth;
+      setScreenSize({
+        isMobile: width < 640,
+        isTablet: width >= 640 && width < 1024,
+        isDesktop: width >= 1024 && width < 1440,
+        isLargeDesktop: width >= 1440
+      });
+    };
 
-  useEffect(() => {
-    setIsSidebarCollapsed(isCompactViewport);
-    setIsMobileMenuOpen(isCompactViewport);
-  }, [isCompactViewport]);
+    checkScreenSize();
+    window.addEventListener('resize', checkScreenSize);
+    return () => window.removeEventListener('resize', checkScreenSize);
+  }, []);
 
   const hardLoginRedirect = () => {
     localStorage.removeItem("token");
@@ -260,13 +272,13 @@ export default function Dashboard() {
     };
   }, [items, arrivedItems, admittedItems, dischargedItems]);
 
-  // Enhanced Chart Data
+  // Enhanced Chart Data with responsive sample sizes
   const generateHourlyData = () => {
-    const hours = 24;
+    const hours = screenSize.isMobile ? 12 : 24;
     const data = [];
     for (let i = 0; i < hours; i++) {
       data.push({
-        hour: `${i}:00`,
+        hour: screenSize.isMobile ? `${i*2}:00` : `${i}:00`,
         incoming: Math.floor(Math.random() * 8) + 2,
         critical: Math.floor(Math.random() * 4),
         normal: Math.floor(Math.random() * 6) + 1,
@@ -278,7 +290,7 @@ export default function Dashboard() {
   };
 
   const generateDailyData = () => {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const days = screenSize.isMobile ? ['Mon', 'Wed', 'Fri'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     return days.map(day => ({
       day,
       patients: Math.floor(Math.random() * 30) + 20,
@@ -288,7 +300,7 @@ export default function Dashboard() {
   };
 
   const generateVitalsData = () => {
-    return [
+    const vitals = [
       { name: 'Heart Rate', value: 85, unit: 'bpm', icon: <FavoriteBorderIcon sx={{ fontSize: 16 }} />, normal: '60-100', status: 'normal' },
       { name: 'BP Systolic', value: 120, unit: 'mmHg', icon: <MonitorHeartIcon sx={{ fontSize: 16 }} />, normal: '90-120', status: 'normal' },
       { name: 'BP Diastolic', value: 80, unit: 'mmHg', icon: <MonitorHeartIcon sx={{ fontSize: 16 }} />, normal: '60-80', status: 'normal' },
@@ -296,16 +308,18 @@ export default function Dashboard() {
       { name: 'Temperature', value: 37.2, unit: '°C', icon: <ThermostatIcon sx={{ fontSize: 16 }} />, normal: '36.5-37.5', status: 'normal' },
       { name: 'Respiratory', value: 16, unit: '/min', icon: <OpacityIcon sx={{ fontSize: 16 }} />, normal: '12-20', status: 'normal' }
     ];
+    return screenSize.isMobile ? vitals.slice(0, 4) : vitals;
   };
 
   const generateDepartmentData = () => {
-    return [
+    const depts = [
       { name: 'Emergency', occupancy: 85, patients: 24, staff: 12, color: '#ef4444' },
       { name: 'ICU', occupancy: 92, patients: 18, staff: 24, color: '#f97316' },
       { name: 'Cardiology', occupancy: 70, patients: 32, staff: 18, color: '#3b82f6' },
       { name: 'Pediatrics', occupancy: 65, patients: 28, staff: 15, color: '#10b981' },
       { name: 'Orthopedics', occupancy: 55, patients: 20, staff: 10, color: '#8b5cf6' },
     ];
+    return screenSize.isMobile ? depts.slice(0, 3) : depts;
   };
 
   const hourlyData = generateHourlyData();
@@ -318,7 +332,7 @@ export default function Dashboard() {
     { name: 'Normal', value: kpis.normal, color: '#10b981' },
     { name: 'Arrived', value: kpis.arrived, color: '#3b82f6' },
     { name: 'Admitted', value: kpis.admitted, color: '#8b5cf6' }
-  ];
+  ].filter(item => item.value > 0); // Remove zero values for better visualization
 
   const radarData = [
     { subject: 'Response Time', A: 120, B: 110, fullMark: 150 },
@@ -403,8 +417,15 @@ export default function Dashboard() {
           "Incoming Ambulances";
 
   const sidebarSubtitle = `${now.toLocaleDateString(undefined, {
-    weekday: "short", year: "numeric", month: "short", day: "numeric"
-  })} | ${now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
+    weekday: screenSize.isMobile ? undefined : "short",
+    year: screenSize.isMobile ? undefined : "numeric",
+    month: screenSize.isMobile ? "short" : "short",
+    day: "numeric"
+  })} ${screenSize.isMobile ? '' : '|'} ${now.toLocaleTimeString(undefined, { 
+    hour: "2-digit", 
+    minute: "2-digit",
+    hour12: !screenSize.isDesktop
+  })}`;
 
   const sidebarActiveItem = viewMode === "DASHBOARD" ? "dashboard" :
     viewMode === "ARRIVED" ? "arrived" :
@@ -418,7 +439,7 @@ export default function Dashboard() {
     {
       title: "Severity",
       items: [
-        { id: "all", label: "All Ambulances", short: "AL", icon: "Layers" },
+        { id: "all", label: screenSize.isMobile ? "All" : "All Ambulances", short: "AL", icon: "Layers" },
         { id: "critical", label: "Critical", short: "CR", icon: "Warning" },
         { id: "normal", label: "Normal", short: "NR", icon: "Timeline" },
       ],
@@ -426,18 +447,18 @@ export default function Dashboard() {
     {
       title: "Navigation",
       items: [
-        { id: "dashboard", label: "Analytics", short: "DB", icon: "Dashboard" },
-        { id: "arrived", label: "Arrived Patients", short: "AR", icon: "People" },
-        { id: "admitted", label: "Admitted Patients", short: "AD", icon: "Favorite" },
-        { id: "discharged", label: "Discharged Patients", short: "DC", icon: "CheckCircle" },
+        { id: "dashboard", label: screenSize.isMobile ? "Stats" : "Analytics", short: "DB", icon: "Dashboard" },
+        { id: "arrived", label: screenSize.isMobile ? "Arrived" : "Arrived Patients", short: "AR", icon: "People" },
+        { id: "admitted", label: screenSize.isMobile ? "Admitted" : "Admitted Patients", short: "AD", icon: "Favorite" },
+        { id: "discharged", label: screenSize.isMobile ? "Discharged" : "Discharged Patients", short: "DC", icon: "CheckCircle" },
       ],
     },
     {
       title: "Quick Actions",
       items: [
-        { id: "add-doctor", label: "Add Doctor", short: "+", icon: "PersonAdd" },
-        { id: "toggle-theme", label: theme === "light" ? "Dark Mode" : "Light Mode", short: "TH", icon: "Theme" },
-        { id: "logout", label: "Logout", short: "LO", icon: "Logout" },
+        { id: "add-doctor", label: screenSize.isMobile ? "Add" : "Add Doctor", short: "+", icon: "PersonAdd" },
+        { id: "toggle-theme", label: theme === "light" ? (screenSize.isMobile ? "Dark" : "Dark Mode") : (screenSize.isMobile ? "Light" : "Light Mode"), short: "TH", icon: "Theme" },
+        { id: "logout", label: screenSize.isMobile ? "Exit" : "Logout", short: "LO", icon: "Logout" },
       ],
     },
   ];
@@ -454,7 +475,7 @@ export default function Dashboard() {
     else if (id === "toggle-theme") { toggleTheme(); }
     else if (id === "logout") { logout(); }
 
-    if (!isCompactViewport) setIsMobileMenuOpen(false);
+    if (!screenSize.isMobile) setIsMobileMenuOpen(false);
   };
 
   const onChatClick = () => {
@@ -463,8 +484,7 @@ export default function Dashboard() {
 
   const showPatientData = viewMode !== "DASHBOARD";
   const openItemIsCritical = U(openItem?.severity) === "CRITICAL";
-  const effectiveSidebarCollapsed = isCompactViewport ? true : isSidebarCollapsed;
-  const chipBaseCls = (selected) => `px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+  const chipBaseCls = (selected) => `px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
     selected
       ? isLight
         ? "bg-emerald-500 text-white border-emerald-500"
@@ -474,13 +494,26 @@ export default function Dashboard() {
         : "bg-slate-800 text-slate-300 border-slate-600 hover:bg-slate-700"
   }`;
 
-  // Enhanced Stat Card Component
+  // Responsive column counts
+  const getGridCols = () => {
+    if (screenSize.isLargeDesktop) return "lg:grid-cols-4";
+    if (screenSize.isDesktop) return "lg:grid-cols-4";
+    if (screenSize.isTablet) return "md:grid-cols-2";
+    return "grid-cols-1";
+  };
+
+  const getChartLayout = () => {
+    if (screenSize.isMobile) return "vertical";
+    return "horizontal";
+  };
+
+  // Enhanced Stat Card Component with responsive design
   const StatCard = ({ title, value, icon: Icon, trend, color, subtitle, onClick, details, joined = false }) => (
     <div
       className={`relative overflow-hidden transition-all cursor-pointer group ${
         joined
           ? `${isLight ? "bg-white" : "bg-slate-900"}`
-          : `rounded-xl border ${
+          : `rounded-lg sm:rounded-xl border ${
               isLight
                 ? "bg-white border-slate-200 hover:border-slate-300 hover:shadow-md"
                 : "bg-slate-800/90 border-slate-700 hover:border-slate-600 hover:shadow-md"
@@ -490,23 +523,40 @@ export default function Dashboard() {
       onMouseLeave={() => setHoveredCard(null)}
       onClick={onClick}
     >
-      <div className="relative p-4 lg:p-5">
+      <div className="relative p-3 sm:p-4 lg:p-5">
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0">
-            <p className={`text-xs lg:text-sm font-medium truncate ${
+            <p className={`text-xs sm:text-sm font-medium truncate ${
               isLight ? "text-slate-500" : "text-slate-400"
             }`}>{title}</p>
-            <p className={`text-4xl lg:text-5xl font-semibold mt-1 ${
+            <p className={`text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-semibold mt-1 ${
               isLight ? "text-slate-900" : "text-white"
             }`}>{value}</p>
+            {subtitle && (
+              <p className={`text-xs mt-1 hidden sm:block ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                {subtitle}
+              </p>
+            )}
           </div>
-          <div className={`p-2 lg:p-3 rounded-lg transition-all ${
+          <div className={`p-2 sm:p-2.5 lg:p-3 rounded-lg transition-all ${
             isLight ? "bg-slate-100" : "bg-slate-700"
           }`}>
-            <Icon sx={{ fontSize: 20, lg: 24, color: color }} />
+            <Icon sx={{ fontSize: screenSize.isMobile ? 16 : 20, color: color }} />
           </div>
         </div>
 
+        {details && hoveredCard === title && (
+          <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/5 to-transparent">
+            <div className="flex gap-3 text-xs">
+              {details.map((d, i) => (
+                <div key={i}>
+                  <span className="text-slate-500">{d.label}:</span>
+                  <span className="ml-1 font-medium">{d.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -521,44 +571,47 @@ export default function Dashboard() {
         <div className={`
           fixed lg:relative inset-y-0 left-0 z-30 transform transition-transform duration-300 ease-in-out
           ${
-            isCompactViewport
+            screenSize.isMobile
               ? (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full")
               : (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")
           }
+          ${screenSize.isMobile && isMobileMenuOpen ? "w-64" : ""}
         `}>
           <Sidebar
-            title={hospitalName}
+            title={screenSize.isMobile ? hospitalName.substring(0, 15) + (hospitalName.length > 15 ? '...' : '') : hospitalName}
             subtitle={sidebarSubtitle}
             logoSrc={himg1}
             isLight={isLight}
             sections={sidebarSections}
             activeItem={sidebarActiveItem}
             onSelect={onSidebarSelect}
-            collapsed={effectiveSidebarCollapsed}
+            collapsed={screenSize.isMobile ? false : isSidebarCollapsed}
             onToggleCollapse={() => {
-              if (isCompactViewport) {
+              if (screenSize.isMobile) {
                 setIsMobileMenuOpen((prev) => !prev);
               } else {
                 setIsSidebarCollapsed((prev) => !prev);
               }
             }}
-            compactMode={isCompactViewport}
+            compactMode={screenSize.isMobile}
           />
         </div>
 
         {/* Mobile Menu Overlay */}
-        {!isCompactViewport && isMobileMenuOpen && (
+        {screenSize.isMobile && isMobileMenuOpen && (
           <div
-            className="fixed inset-0 bg-black/20 z-20 lg:hidden"
+            className="fixed inset-0 bg-black/50 z-20"
             onClick={() => setIsMobileMenuOpen(false)}
           />
         )}
 
         {/* Main Content Area */}
-        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${isCompactViewport && isMobileMenuOpen ? "pl-[70px]" : ""}`}>
+        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${
+          screenSize.isMobile && isMobileMenuOpen ? "pl-0" : ""
+        }`}>
           <div className={`sticky top-0 z-20 ${
             isLight ? "bg-slate-50/90" : "bg-slate-950/90"
-          } backdrop-blur-sm`}>
+          } backdrop-blur-sm border-b ${isLight ? "border-slate-200" : "border-slate-800"}`}>
             <DashboardHeader
               isLight={isLight}
               language={language}
@@ -566,14 +619,14 @@ export default function Dashboard() {
               onChatClick={onChatClick}
               onMenuClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               isMobileMenuOpen={isMobileMenuOpen}
-              compactMode={isCompactViewport}
+              compactMode={screenSize.isMobile}
             />
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 space-y-6">
-            {/* KPI Cards - Dashboard only */}
+          <div className="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4 lg:p-6 space-y-4 sm:space-y-6">
+            {/* KPI Cards - Dashboard only with responsive grid */}
             {viewMode === "DASHBOARD" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className={`grid ${getGridCols()} gap-2 sm:gap-3 md:gap-4`}>
                 <StatCard
                   title="In Transit"
                   value={items.length}
@@ -617,38 +670,40 @@ export default function Dashboard() {
               </div>
             )}
 
-            {/* Analytics Section */}
+            {/* Analytics Section with responsive layouts */}
             {viewMode === "DASHBOARD" && (
-              <div className="space-y-6">
-                {/* Chart Controls */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-4 sm:space-y-6">
+                {/* Chart Controls - Responsive */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <h2 className={`text-lg font-semibold ${
+                    <h2 className={`text-base sm:text-lg font-semibold ${
                       isLight ? "text-slate-900" : "text-white"
-                    }`}>Analytics Overview</h2>
+                    }`}>
+                      {screenSize.isMobile ? "Analytics" : "Analytics Overview"}
+                    </h2>
                     <button
                       onClick={() => loadDashboardData(true)}
-                      className={`p-2 rounded-lg transition-colors ${
+                      className={`p-1.5 sm:p-2 rounded-lg transition-colors ${
                         isLight ? "text-slate-400 hover:bg-slate-100" : "text-slate-500 hover:bg-slate-800"
                       }`}
                     >
-                      <RefreshIcon sx={{ fontSize: 16 }} />
+                      <RefreshIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16 }} />
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <select
                       value={timeRange}
                       onChange={(e) => setTimeRange(e.target.value)}
-                      className={`px-3 py-2 rounded-lg text-sm border ${
+                      className={`px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm border ${
                         isLight
                           ? "bg-white border-slate-200 text-slate-900"
                           : "bg-slate-800 border-slate-700 text-white"
                       }`}
                     >
-                      <option value="24h">Last 24 Hours</option>
-                      <option value="7d">Last 7 Days</option>
-                      <option value="30d">Last 30 Days</option>
+                      <option value="24h">{screenSize.isMobile ? '24H' : 'Last 24 Hours'}</option>
+                      <option value="7d">{screenSize.isMobile ? '7D' : 'Last 7 Days'}</option>
+                      <option value="30d">{screenSize.isMobile ? '30D' : 'Last 30 Days'}</option>
                     </select>
 
                     <div className={`flex rounded-lg overflow-hidden border ${
@@ -656,7 +711,7 @@ export default function Dashboard() {
                     }`}>
                       <button
                         onClick={() => setSelectedChart("area")}
-                        className={`px-3 py-2 text-xs font-medium transition-colors ${
+                        className={`px-2 sm:px-3 py-1.5 sm:py-2 text-xs font-medium transition-colors ${
                           selectedChart === "area"
                             ? isLight
                               ? "bg-slate-200 text-slate-900"
@@ -666,11 +721,11 @@ export default function Dashboard() {
                               : "bg-slate-800 text-slate-400 hover:bg-slate-700"
                         }`}
                       >
-                        Area
+                        {screenSize.isMobile ? 'A' : 'Area'}
                       </button>
                       <button
                         onClick={() => setSelectedChart("line")}
-                        className={`px-3 py-2 text-xs font-medium transition-colors ${
+                        className={`px-2 sm:px-3 py-1.5 sm:py-2 text-xs font-medium transition-colors ${
                           selectedChart === "line"
                             ? isLight
                               ? "bg-slate-200 text-slate-900"
@@ -680,11 +735,11 @@ export default function Dashboard() {
                               : "bg-slate-800 text-slate-400 hover:bg-slate-700"
                         }`}
                       >
-                        Line
+                        {screenSize.isMobile ? 'L' : 'Line'}
                       </button>
                       <button
                         onClick={() => setSelectedChart("bar")}
-                        className={`px-3 py-2 text-xs font-medium transition-colors ${
+                        className={`px-2 sm:px-3 py-1.5 sm:py-2 text-xs font-medium transition-colors ${
                           selectedChart === "bar"
                             ? isLight
                               ? "bg-slate-200 text-slate-900"
@@ -694,31 +749,33 @@ export default function Dashboard() {
                               : "bg-slate-800 text-slate-400 hover:bg-slate-700"
                         }`}
                       >
-                        Bar
+                        {screenSize.isMobile ? 'B' : 'Bar'}
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Main Charts Row */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Main Charts Row - Responsive */}
+                <div className={`grid ${screenSize.isMobile ? 'grid-cols-1' : 'lg:grid-cols-2'} gap-4 sm:gap-6`}>
                   {/* Main Chart */}
-                  <div className={`rounded-xl border p-4 lg:p-5 ${
+                  <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
                     isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
                   }`}>
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className={`font-medium text-sm ${
+                    <div className="flex items-center justify-between mb-3 sm:mb-4">
+                      <h3 className={`font-medium text-xs sm:text-sm ${
                         isLight ? "text-slate-900" : "text-white"
-                      }`}>Emergency Trends</h3>
-                      <div className="flex items-center gap-2">
-                        <DownloadIcon sx={{ fontSize: 16, color: isLight ? "#94a3b8" : "#64748b", cursor: "pointer" }} />
-                        <ShareIcon sx={{ fontSize: 16, color: isLight ? "#94a3b8" : "#64748b", cursor: "pointer" }} />
+                      }`}>
+                        {screenSize.isMobile ? 'Trends' : 'Emergency Trends'}
+                      </h3>
+                      <div className="flex items-center gap-1 sm:gap-2">
+                        <DownloadIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: isLight ? "#94a3b8" : "#64748b", cursor: "pointer" }} />
+                        <ShareIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: isLight ? "#94a3b8" : "#64748b", cursor: "pointer" }} />
                       </div>
                     </div>
 
-                    <ResponsiveContainer width="100%" height={250}>
+                    <ResponsiveContainer width="100%" height={screenSize.isMobile ? 180 : 250}>
                       {selectedChart === "area" ? (
-                        <AreaChart data={hourlyData}>
+                        <AreaChart data={hourlyData} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
                           <defs>
                             <linearGradient id="incomingGrad" x1="0" y1="0" x2="0" y2="1">
                               <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1} />
@@ -730,109 +787,136 @@ export default function Dashboard() {
                             </linearGradient>
                           </defs>
                           <CartesianGrid strokeDasharray="3 3" stroke={isLight ? "#e2e8f0" : "#334155"} />
-                          <XAxis dataKey="hour" stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: 10 }} />
-                          <YAxis stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: 10 }} />
+                          <XAxis 
+                            dataKey="hour" 
+                            stroke={isLight ? "#64748b" : "#94a3b8"} 
+                            tick={{ fontSize: screenSize.isMobile ? 8 : 10 }}
+                            interval={screenSize.isMobile ? 3 : 2}
+                          />
+                          <YAxis 
+                            stroke={isLight ? "#64748b" : "#94a3b8"} 
+                            tick={{ fontSize: screenSize.isMobile ? 8 : 10 }}
+                            width={screenSize.isMobile ? 25 : 30}
+                          />
                           <Tooltip
                             contentStyle={{
                               backgroundColor: isLight ? "white" : "#1e293b",
                               borderColor: isLight ? "#e2e8f0" : "#334155",
                               color: isLight ? "#0f172a" : "white",
-                              fontSize: "12px"
+                              fontSize: screenSize.isMobile ? "10px" : "12px",
+                              padding: screenSize.isMobile ? "4px" : "8px"
                             }}
                           />
-                          <Legend wrapperStyle={{ fontSize: "12px" }} />
+                          {!screenSize.isMobile && <Legend wrapperStyle={{ fontSize: "10px" }} />}
                           <Area type="monotone" dataKey="incoming" stroke="#3b82f6" fill="url(#incomingGrad)" name="Incoming" />
                           <Area type="monotone" dataKey="critical" stroke="#ef4444" fill="url(#criticalGrad)" name="Critical" />
                         </AreaChart>
                       ) : selectedChart === "line" ? (
-                        <LineChart data={hourlyData}>
+                        <LineChart data={hourlyData} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke={isLight ? "#e2e8f0" : "#334155"} />
-                          <XAxis dataKey="hour" stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: 10 }} />
-                          <YAxis stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: 10 }} />
+                          <XAxis dataKey="hour" stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: screenSize.isMobile ? 8 : 10 }} />
+                          <YAxis stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: screenSize.isMobile ? 8 : 10 }} />
                           <Tooltip />
-                          <Legend />
+                          {!screenSize.isMobile && <Legend />}
                           <Line type="monotone" dataKey="incoming" stroke="#3b82f6" strokeWidth={2} />
                           <Line type="monotone" dataKey="critical" stroke="#ef4444" strokeWidth={2} />
                           <Line type="monotone" dataKey="responseTime" stroke="#10b981" strokeWidth={2} />
                         </LineChart>
                       ) : (
-                        <BarChart data={hourlyData}>
+                        <BarChart data={hourlyData} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke={isLight ? "#e2e8f0" : "#334155"} />
-                          <XAxis dataKey="hour" stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: 10 }} />
-                          <YAxis stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: 10 }} />
+                          <XAxis dataKey="hour" stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: screenSize.isMobile ? 8 : 10 }} />
+                          <YAxis stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: screenSize.isMobile ? 8 : 10 }} />
                           <Tooltip />
-                          <Legend />
-                          <Bar dataKey="incoming" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                          <Bar dataKey="critical" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                          {!screenSize.isMobile && <Legend />}
+                          <Bar dataKey="incoming" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={screenSize.isMobile ? 6 : 12} />
+                          <Bar dataKey="critical" fill="#ef4444" radius={[4, 4, 0, 0]} barSize={screenSize.isMobile ? 6 : 12} />
                         </BarChart>
                       )}
                     </ResponsiveContainer>
                   </div>
 
-                  {/* Distribution Chart */}
-                  <div className={`rounded-xl border p-4 lg:p-5 ${
-                    isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
-                  }`}>
-                    <h3 className={`font-medium text-sm mb-4 ${
-                      isLight ? "text-slate-900" : "text-white"
-                    }`}>Current Distribution</h3>
-                    <ResponsiveContainer width="100%" height={250}>
-                      <PieChart>
-                        <Pie
-                          data={pieData}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={60}
-                          outerRadius={80}
-                          paddingAngle={5}
-                          dataKey="value"
-                          label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                          labelLine={false}
-                        >
-                          {pieData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
+                  {/* Distribution Chart - Hide on smallest mobile if needed */}
+                  {(!screenSize.isMobile || screenSize.isTablet) && (
+                    <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
+                      isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
+                    }`}>
+                      <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
+                        isLight ? "text-slate-900" : "text-white"
+                      }`}>
+                        {screenSize.isMobile ? 'Distribution' : 'Current Distribution'}
+                      </h3>
+                      <ResponsiveContainer width="100%" height={screenSize.isMobile ? 150 : 250}>
+                        <PieChart>
+                          <Pie
+                            data={pieData}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={screenSize.isMobile ? 30 : 50}
+                            outerRadius={screenSize.isMobile ? 50 : 70}
+                            paddingAngle={5}
+                            dataKey="value"
+                            label={screenSize.isDesktop ? ({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%` : false}
+                            labelLine={false}
+                          >
+                            {pieData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
                 </div>
 
-                {/* Second Row - Three Columns */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {/* Performance Radar */}
-                  <div className={`rounded-xl border p-4 lg:p-5 ${
-                    isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
-                  }`}>
-                    <h3 className={`font-medium text-sm mb-4 ${
-                      isLight ? "text-slate-900" : "text-white"
-                    }`}>Performance Metrics</h3>
-                    <ResponsiveContainer width="100%" height={200}>
-                      <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
-                        <PolarGrid stroke={isLight ? "#cbd5e1" : "#475569"} />
-                        <PolarAngleAxis dataKey="subject" tick={{ fontSize: 10 }} stroke={isLight ? "#64748b" : "#94a3b8"} />
-                        <PolarRadiusAxis angle={30} domain={[0, 150]} tick={{ fontSize: 8 }} />
-                        <Radar name="Current" dataKey="A" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.3} />
-                        <Radar name="Target" dataKey="B" stroke="#10b981" fill="#10b981" fillOpacity={0.3} />
-                        <Legend wrapperStyle={{ fontSize: "10px" }} />
-                      </RadarChart>
-                    </ResponsiveContainer>
-                  </div>
+                {/* Second Row - Responsive columns */}
+                <div className={`grid ${
+                  screenSize.isMobile 
+                    ? 'grid-cols-1' 
+                    : screenSize.isTablet 
+                      ? 'grid-cols-2' 
+                      : 'lg:grid-cols-3'
+                } gap-4 sm:gap-6`}>
+                  
+                  {/* Performance Radar - Hide on small mobile */}
+                  {(!screenSize.isMobile || screenSize.isTablet) && (
+                    <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
+                      isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
+                    }`}>
+                      <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
+                        isLight ? "text-slate-900" : "text-white"
+                      }`}>Performance</h3>
+                      <ResponsiveContainer width="100%" height={screenSize.isMobile ? 150 : 200}>
+                        <RadarChart cx="50%" cy="50%" outerRadius={screenSize.isMobile ? "60%" : "70%"} data={radarData}>
+                          <PolarGrid stroke={isLight ? "#cbd5e1" : "#475569"} />
+                          <PolarAngleAxis dataKey="subject" tick={{ fontSize: screenSize.isMobile ? 8 : 10 }} stroke={isLight ? "#64748b" : "#94a3b8"} />
+                          <PolarRadiusAxis angle={30} domain={[0, 150]} tick={{ fontSize: screenSize.isMobile ? 6 : 8 }} />
+                          <Radar name="Current" dataKey="A" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.3} />
+                          <Radar name="Target" dataKey="B" stroke="#10b981" fill="#10b981" fillOpacity={0.3} />
+                          {!screenSize.isMobile && <Legend wrapperStyle={{ fontSize: "8px" }} />}
+                        </RadarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
 
-                  {/* Department Occupancy */}
-                  <div className={`rounded-xl border p-4 lg:p-5 ${
+                  {/* Department Occupancy - Always show */}
+                  <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
                     isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
                   }`}>
-                    <h3 className={`font-medium text-sm mb-4 ${
+                    <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
                       isLight ? "text-slate-900" : "text-white"
-                    }`}>Department Status</h3>
-                    <div className="space-y-3">
+                    }`}>
+                      {screenSize.isMobile ? 'Dept Status' : 'Department Status'}
+                    </h3>
+                    <div className="space-y-2 sm:space-y-3">
                       {departmentData.map((dept, idx) => (
                         <div key={idx}>
                           <div className="flex items-center justify-between text-xs mb-1">
-                            <span className={isLight ? "text-slate-600" : "text-slate-400"}>{dept.name}</span>
-                            <span className="font-medium">{dept.occupancy}%</span>
+                            <span className={`${isLight ? "text-slate-600" : "text-slate-400"} ${screenSize.isMobile ? 'text-[10px]' : ''}`}>
+                              {screenSize.isMobile ? dept.name.substring(0, 4) : dept.name}
+                            </span>
+                            <span className="font-medium text-xs">{dept.occupancy}%</span>
                           </div>
                           <div className="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                             <div
@@ -840,136 +924,143 @@ export default function Dashboard() {
                               style={{ width: `${dept.occupancy}%`, backgroundColor: dept.color }}
                             />
                           </div>
-                          <div className="flex justify-between text-xs mt-1">
-                            <span className={isLight ? "text-slate-500" : "text-slate-500"}>
-                              <PeopleIcon sx={{ fontSize: 12 }} /> {dept.patients}
-                            </span>
-                            <span className={isLight ? "text-slate-500" : "text-slate-500"}>
-                              <MedicalServicesIcon sx={{ fontSize: 12 }} /> {dept.staff}
-                            </span>
-                          </div>
+                          {!screenSize.isMobile && (
+                            <div className="flex justify-between text-xs mt-1">
+                              <span className={isLight ? "text-slate-500" : "text-slate-500"}>
+                                <PeopleIcon sx={{ fontSize: 12 }} /> {dept.patients}
+                              </span>
+                              <span className={isLight ? "text-slate-500" : "text-slate-500"}>
+                                <MedicalServicesIcon sx={{ fontSize: 12 }} /> {dept.staff}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  {/* Quick Stats */}
-                  <div className={`rounded-xl border p-4 lg:p-5 ${
+                  {/* Quick Stats - Always show */}
+                  <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
                     isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
                   }`}>
-                    <h3 className={`font-medium text-sm mb-4 ${
+                    <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
                       isLight ? "text-slate-900" : "text-white"
-                    }`}>Quick Stats</h3>
+                    }`}>
+                      {screenSize.isMobile ? 'Stats' : 'Quick Stats'}
+                    </h3>
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className={`p-3 rounded-lg ${
+                    <div className={`grid ${screenSize.isMobile ? 'grid-cols-2' : 'grid-cols-2'} gap-2 sm:gap-3`}>
+                      <div className={`p-2 sm:p-3 rounded-lg ${
                         isLight ? "bg-slate-50" : "bg-slate-700/50"
                       }`}>
-                        <SpeedIcon sx={{ fontSize: 16, color: "#3b82f6", mb: 1 }} />
-                        <p className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Avg Response</p>
-                        <p className={`text-lg font-semibold ${
+                        <SpeedIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#3b82f6", mb: 0.5 }} />
+                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Response</p>
+                        <p className={`text-sm sm:text-base font-semibold ${
                           isLight ? "text-slate-900" : "text-white"
-                        }`}>8.5 min</p>
+                        }`}>8.5m</p>
                       </div>
 
-                      <div className={`p-3 rounded-lg ${
+                      <div className={`p-2 sm:p-3 rounded-lg ${
                         isLight ? "bg-slate-50" : "bg-slate-700/50"
                       }`}>
-                        <LocalHospitalIcon sx={{ fontSize: 16, color: "#10b981", mb: 1 }} />
-                        <p className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Bed Occupancy</p>
-                        <p className="text-lg font-semibold text-emerald-600">78%</p>
+                        <LocalHospitalIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#10b981", mb: 0.5 }} />
+                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Beds</p>
+                        <p className="text-sm sm:text-base font-semibold text-emerald-600">78%</p>
                       </div>
 
-                      <div className={`p-3 rounded-lg ${
+                      <div className={`p-2 sm:p-3 rounded-lg ${
                         isLight ? "bg-slate-50" : "bg-slate-700/50"
                       }`}>
-                        <PeopleIcon sx={{ fontSize: 16, color: "#8b5cf6", mb: 1 }} />
-                        <p className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Staff Available</p>
-                        <p className={`text-lg font-semibold ${
+                        <PeopleIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#8b5cf6", mb: 0.5 }} />
+                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Staff</p>
+                        <p className={`text-sm sm:text-base font-semibold ${
                           isLight ? "text-slate-900" : "text-white"
                         }`}>24</p>
                       </div>
 
-                      <div className={`p-3 rounded-lg ${
+                      <div className={`p-2 sm:p-3 rounded-lg ${
                         isLight ? "bg-slate-50" : "bg-slate-700/50"
                       }`}>
-                        <BedIcon sx={{ fontSize: 16, color: "#f97316", mb: 1 }} />
-                        <p className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>ICU Available</p>
-                        <p className={`text-lg font-semibold ${
+                        <BedIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#f97316", mb: 0.5 }} />
+                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>ICU</p>
+                        <p className={`text-sm sm:text-base font-semibold ${
                           isLight ? "text-slate-900" : "text-white"
                         }`}>8</p>
                       </div>
                     </div>
 
                     <button
-                      className={`w-full mt-4 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors
+                      className={`w-full mt-3 sm:mt-4 py-2 sm:py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-medium transition-colors
                         bg-emerald-500 text-white hover:bg-emerald-600
                       `}
                     >
-                      View Full Report
+                      {screenSize.isMobile ? 'Report' : 'View Full Report'}
                     </button>
                   </div>
                 </div>
 
-                {/* Daily Overview Chart */}
-                <div className={`rounded-xl border p-4 lg:p-5 ${
-                  isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
-                }`}>
-                  <h3 className={`font-medium text-sm mb-4 ${
-                    isLight ? "text-slate-900" : "text-white"
-                  }`}>Weekly Overview</h3>
-                  <ResponsiveContainer width="100%" height={200}>
-                    <ComposedChart data={dailyData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={isLight ? "#e2e8f0" : "#334155"} />
-                      <XAxis dataKey="day" stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: 10 }} />
-                      <YAxis yAxisId="left" stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: 10 }} />
-                      <YAxis yAxisId="right" orientation="right" stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: 10 }} />
-                      <Tooltip />
-                      <Legend wrapperStyle={{ fontSize: "10px" }} />
-                      <Bar yAxisId="left" dataKey="patients" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={20} />
-                      <Bar yAxisId="left" dataKey="emergencies" fill="#ef4444" radius={[4, 4, 0, 0]} barSize={20} />
-                      <Line yAxisId="right" type="monotone" dataKey="surgeries" stroke="#10b981" strokeWidth={2} />
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                </div>
+                {/* Daily Overview Chart - Hide on small mobile if needed */}
+                {(!screenSize.isMobile || screenSize.isTablet) && (
+                  <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
+                    isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
+                  }`}>
+                    <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
+                      isLight ? "text-slate-900" : "text-white"
+                    }`}>
+                      {screenSize.isMobile ? 'Weekly' : 'Weekly Overview'}
+                    </h3>
+                    <ResponsiveContainer width="100%" height={screenSize.isMobile ? 150 : 200}>
+                      <ComposedChart data={dailyData} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke={isLight ? "#e2e8f0" : "#334155"} />
+                        <XAxis dataKey="day" stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: screenSize.isMobile ? 8 : 10 }} />
+                        <YAxis yAxisId="left" stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: screenSize.isMobile ? 8 : 10 }} width={screenSize.isMobile ? 25 : 30} />
+                        <YAxis yAxisId="right" orientation="right" stroke={isLight ? "#64748b" : "#94a3b8"} tick={{ fontSize: screenSize.isMobile ? 8 : 10 }} width={screenSize.isMobile ? 25 : 30} />
+                        <Tooltip />
+                        <Bar yAxisId="left" dataKey="patients" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={screenSize.isMobile ? 8 : 20} />
+                        <Bar yAxisId="left" dataKey="emergencies" fill="#ef4444" radius={[4, 4, 0, 0]} barSize={screenSize.isMobile ? 8 : 20} />
+                        <Line yAxisId="right" type="monotone" dataKey="surgeries" stroke="#10b981" strokeWidth={2} />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Main Content Area - Patient List */}
+            {/* Main Content Area - Patient List with responsive design */}
             {showPatientData && (
-              <main className={`rounded-xl border shadow-sm overflow-hidden ${
+              <main className={`rounded-lg sm:rounded-xl border shadow-sm overflow-hidden ${
                 isLight ? "border-slate-200 bg-white" : "border-slate-700 bg-slate-800"
               }`}>
-                {/* Header */}
-                <div className={`flex flex-col gap-3 border-b p-4 ${
+                {/* Header - Responsive */}
+                <div className={`flex flex-col gap-2 sm:gap-3 border-b p-3 sm:p-4 ${
                   isLight ? "border-slate-200" : "border-slate-700"
                 }`}>
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
                     <div>
-                      <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                        {panelTitle}
+                      <h2 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
+                        {screenSize.isMobile ? (panelTitle.length > 20 ? panelTitle.substring(0, 18) + '...' : panelTitle) : panelTitle}
                       </h2>
                     </div>
 
-                    {/* Search and Filters */}
+                    {/* Search and Filters - Responsive */}
                     <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                      <div className="relative flex-1 sm:min-w-[260px]">
+                      <div className="relative flex-1 sm:min-w-[200px] lg:min-w-[260px]">
                         <input
-                          className={`w-full rounded-lg border px-4 py-2 pl-9 text-sm outline-none transition-colors ${
+                          className={`w-full rounded-lg border px-3 sm:px-4 py-1.5 sm:py-2 pl-8 sm:pl-9 text-xs sm:text-sm outline-none transition-colors ${
                             isLight
                               ? "border-slate-200 bg-white text-slate-900 focus:border-slate-300"
                               : "border-slate-700 bg-slate-900 text-slate-100 focus:border-slate-500"
                           } ${!showPatientData ? "opacity-50 cursor-not-allowed" : ""}`}
-                          placeholder="Search patients..."
+                          placeholder={screenSize.isMobile ? "Search..." : "Search patients..."}
                           value={query}
                           onChange={handleSearchChange}
                           disabled={!showPatientData}
                         />
                         <FilterListIcon sx={{
-                          fontSize: 16,
+                          fontSize: screenSize.isMobile ? 14 : 16,
                           color: isLight ? "#94a3b8" : "#64748b",
                           position: "absolute",
-                          left: 10,
+                          left: screenSize.isMobile ? 8 : 10,
                           top: "50%",
                           transform: "translateY(-50%)"
                         }} />
@@ -980,44 +1071,43 @@ export default function Dashboard() {
                           setDraftFilters(appliedFilters);
                           setShowFilters(true);
                         }}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
+                        className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 sm:gap-2 ${
                           isLight
                             ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
                             : "bg-slate-700 text-slate-300 hover:bg-slate-600"
                         }`}
                       >
-                        <FilterListIcon sx={{ fontSize: 16 }} />
-                        Filters
+                        <FilterListIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16 }} />
+                        <span className={screenSize.isMobile ? '' : 'hidden sm:inline'}>Filters</span>
                       </button>
                     </div>
                   </div>
-
                 </div>
 
-                {/* Patient List */}
-                <div className="p-4">
+                {/* Patient List - Responsive */}
+                <div className="p-2 sm:p-3 md:p-4">
                   {loading ? (
-                    <div className="space-y-3">
+                    <div className="space-y-2 sm:space-y-3">
                       {[1, 2, 3].map((i) => (
-                        <div key={i} className={`h-20 rounded-lg border animate-pulse ${
+                        <div key={i} className={`h-16 sm:h-20 rounded-lg border animate-pulse ${
                           isLight ? "border-slate-200 bg-slate-100" : "border-slate-700 bg-slate-700"
                         }`} />
                       ))}
                     </div>
                   ) : filtered.length === 0 ? (
-                    <div className={`rounded-lg border-2 border-dashed p-8 text-center ${
+                    <div className={`rounded-lg border-2 border-dashed p-4 sm:p-8 text-center ${
                       isLight ? "border-slate-300 bg-slate-50" : "border-slate-700 bg-slate-900/50"
                     }`}>
-                      <ErrorIcon sx={{ fontSize: 40, opacity: 0.3, mb: 2 }} />
-                      <p className={`text-base font-medium ${
+                      <ErrorIcon sx={{ fontSize: screenSize.isMobile ? 32 : 40, opacity: 0.3, mb: 1 }} />
+                      <p className={`text-sm sm:text-base font-medium ${
                         isLight ? "text-slate-600" : "text-slate-400"
                       }`}>No patients found</p>
-                      <p className={`mt-2 text-sm ${
+                      <p className={`mt-1 sm:mt-2 text-xs sm:text-sm ${
                         isLight ? "text-slate-500" : "text-slate-500"
                       }`}>Try adjusting your search or filters</p>
                     </div>
                   ) : (
-                    <div className="space-y-3">
+                    <div className="space-y-2 sm:space-y-3">
                       {filtered.map((x, idx) => {
                         const isCritical = U(x.severity) === "CRITICAL";
                         const status = getDisplayStatus(x);
@@ -1029,7 +1119,7 @@ export default function Dashboard() {
                         return (
                           <div
                             key={x.id}
-                            className={`group relative rounded-lg border p-4 transition-all hover:shadow-md cursor-pointer ${
+                            className={`group relative rounded-lg border p-3 sm:p-4 transition-all hover:shadow-md cursor-pointer ${
                               isCritical
                                 ? isLight
                                   ? "bg-gradient-to-r from-red-100/60 to-rose-100/40 border-red-200 hover:border-red-300"
@@ -1039,11 +1129,11 @@ export default function Dashboard() {
                                   : "bg-gradient-to-r from-emerald-900/35 to-green-900/25 border-emerald-700 hover:border-emerald-600"
                             }`}
                           >
-                            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 sm:gap-3">
                               {/* Patient Info */}
                               <div className="flex-1 min-w-0">
-                              <div className="flex flex-wrap items-center gap-2 mb-2">
-                                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                                <div className="flex flex-wrap items-center gap-1 sm:gap-2 mb-1 sm:mb-2">
+                                  <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium ${
                                     isCritical
                                       ? "bg-red-100 text-red-700"
                                       : "bg-emerald-100 text-emerald-700"
@@ -1051,12 +1141,12 @@ export default function Dashboard() {
                                     {prettyStatus(status)}
                                   </span>
                                   {typeof x.distanceKm === "number" && (
-                                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
-                                      <LocationOnIcon sx={{ fontSize: 12, mr: 0.3 }} />
+                                    <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-slate-100 text-slate-700">
+                                      <LocationOnIcon sx={{ fontSize: screenSize.isMobile ? 10 : 12, mr: 0.2 }} />
                                       {x.distanceKm.toFixed(1)} km
                                     </span>
                                   )}
-                                  {eta && (
+                                  {eta && !screenSize.isMobile && (
                                     <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
                                       <AccessTimeIcon sx={{ fontSize: 12, mr: 0.3 }} />
                                       ETA {eta}
@@ -1064,73 +1154,73 @@ export default function Dashboard() {
                                   )}
                                 </div>
 
-                                <h3 className={`text-base font-semibold truncate ${
+                                <h3 className={`text-sm sm:text-base font-semibold truncate ${
                                   isLight ? "text-slate-900" : "text-white"
                                 }`}>
                                   {patientName}
                                 </h3>
 
-                                <div className="flex flex-wrap items-center gap-3 mt-2">
-                                  <div className="flex items-center gap-1">
-                                    <LocalShippingIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
-                                    <span className={`text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                                      {vehicleNumber}
+                                <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1 sm:mt-2">
+                                  <div className="flex items-center gap-0.5 sm:gap-1">
+                                    <LocalShippingIcon sx={{ fontSize: screenSize.isMobile ? 10 : 12, color: isLight ? "#64748b" : "#94a3b8" }} />
+                                    <span className={`text-[10px] sm:text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                                      {screenSize.isMobile ? vehicleNumber.substring(0, 6) + (vehicleNumber.length > 6 ? '...' : '') : vehicleNumber}
                                     </span>
                                   </div>
-                                  <div className="flex items-center gap-1">
-                                    <PersonIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
-                                    <span className={`text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                                      {driverName}
+                                  <div className="flex items-center gap-0.5 sm:gap-1">
+                                    <PersonIcon sx={{ fontSize: screenSize.isMobile ? 10 : 12, color: isLight ? "#64748b" : "#94a3b8" }} />
+                                    <span className={`text-[10px] sm:text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                                      {screenSize.isMobile ? driverName.substring(0, 6) + (driverName.length > 6 ? '...' : '') : driverName}
                                     </span>
                                   </div>
                                 </div>
                               </div>
 
-                              {/* Actions */}
-                              <div className="flex items-center gap-2 flex-wrap justify-end">
+                              {/* Actions - Responsive */}
+                              <div className="flex items-center gap-1 sm:gap-2 flex-wrap justify-end mt-2 sm:mt-0">
                                 <button
-                                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                                  className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
                                     isLight
                                       ? "bg-amber-200 text-slate-900 hover:bg-amber-300"
                                       : "bg-amber-300 text-slate-900 hover:bg-amber-400"
                                   }`}
                                   onClick={(e) => { e.stopPropagation(); setOpenItem(x); }}
                                 >
-                                  View Details
+                                  {screenSize.isMobile ? 'View' : 'View Details'}
                                 </button>
 
                                 {status === "ON_WAY" && viewMode !== "ADMITTED" && (
                                   <button
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                                    className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
                                       isLight
                                         ? "bg-rose-200 text-slate-900 hover:bg-rose-300"
                                         : "bg-rose-300 text-slate-900 hover:bg-rose-400"
                                     }`}
                                     onClick={(e) => { e.stopPropagation(); openMapNewTab(x?.lastGps?.lat, x?.lastGps?.lng); }}
                                   >
-                                    Live Location
+                                    {screenSize.isMobile ? 'Map' : 'Live Location'}
                                   </button>
                                 )}
 
                                 {viewMode === "ADMITTED" ? (
                                   <button
-                                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500 text-white hover:bg-amber-600 transition-colors disabled:opacity-50"
+                                    className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium bg-amber-500 text-white hover:bg-amber-600 transition-colors disabled:opacity-50"
                                     onClick={(e) => { e.stopPropagation(); askDischargeConfirmation(x); }}
                                     disabled={dischargeBusyId === x.patientId}
                                   >
-                                    {dischargeBusyId === x.patientId ? "..." : "Discharge"}
+                                    {dischargeBusyId === x.patientId ? "..." : screenSize.isMobile ? 'DC' : 'Discharge'}
                                   </button>
                                 ) : viewMode === "DISCHARGED" ? (
-                                  <span className="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-100 text-emerald-700">
-                                    <CheckCircleIcon sx={{ fontSize: 14, mr: 0.5 }} />
-                                    Done
+                                  <span className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium bg-emerald-100 text-emerald-700">
+                                    <CheckCircleIcon sx={{ fontSize: screenSize.isMobile ? 12 : 14, mr: 0.2 }} />
+                                    {screenSize.isMobile ? 'Done' : 'Done'}
                                   </span>
                                 ) : (
                                   <button
-                                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500 text-white hover:bg-emerald-600 transition-colors"
+                                    className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium bg-emerald-500 text-white hover:bg-emerald-600 transition-colors"
                                     onClick={(e) => { e.stopPropagation(); onStartAdmission(x); }}
                                   >
-                                    Admit
+                                    {screenSize.isMobile ? 'Admit' : 'Admit'}
                                   </button>
                                 )}
                               </div>
@@ -1147,14 +1237,16 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Enhanced Modal */}
+      {/* Enhanced Modal - Responsive */}
       {openItem && (
         <div
-          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/40"
+          className="fixed inset-0 z-[1000] flex items-center justify-center p-2 sm:p-4 bg-black/40"
           onClick={() => setOpenItem(null)}
         >
           <div
-            className={`max-h-[90vh] w-full lg:w-[min(1200px,96vw)] overflow-y-auto rounded-xl border shadow-lg ${
+            className={`max-h-[90vh] w-full ${
+              screenSize.isMobile ? 'max-w-full' : 'lg:w-[min(1200px,96vw)]'
+            } overflow-y-auto rounded-lg sm:rounded-xl border shadow-lg ${
               openItemIsCritical
                 ? isLight
                   ? "bg-gradient-to-br from-red-100/60 to-rose-100/40 border-red-200"
@@ -1166,7 +1258,7 @@ export default function Dashboard() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className={`sticky top-0 flex items-center justify-between gap-4 border-b p-4 backdrop-blur-sm z-10 ${
+            <div className={`sticky top-0 flex items-center justify-between gap-4 border-b p-3 sm:p-4 backdrop-blur-sm z-10 ${
               openItemIsCritical
                 ? isLight
                   ? "bg-red-100/70 border-red-200"
@@ -1176,14 +1268,16 @@ export default function Dashboard() {
                   : "bg-emerald-900/40 border-emerald-700"
             }`}>
               <div>
-                <h2 className="text-xl font-semibold text-black">
-                  {openItem.patientName || openItem.name || "Patient Details"}
+                <h2 className="text-base sm:text-xl font-semibold text-black">
+                  {screenSize.isMobile 
+                    ? (openItem.patientName || openItem.name || "Patient").substring(0, 20) + ((openItem.patientName || openItem.name || "").length > 20 ? '...' : '')
+                    : openItem.patientName || openItem.name || "Patient Details"}
                 </h2>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                  <span className={`px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium`}>
+                <div className="mt-1 sm:mt-2 flex flex-wrap items-center gap-1 sm:gap-2 text-xs sm:text-sm">
+                  <span className={`px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium text-[10px] sm:text-xs`}>
                     {prettyStatus(openItem.status)}
                   </span>
-                  <span className={`px-2 py-0.5 rounded-full font-medium ${
+                  <span className={`px-1.5 sm:px-2 py-0.5 rounded-full font-medium text-[10px] sm:text-xs ${
                     U(openItem.severity) === "CRITICAL"
                       ? "bg-red-100 text-red-700"
                       : "bg-emerald-100 text-emerald-700"
@@ -1193,7 +1287,7 @@ export default function Dashboard() {
                 </div>
               </div>
               <button
-                className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 font-medium hover:bg-slate-200 transition-colors"
+                className="px-2 sm:px-4 py-1 sm:py-2 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs sm:text-sm hover:bg-slate-200 transition-colors"
                 onClick={() => setOpenItem(null)}
               >
                 Close
@@ -1201,9 +1295,15 @@ export default function Dashboard() {
             </div>
 
             {/* Modal Content */}
-            <div className="p-4 lg:p-6">
-              {/* Info Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div className="p-3 sm:p-4 lg:p-6">
+              {/* Info Grid - Responsive */}
+              <div className={`grid ${
+                screenSize.isMobile 
+                  ? 'grid-cols-1' 
+                  : screenSize.isTablet 
+                    ? 'grid-cols-2' 
+                    : 'sm:grid-cols-2 lg:grid-cols-4'
+              } gap-2 sm:gap-3 lg:gap-4 mb-4 sm:mb-6`}>
                 {[
                   { label: "Ambulance", value: openItem.ambulanceType || openItem.ambulanceName || "Ambulance", icon: <LocalShippingIcon /> },
                   { label: "Vehicle", value: openItem.vehicleNumber || openItem.vehicle || "N/A", icon: <LocalShippingIcon /> },
@@ -1213,8 +1313,8 @@ export default function Dashboard() {
                   { label: "Staff Phone", value: openItem.staffPhone || "N/A", icon: <PhoneIcon /> },
                   { label: "Distance", value: typeof openItem.distanceKm === "number" ? `${openItem.distanceKm.toFixed(1)} km` : "N/A", icon: <LocationOnIcon /> },
                   { label: "ETA", value: fmtEta(openItem.etaSec) || "N/A", icon: <AccessTimeIcon /> },
-                ].map((item, idx) => (
-                  <div key={idx} className={`rounded-lg border p-3 ${
+                ].slice(0, screenSize.isMobile ? 4 : 8).map((item, idx) => (
+                  <div key={idx} className={`rounded-lg border p-2 sm:p-3 ${
                     openItemIsCritical
                       ? isLight
                         ? "bg-red-50/70 border-red-200"
@@ -1225,13 +1325,13 @@ export default function Dashboard() {
                   }`}>
                     <div className="flex items-center gap-1 mb-1">
                       <span className="text-black">
-                        {React.cloneElement(item.icon, { sx: { fontSize: 14 } })}
+                        {React.cloneElement(item.icon, { sx: { fontSize: screenSize.isMobile ? 12 : 14 } })}
                       </span>
-                      <span className="text-xs font-medium text-black">
+                      <span className="text-[10px] sm:text-xs font-medium text-black">
                         {item.label}
                       </span>
                     </div>
-                    <p className={`text-sm font-medium truncate ${
+                    <p className={`text-xs sm:text-sm font-medium truncate ${
                       isLight ? "text-slate-900" : "text-white"
                     }`}>
                       {item.value}
@@ -1240,60 +1340,64 @@ export default function Dashboard() {
                 ))}
               </div>
 
-              {/* Map */}
+              {/* Map - Responsive */}
               <div className={`rounded-lg border overflow-hidden ${
                 isLight ? "border-slate-200" : "border-slate-700"
               }`}>
-                <div className={`p-3 border-b flex items-center justify-between ${
+                <div className={`p-2 sm:p-3 border-b flex items-center justify-between ${
                   isLight ? "border-slate-200 bg-slate-50" : "border-slate-700 bg-slate-800"
                 }`}>
-                  <h3 className="font-medium flex items-center gap-2 text-sm text-black">
-                    <LocationOnIcon sx={{ fontSize: 16, color: "#3b82f6" }} />
-                    Live Location
+                  <h3 className="font-medium flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-black">
+                    <LocationOnIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#3b82f6" }} />
+                    {screenSize.isMobile ? 'Location' : 'Live Location'}
                   </h3>
                   {openItem?.lastGps?.lat && openItem?.lastGps?.lng && (
                     <button
                       onClick={() => openMapNewTab(openItem.lastGps.lat, openItem.lastGps.lng)}
-                      className="text-sm text-emerald-600 hover:underline"
+                      className="text-xs sm:text-sm text-emerald-600 hover:underline"
                     >
-                      Open in Maps
+                      {screenSize.isMobile ? 'Maps' : 'Open in Maps'}
                     </button>
                   )}
                 </div>
                 {openItem?.lastGps?.lat && openItem?.lastGps?.lng ? (
                   <iframe
                     title="map"
-                    className="h-64 lg:h-96 w-full"
+                    className={`w-full ${screenSize.isMobile ? 'h-48' : 'h-64 lg:h-96'}`}
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
                     src={`https://www.google.com/maps?q=${openItem.lastGps.lat},${openItem.lastGps.lng}&z=15&output=embed`}
                   />
                 ) : (
-                  <div className="h-48 lg:h-64 flex items-center justify-center bg-slate-100 dark:bg-slate-800">
-                    <p className="text-sm text-slate-400">Location not available</p>
+                  <div className={`flex items-center justify-center bg-slate-100 dark:bg-slate-800 ${
+                    screenSize.isMobile ? 'h-32' : 'h-48 lg:h-64'
+                  }`}>
+                    <p className="text-xs sm:text-sm text-slate-400">Location not available</p>
                   </div>
                 )}
               </div>
 
-              {/* Vital Signs (if available) */}
+              {/* Vital Signs - Responsive */}
               {viewMode === "ADMITTED" && (
-                <div className={`mt-4 rounded-lg border p-4 ${
+                <div className={`mt-3 sm:mt-4 rounded-lg border p-3 sm:p-4 ${
                   isLight ? "border-slate-200 bg-slate-50" : "border-slate-700 bg-slate-800"
                 }`}>
-                  <h3 className="font-medium mb-3 flex items-center gap-2 text-sm text-black">
-                    <MonitorHeartIcon sx={{ fontSize: 16, color: "#3b82f6" }} />
+                  <h3 className="font-medium mb-2 sm:mb-3 flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-black">
+                    <MonitorHeartIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#3b82f6" }} />
                     Vital Signs
                   </h3>
-                  <div className="grid grid-cols-3 lg:grid-cols-6 gap-3">
+                  <div className={`grid ${
+                    screenSize.isMobile ? 'grid-cols-2' : 'grid-cols-3 lg:grid-cols-6'
+                  } gap-2 sm:gap-3`}>
                     {vitalsData.map((vital, idx) => (
                       <div key={idx} className="text-center">
-                        <div className={`p-2 rounded-lg ${
+                        <div className={`p-1 sm:p-2 rounded-lg ${
                           isLight ? "bg-white" : "bg-slate-700"
                         }`}>
-                          <div className="text-sm font-semibold">{vital.value}</div>
-                          <div className="text-xs text-slate-500">{vital.unit}</div>
+                          <div className="text-xs sm:text-sm font-semibold">{vital.value}</div>
+                          <div className="text-[8px] sm:text-xs text-slate-500">{vital.unit}</div>
                         </div>
-                        <div className="text-xs mt-1 truncate">{vital.name}</div>
+                        <div className="text-[8px] sm:text-xs mt-0.5 sm:mt-1 truncate">{vital.name}</div>
                       </div>
                     ))}
                   </div>
@@ -1304,27 +1408,27 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Discharge Confirmation Modal */}
+      {/* Discharge Confirmation Modal - Responsive */}
       {dischargeConfirmItem && (
         <div
           className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-black/40"
           onClick={() => setDischargeConfirmItem(null)}
         >
           <div
-            className={`w-full max-w-sm rounded-xl border shadow-lg p-4 ${
+            className={`w-full max-w-sm rounded-xl border shadow-lg p-3 sm:p-4 ${
               isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
             }`}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className={`text-base font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>
+            <h3 className={`text-sm sm:text-base font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>
               Confirm Discharge
             </h3>
-            <p className={`mt-2 text-sm ${isLight ? "text-slate-600" : "text-slate-300"}`}>
+            <p className={`mt-2 text-xs sm:text-sm ${isLight ? "text-slate-600" : "text-slate-300"}`}>
               Discharge {dischargeConfirmItem.patientName || dischargeConfirmItem.name || "this patient"}?
             </p>
-            <div className="mt-4 flex items-center justify-end gap-2">
+            <div className="mt-3 sm:mt-4 flex items-center justify-end gap-2">
               <button
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                 }`}
                 onClick={() => setDischargeConfirmItem(null)}
@@ -1332,7 +1436,7 @@ export default function Dashboard() {
                 Cancel
               </button>
               <button
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500 text-white hover:bg-amber-600 transition-colors"
+                className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium bg-amber-500 text-white hover:bg-amber-600 transition-colors"
                 onClick={confirmDischarge}
               >
                 Discharge
@@ -1342,21 +1446,21 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Filters Popup */}
+      {/* Filters Popup - Responsive */}
       {showFilters && (
         <div
-          className="fixed inset-0 z-[1090] flex items-center justify-center p-4 bg-black/35"
+          className="fixed inset-0 z-[1090] flex items-center justify-center p-2 sm:p-4 bg-black/35"
           onClick={() => setShowFilters(false)}
         >
           <div
-            className={`w-full max-w-md max-h-[88vh] overflow-y-auto rounded-2xl border shadow-xl p-4 ${
+            className={`w-full max-w-md max-h-[88vh] overflow-y-auto rounded-xl sm:rounded-2xl border shadow-xl p-3 sm:p-4 ${
               isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
             }`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className={`text-lg font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>
+                <h3 className={`text-base sm:text-lg font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>
                   Filter Patients
                 </h3>
                 <p className={`text-xs mt-1 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
@@ -1374,10 +1478,10 @@ export default function Dashboard() {
               </button>
             </div>
 
-            <div className="mt-4 space-y-4">
+            <div className="mt-3 sm:mt-4 space-y-3 sm:space-y-4">
               <div>
-                <p className={`text-xs font-semibold mb-2 ${isLight ? "text-slate-700" : "text-slate-200"}`}>Severity</p>
-                <div className="flex flex-wrap gap-2">
+                <p className={`text-xs font-semibold mb-1 sm:mb-2 ${isLight ? "text-slate-700" : "text-slate-200"}`}>Severity</p>
+                <div className="flex flex-wrap gap-1 sm:gap-2">
                   {[
                     { label: "All", value: "ALL" },
                     { label: "Critical", value: "CRITICAL" },
@@ -1396,8 +1500,8 @@ export default function Dashboard() {
               </div>
 
               <div>
-                <p className={`text-xs font-semibold mb-2 ${isLight ? "text-slate-700" : "text-slate-200"}`}>Status</p>
-                <div className="flex flex-wrap gap-2">
+                <p className={`text-xs font-semibold mb-1 sm:mb-2 ${isLight ? "text-slate-700" : "text-slate-200"}`}>Status</p>
+                <div className="flex flex-wrap gap-1 sm:gap-2">
                   {[
                     { label: "All", value: "ALL" },
                     { label: "On Way", value: "ON_WAY" },
@@ -1411,15 +1515,15 @@ export default function Dashboard() {
                       className={chipBaseCls(draftFilters.status === opt.value)}
                       onClick={() => setDraftFilters((prev) => ({ ...prev, status: opt.value }))}
                     >
-                      {opt.label}
+                      {screenSize.isMobile && opt.label === "On Way" ? "Way" : opt.label}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <p className={`text-xs font-semibold mb-2 ${isLight ? "text-slate-700" : "text-slate-200"}`}>Sort</p>
-                <div className="flex flex-wrap gap-2">
+                <p className={`text-xs font-semibold mb-1 sm:mb-2 ${isLight ? "text-slate-700" : "text-slate-200"}`}>Sort</p>
+                <div className="flex flex-wrap gap-1 sm:gap-2">
                   {[
                     { label: "Time", value: "TIME" },
                     { label: "Distance", value: "DISTANCE" },
@@ -1438,10 +1542,10 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between gap-2">
+            <div className="mt-4 sm:mt-5 flex items-center justify-between gap-2">
               <button
                 type="button"
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium ${
                   isLight ? "bg-amber-100 text-amber-700 hover:bg-amber-200" : "bg-amber-900/40 text-amber-200 hover:bg-amber-900/60"
                 }`}
                 onClick={() =>
@@ -1450,10 +1554,10 @@ export default function Dashboard() {
               >
                 Clear All
               </button>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 sm:gap-2">
                 <button
                   type="button"
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                  className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium ${
                     isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                   }`}
                   onClick={() => setShowFilters(false)}
@@ -1462,7 +1566,7 @@ export default function Dashboard() {
                 </button>
                 <button
                   type="button"
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                  className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium ${
                     isLight ? "bg-emerald-500 text-white hover:bg-emerald-600" : "bg-emerald-600 text-white hover:bg-emerald-700"
                   }`}
                   onClick={() => {
@@ -1470,7 +1574,7 @@ export default function Dashboard() {
                     setShowFilters(false);
                   }}
                 >
-                  Apply Filters
+                  Apply
                 </button>
               </div>
             </div>
@@ -1487,6 +1591,35 @@ export default function Dashboard() {
           to {
             opacity: 1;
             transform: translateY(0);
+          }
+        }
+
+        /* Custom scrollbar for better UX */
+        .overflow-y-auto::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+
+        .overflow-y-auto::-webkit-scrollbar-track {
+          background: ${isLight ? '#f1f5f9' : '#1e293b'};
+        }
+
+        .overflow-y-auto::-webkit-scrollbar-thumb {
+          background: ${isLight ? '#cbd5e1' : '#475569'};
+          border-radius: 3px;
+        }
+
+        .overflow-y-auto::-webkit-scrollbar-thumb:hover {
+          background: ${isLight ? '#94a3b8' : '#64748b'};
+        }
+
+        /* Responsive text adjustments */
+        @media (max-width: 640px) {
+          .text-xs {
+            font-size: 0.7rem;
+          }
+          .text-sm {
+            font-size: 0.8rem;
           }
         }
       `}</style>

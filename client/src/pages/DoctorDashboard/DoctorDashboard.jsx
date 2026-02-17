@@ -18,56 +18,17 @@ import DarkModeIcon from '@mui/icons-material/DarkMode';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import LogoutIcon from '@mui/icons-material/Logout';
 import SearchIcon from '@mui/icons-material/Search';
-import PersonIcon from '@mui/icons-material/Person';
 import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import ErrorIcon from '@mui/icons-material/Error';
-import VerifiedIcon from '@mui/icons-material/Verified';
-import RefreshIcon from '@mui/icons-material/Refresh';
 import FilterListIcon from '@mui/icons-material/FilterList';
-import BedIcon from '@mui/icons-material/Bed';
 import WcIcon from '@mui/icons-material/Wc';
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
 import AirIcon from '@mui/icons-material/Air';
-import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import AddIcon from '@mui/icons-material/Add';
-import VisibilityIcon from '@mui/icons-material/Visibility';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
-import LocationOnIcon from '@mui/icons-material/LocationOn';
-import PhoneIcon from '@mui/icons-material/Phone';
-import EmailIcon from '@mui/icons-material/Email';
-import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import StarIcon from '@mui/icons-material/Star';
-import ShieldIcon from '@mui/icons-material/Shield';
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
-import TrackChangesIcon from '@mui/icons-material/TrackChanges';
-import BoltIcon from '@mui/icons-material/Bolt';
-import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import OpacityIcon from '@mui/icons-material/Opacity';
 import ThermostatIcon from '@mui/icons-material/Thermostat';
-import SpeedIcon from '@mui/icons-material/Speed';
-import MedicalServicesIcon from '@mui/icons-material/MedicalServices';
-import BiotechIcon from '@mui/icons-material/Biotech';
-import ScienceIcon from '@mui/icons-material/Science';
-import VaccinesIcon from '@mui/icons-material/Vaccines';
-import BloodtypeIcon from '@mui/icons-material/Bloodtype';
-import EmergencyIcon from '@mui/icons-material/Emergency';
-import WeekendIcon from '@mui/icons-material/Weekend';
-import ShareIcon from '@mui/icons-material/Share';
-import PrintIcon from '@mui/icons-material/Print';
-import DownloadIcon from '@mui/icons-material/Download';
-import CircleIcon from '@mui/icons-material/Circle';
-import DashboardIcon from '@mui/icons-material/Dashboard';
-import BarChartIcon from '@mui/icons-material/BarChart';
-import PieChartIcon from '@mui/icons-material/PieChart';
-import ShowChartIcon from '@mui/icons-material/ShowChart';
-import MenuIcon from '@mui/icons-material/Menu';
-import CloseIcon from '@mui/icons-material/Close';
-import GetAppIcon from '@mui/icons-material/GetApp';
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 
 // Recharts components
 import {
@@ -100,6 +61,107 @@ function useCountUp(value, duration = 600) {
   return display;
 }
 
+const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function normalizePatientData(p) {
+  if (!p) return null;
+
+  const statusRaw = (p.status || p.severity || "").toUpperCase();
+  const status = statusRaw || "UNKNOWN";
+  const severity = p.severity || (status === "CRITICAL" ? "CRITICAL" : "NORMAL");
+  const gender = p.gender ? p.gender.toUpperCase() : null;
+  const updatedAt = p.updatedAt || p.updated_at || null;
+  const lastUpdated =
+    p.lastUpdated ||
+    (updatedAt
+      ? new Date(updatedAt).toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null);
+
+  return {
+    ...p,
+    status,
+    severity,
+    gender,
+    note: p.note || p.symptoms || p.diagnosis || null,
+    lastUpdated,
+    updatedAt,
+  };
+}
+
+function deriveWeeklyData(patients = []) {
+  const base = weekDays.map((day) => ({
+    day,
+    admissions: 0,
+    discharges: 0,
+    critical: 0,
+  }));
+
+  patients.forEach((p) => {
+    const ts = p.updatedAt || p.updated_at;
+    const d = ts ? new Date(ts) : null;
+    if (!d || Number.isNaN(d.getTime())) return;
+
+    const idx = (d.getDay() + 6) % 7; // convert Sun=0 to index 6, Mon=0
+    const isCritical = (p.status || p.severity) === "CRITICAL";
+
+    base[idx].admissions += 1;
+    base[idx].critical += isCritical ? 1 : 0;
+    base[idx].discharges += isCritical ? 0 : 1;
+  });
+
+  return base;
+}
+
+function deriveMonthlyData(patients = []) {
+  const now = new Date();
+  const buckets = [];
+
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    buckets.push({
+      key: `${d.getFullYear()}-${d.getMonth()}`,
+      month: d.toLocaleString(undefined, { month: "short" }),
+      patients: 0,
+    });
+  }
+
+  patients.forEach((p) => {
+    const ts = p.updatedAt || p.updated_at;
+    const d = ts ? new Date(ts) : null;
+    if (!d || Number.isNaN(d.getTime())) return;
+
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    const bucket = buckets.find((b) => b.key === key);
+    if (bucket) bucket.patients += 1;
+  });
+
+  return buckets;
+}
+
+function deriveAgeDistribution(patients = []) {
+  const buckets = [
+    { range: "0-18", min: 0, max: 18, color: "#60a5fa", count: 0 },
+    { range: "19-30", min: 19, max: 30, color: "#34d399", count: 0 },
+    { range: "31-45", min: 31, max: 45, color: "#fbbf24", count: 0 },
+    { range: "46-60", min: 46, max: 60, color: "#f87171", count: 0 },
+    { range: "60+", min: 61, max: Infinity, color: "#c084fc", count: 0 },
+  ];
+
+  patients.forEach((p) => {
+    const ageNum = Number(p.age);
+    if (Number.isNaN(ageNum)) return;
+    const bucket = buckets.find((b) => ageNum >= b.min && ageNum <= b.max);
+    if (bucket) bucket.count += 1;
+  });
+
+  return buckets;
+}
+
 export default function DoctorDashboard() {
   const navigate = useNavigate();
   const [me, setMe] = useState(null);
@@ -129,6 +191,13 @@ export default function DoctorDashboard() {
   });
   const [hoveredCard, setHoveredCard] = useState(null);
   const [selectedChart, setSelectedChart] = useState("area");
+  const [patientDetails, setPatientDetails] = useState({
+    loading: false,
+    error: "",
+    vitals: [],
+    medicines: [],
+    reports: [],
+  });
 
   // Viewport detection
   useEffect(() => {
@@ -181,7 +250,8 @@ export default function DoctorDashboard() {
     try {
       setError("");
       const res = await api.get("/doctor/patients");
-      setPatients(Array.isArray(res.data?.patients) ? res.data.patients : []);
+      const list = Array.isArray(res.data?.patients) ? res.data.patients : [];
+      setPatients(list.map((p) => normalizePatientData(p)).filter(Boolean));
     } catch (err) {
       if (err?.response?.status === 401) {
         hardLoginRedirect();
@@ -204,139 +274,77 @@ export default function DoctorDashboard() {
     })();
   }, []);
 
-  // Sample data with patient details
-  const samplePatients = [
-    {
-      id: "1",
-      name: "Sonal Mishra",
-      status: "STABLE",
-      severity: "NORMAL",
-      age: 34,
-      gender: "FEMALE",
-      bp: "--",
-      spo2: "--",
-      note: "Pickup Area: Sarona | Abdominal pain",
-      vehicle: "CG-04-AA-2004",
-      driver: "Kamal Thakur",
-      distance: "8.7 km",
-      distanceKm: 8.7,
-      eta: "14m 54s",
-      etaSec: 894,
-      location: "AIIMS / FEMAT ER"
-    },
-    {
-      id: "2",
-      name: "Kiran Sahu",
-      status: "STABLE",
-      severity: "NORMAL",
-      age: 38,
-      gender: "FEMALE",
-      bp: "--",
-      spo2: "--",
-      note: "Pickup Area: Kachna | Breathlessness",
-      vehicle: "CG-04-AA-2004",
-      driver: "Kamal Thakur",
-      distance: "8.7 km",
-      distanceKm: 8.7,
-      eta: "14m 54s",
-      etaSec: 894,
-      location: "AIIMS / FEMAT ER"
-    }
-  ];
-
-  const displayPatients = patients.length > 0 ? patients : samplePatients;
+  const displayPatients = patients;
   
   const total = displayPatients.length;
-  const critical = displayPatients.filter((p) => p.status === "CRITICAL" || p.severity === "CRITICAL").length;
-  const stable = displayPatients.filter((p) => p.status !== "CRITICAL" && p.severity !== "CRITICAL").length;
+  const critical = useMemo(
+    () => displayPatients.filter((p) => p.status === "CRITICAL" || p.severity === "CRITICAL").length,
+    [displayPatients]
+  );
+  const stable = useMemo(
+    () => displayPatients.filter((p) => p.status !== "CRITICAL" && p.severity !== "CRITICAL").length,
+    [displayPatients]
+  );
 
-  // Chart data
-  const pieData = [
-    { name: 'Critical', value: critical, color: '#ef4444' },
-    { name: 'Stable', value: stable, color: '#10b981' },
-  ];
+  // Chart data derived from backend patients
+  const pieData = useMemo(
+    () => [
+      { name: 'Critical', value: critical, color: '#ef4444' },
+      { name: 'Stable', value: stable, color: '#10b981' },
+    ],
+    [critical, stable]
+  );
 
-  const genderData = [
-    { name: 'Male', value: displayPatients.filter(p => p.gender === 'MALE').length, color: '#3b82f6' },
-    { name: 'Female', value: displayPatients.filter(p => p.gender === 'FEMALE').length, color: '#ec4899' },
-  ];
+  const genderData = useMemo(
+    () => [
+      { name: 'Male', value: displayPatients.filter(p => p.gender === 'MALE').length, color: '#3b82f6' },
+      { name: 'Female', value: displayPatients.filter(p => p.gender === 'FEMALE').length, color: '#ec4899' },
+      { name: 'Other / NA', value: displayPatients.filter(p => !['MALE','FEMALE'].includes(p.gender || '')).length, color: '#94a3b8' },
+    ],
+    [displayPatients]
+  );
 
-  const weeklyData = [
-    { day: 'Mon', admissions: 2, discharges: 1, critical: 1 },
-    { day: 'Tue', admissions: 3, discharges: 2, critical: 2 },
-    { day: 'Wed', admissions: 1, discharges: 1, critical: 0 },
-    { day: 'Thu', admissions: 4, discharges: 2, critical: 2 },
-    { day: 'Fri', admissions: 2, discharges: 3, critical: 1 },
-    { day: 'Sat', admissions: 1, discharges: 1, critical: 0 },
-    { day: 'Sun', admissions: 2, discharges: 1, critical: 1 },
-  ];
+  const weeklyData = useMemo(() => deriveWeeklyData(displayPatients), [displayPatients]);
 
-  const monthlyData = [
-    { month: 'Jan', patients: 12, avgStay: 4.2 },
-    { month: 'Feb', patients: 15, avgStay: 3.8 },
-    { month: 'Mar', patients: 18, avgStay: 4.5 },
-    { month: 'Apr', patients: 14, avgStay: 4.0 },
-    { month: 'May', patients: 16, avgStay: 3.5 },
-    { month: 'Jun', patients: 20, avgStay: 4.8 },
-  ];
+  const monthlyData = useMemo(() => deriveMonthlyData(displayPatients), [displayPatients]);
 
-  const ageDistribution = [
-    { range: '0-18', count: 2, color: '#60a5fa' },
-    { range: '19-30', count: 5, color: '#34d399' },
-    { range: '31-45', count: 8, color: '#fbbf24' },
-    { range: '46-60', count: 6, color: '#f87171' },
-    { range: '60+', count: 3, color: '#c084fc' },
-  ];
+  const ageDistribution = useMemo(() => deriveAgeDistribution(displayPatients), [displayPatients]);
 
-  const radarData = [
-    { subject: 'Response Time', A: 120, B: 110, fullMark: 150 },
-    { subject: 'Patient Care', A: 98, B: 130, fullMark: 150 },
-    { subject: 'Facilities', A: 86, B: 130, fullMark: 150 },
-    { subject: 'Staff Efficiency', A: 99, B: 100, fullMark: 150 },
-    { subject: 'Equipment', A: 85, B: 90, fullMark: 150 },
-    { subject: 'Satisfaction', A: 65, B: 85, fullMark: 150 },
-  ];
-
-  // Enhanced chart data
-  const generateHourlyData = () => {
-    const hours = 24;
-    const data = [];
-    for (let i = 0; i < hours; i++) {
-      data.push({
-        hour: `${i}:00`,
-        incoming: Math.floor(Math.random() * 8) + 2,
-        critical: Math.floor(Math.random() * 4),
-        normal: Math.floor(Math.random() * 6) + 1,
-        responseTime: Math.floor(Math.random() * 15) + 5,
-      });
-    }
-    return data;
-  };
-
-  const generateDailyData = () => {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return days.map(day => ({
-      day,
-      patients: Math.floor(Math.random() * 30) + 20,
-      emergencies: Math.floor(Math.random() * 10) + 5,
-      surgeries: Math.floor(Math.random() * 8) + 2,
-    }));
-  };
-
-  const generateVitalsData = () => {
+  const radarData = useMemo(() => {
+    const baseTotal = Math.max(displayPatients.length, 1);
+    const critScore = Math.min(150, Math.round((critical / baseTotal) * 150));
+    const stableScore = Math.min(150, Math.round((stable / baseTotal) * 150));
     return [
-      { name: 'Heart Rate', value: 85, unit: 'bpm', icon: <FavoriteBorderIcon sx={{ fontSize: 16 }} />, normal: '60-100', status: 'normal' },
-      { name: 'BP Systolic', value: 120, unit: 'mmHg', icon: <MonitorHeartIcon sx={{ fontSize: 16 }} />, normal: '90-120', status: 'normal' },
-      { name: 'BP Diastolic', value: 80, unit: 'mmHg', icon: <MonitorHeartIcon sx={{ fontSize: 16 }} />, normal: '60-80', status: 'normal' },
-      { name: 'SpO2', value: 98, unit: '%', icon: <AirIcon sx={{ fontSize: 16 }} />, normal: '95-100', status: 'normal' },
-      { name: 'Temperature', value: 37.2, unit: '°C', icon: <ThermostatIcon sx={{ fontSize: 16 }} />, normal: '36.5-37.5', status: 'normal' },
-      { name: 'Respiratory', value: 16, unit: '/min', icon: <OpacityIcon sx={{ fontSize: 16 }} />, normal: '12-20', status: 'normal' }
+      { subject: 'Response Time', A: critScore, B: 120, fullMark: 150 },
+      { subject: 'Patient Care', A: stableScore, B: 130, fullMark: 150 },
+      { subject: 'Facilities', A: 90, B: 130, fullMark: 150 },
+      { subject: 'Staff Efficiency', A: 100, B: 120, fullMark: 150 },
+      { subject: 'Equipment', A: 95, B: 120, fullMark: 150 },
+      { subject: 'Satisfaction', A: Math.max(60, stableScore - 10), B: 110, fullMark: 150 },
     ];
-  };
+  }, [displayPatients, critical, stable]);
 
-  const hourlyData = generateHourlyData();
-  const dailyData = generateDailyData();
-  const vitalsData = generateVitalsData();
+// Enhanced chart data
+  const latestVitals = patientDetails.vitals?.[0] || null;
+  const vitalsData = useMemo(() => {
+    const formatVal = (v, suffix = "") => {
+      if (v === null || v === undefined || v === "") return "—";
+      return suffix ? `${v}${suffix}` : v;
+    };
+
+    const bp = latestVitals?.bp_systolic && latestVitals?.bp_diastolic
+      ? `${latestVitals.bp_systolic}/${latestVitals.bp_diastolic}`
+      : "—";
+
+    return [
+      { name: 'Heart Rate', value: formatVal(latestVitals?.pulse), unit: 'bpm' },
+      { name: 'BP', value: bp, unit: 'mmHg' },
+      { name: 'SpO2', value: formatVal(latestVitals?.spo2), unit: '%' },
+      { name: 'Temperature', value: formatVal(latestVitals?.temperature_c), unit: '°C' },
+      { name: 'Respiratory', value: formatVal(latestVitals?.respiratory_rate), unit: '/min' },
+      { name: 'Blood Glucose', value: formatVal(latestVitals?.blood_glucose), unit: 'mg/dL' },
+    ];
+  }, [latestVitals]);
 
   const totalAnim = useCountUp(total);
   const criticalAnim = useCountUp(critical);
@@ -372,10 +380,9 @@ export default function DoctorDashboard() {
       .filter((p) => {
         if (!q) return true;
         return (
-          p.name?.toLowerCase().includes(q) || 
-          p.vehicle?.toLowerCase().includes(q) ||
-          p.driver?.toLowerCase().includes(q) ||
-          p.note?.toLowerCase().includes(q)
+          p.name?.toLowerCase().includes(q) ||
+          p.note?.toLowerCase().includes(q) ||
+          p.diagnosis?.toLowerCase().includes(q)
         );
       })
       .sort((a, b) => {
@@ -386,8 +393,42 @@ export default function DoctorDashboard() {
       });
   }, [displayPatients, query, filter, viewMode, appliedFilters]);
 
-  const openPatient = (p) => {
+  const openPatient = async (p) => {
+    if (!p?.id) return;
     setSelectedPatient(p);
+    setPatientDetails({
+      loading: true,
+      error: "",
+      vitals: [],
+      medicines: [],
+      reports: [],
+    });
+
+    try {
+      const res = await api.get(`/doctor/patients/${p.id}/details`);
+      const refreshedPatient = res?.data?.patient ? normalizePatientData(res.data.patient) : p;
+
+      setSelectedPatient(refreshedPatient);
+      setPatientDetails({
+        loading: false,
+        error: "",
+        vitals: res?.data?.vitals || [],
+        medicines: res?.data?.medicines || [],
+        reports: res?.data?.reports || [],
+      });
+    } catch (err) {
+      if (err?.response?.status === 401) {
+        hardLoginRedirect();
+        return;
+      }
+      setPatientDetails({
+        loading: false,
+        error: err?.response?.data?.message || "Failed to load patient details.",
+        vitals: [],
+        medicines: [],
+        reports: [],
+      });
+    }
   };
 
   const navigateToPatientDetails = (patient) => {
@@ -399,15 +440,8 @@ export default function DoctorDashboard() {
     });
   };
 
-  const fmtEta = (sec) => {
-    if (typeof sec !== "number") return null;
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
-  };
-
-  const hospitalName = me?.hospitalName || "AIIMS Raipur";
-  const doctorName = me?.name || "Dr. Ananya Rao";
+  const hospitalName = me?.hospitalName || "Hospital";
+  const doctorName = me?.name || "Doctor";
   const isLight = theme === "light";
 
   // Define icon components for sidebar
@@ -915,7 +949,7 @@ export default function DoctorDashboard() {
                         {filtered.map((patient) => {
                           const isCritical = patient.status === "CRITICAL" || patient.severity === "CRITICAL";
                           const status = getDisplayStatus(patient);
-                          const eta = fmtEta(patient.etaSec);
+                          const lastUpdated = patient.lastUpdated;
 
                           return (
                             <div
@@ -951,16 +985,10 @@ export default function DoctorDashboard() {
                                         {patient.severity}
                                       </span>
                                     )}
-                                    {typeof patient.distanceKm === "number" && (
-                                      <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
-                                        <LocationOnIcon sx={{ fontSize: 12, mr: 0.3 }} />
-                                        {patient.distanceKm.toFixed(1)} km
-                                      </span>
-                                    )}
-                                    {eta && (
+                                    {lastUpdated && (
                                       <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
                                         <AccessTimeIcon sx={{ fontSize: 12, mr: 0.3 }} />
-                                        ETA {eta}
+                                        Updated {lastUpdated}
                                       </span>
                                     )}
                                   </div>
@@ -975,25 +1003,19 @@ export default function DoctorDashboard() {
                                     <div className="flex items-center gap-1">
                                       <WcIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
                                       <span className={`text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                                        {patient.age || '34'} / {patient.gender || 'FEMALE'}
+                                        {patient.age ?? "—"} / {patient.gender || '—'}
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-1">
-                                      <MonitorHeartIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
+                                      <AccessTimeIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
                                       <span className={`text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                                        BP: {patient.bp || '--'}
+                                        {patient.lastUpdated ? `Updated ${patient.lastUpdated}` : "Last update —"}
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-1">
-                                      <LocalShippingIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
+                                      <LocalHospitalIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
                                       <span className={`text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                                        {patient.vehicle || 'CG-04-AA-2004'}
-                                      </span>
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                      <PersonIcon sx={{ fontSize: 12, color: isLight ? "#64748b" : "#94a3b8" }} />
-                                      <span className={`text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                                        {patient.driver || 'Kamal Thakur'}
+                                        {patient.diagnosis || patient.note || 'No clinical note yet'}
                                       </span>
                                     </div>
                                   </div>
@@ -1111,17 +1133,25 @@ export default function DoctorDashboard() {
 
             {/* Modal Content */}
             <div className="p-4 lg:p-6">
+              {patientDetails.loading && (
+                <p className={`mb-4 text-sm ${isLight ? "text-slate-600" : "text-slate-300"}`}>
+                  Fetching latest details...
+                </p>
+              )}
+              {patientDetails.error && (
+                <p className="mb-4 text-sm text-red-500">{patientDetails.error}</p>
+              )}
               {/* Info Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 {[
-                  { label: "Age / Gender", value: `${selectedPatient.age || '34'} / ${selectedPatient.gender || 'FEMALE'}`, icon: <WcIcon /> },
-                  { label: "Blood Pressure", value: selectedPatient.bp || '--', icon: <MonitorHeartIcon /> },
-                  { label: "SpO₂", value: selectedPatient.spo2 || '--', icon: <AirIcon /> },
-                  { label: "Vehicle", value: selectedPatient.vehicle || 'CG-04-AA-2004', icon: <LocalShippingIcon /> },
-                  { label: "Driver", value: selectedPatient.driver || 'Kamal Thakur', icon: <PersonIcon /> },
-                  { label: "Distance", value: selectedPatient.distance || '8.7 km', icon: <LocationOnIcon /> },
-                  { label: "ETA", value: selectedPatient.eta || '14m 54s', icon: <AccessTimeIcon /> },
-                  { label: "Location", value: selectedPatient.location || 'AIIMS / FEMAT ER', icon: <LocalHospitalIcon /> },
+                  { label: "Age / Gender", value: `${selectedPatient.age ?? '—'} / ${selectedPatient.gender || '—'}`, icon: <WcIcon /> },
+                  { label: "Blood Pressure", value: latestVitals?.bp_systolic && latestVitals?.bp_diastolic ? `${latestVitals.bp_systolic}/${latestVitals.bp_diastolic}` : "—", icon: <MonitorHeartIcon /> },
+                  { label: "SpO₂", value: latestVitals?.spo2 ?? selectedPatient.spo2 ?? '—', icon: <AirIcon /> },
+                  { label: "Pulse", value: latestVitals?.pulse ?? '—', icon: <FavoriteIcon /> },
+                  { label: "Temperature", value: latestVitals?.temperature_c ?? '—', icon: <ThermostatIcon /> },
+                  { label: "Resp. Rate", value: latestVitals?.respiratory_rate ?? '—', icon: <OpacityIcon /> },
+                  { label: "Last Updated", value: selectedPatient.lastUpdated || '—', icon: <AccessTimeIcon /> },
+                  { label: "Diagnosis", value: selectedPatient.diagnosis || selectedPatient.note || '—', icon: <LocalHospitalIcon /> },
                 ].map((item, idx) => (
                   <div key={idx} className={`rounded-lg border p-3 ${
                     selectedPatient.status === "CRITICAL" || selectedPatient.severity === "CRITICAL"
