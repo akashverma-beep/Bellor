@@ -1,118 +1,180 @@
-import React, { useState } from "react";
-import bellorLogo from "../../assets/images/logo.png";
-import MenuOpenRoundedIcon from "@mui/icons-material/MenuOpenRounded";
-import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
-import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
-import LocalHospitalRoundedIcon from "@mui/icons-material/LocalHospitalRounded";
-import MedicalInformationRoundedIcon from "@mui/icons-material/MedicalInformationRounded";
-import AssignmentTurnedInRoundedIcon from "@mui/icons-material/AssignmentTurnedInRounded";
-import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
-import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
-import HorizontalRuleRoundedIcon from "@mui/icons-material/HorizontalRuleRounded";
-import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
-import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
-import WbSunnyRoundedIcon from "@mui/icons-material/WbSunnyRounded";
-import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
+// Sidebar.jsx - Professional Edition (Consist Style)
+import React from "react";
+import DashboardIcon from "@mui/icons-material/Dashboard";
+import PeopleIcon from "@mui/icons-material/People";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import LayersIcon from "@mui/icons-material/Layers";
+import WarningIcon from "@mui/icons-material/Warning";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import MenuIcon from "@mui/icons-material/Menu";
+import DarkModeIcon from "@mui/icons-material/DarkMode";
+import LightModeIcon from "@mui/icons-material/LightMode";
+import LogoutIcon from "@mui/icons-material/Logout";
+import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
+import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
+
+const iconMap = {
+  dashboard: DashboardIcon,
+  arrived: PeopleIcon,
+  admitted: FavoriteIcon,
+  discharged: CheckCircleIcon,
+  all: LayersIcon,
+  critical: WarningIcon,
+  normal: TimelineIcon,
+  "add-doctor": PersonAddIcon,
+  "toggle-theme": ({ isLight, sx }) =>
+    isLight ? <DarkModeIcon sx={sx} /> : <LightModeIcon sx={sx} />,
+  logout: LogoutIcon,
+  hospital: LocalHospitalIcon,
+};
 
 export default function Sidebar({
   title = "Menu",
   subtitle = "",
   logoSrc = "",
-  brandTitle = "Bellor",
   isLight = true,
   sections = [],
   activeItem,
   onSelect,
+  collapsed = false,
+  onToggleCollapse,
+  compactMode = false,
 }) {
-  const [collapsed, setCollapsed] = useState(false);
-  const iconById = {
-    dashboard: DashboardRoundedIcon,
-    arrived: LocalHospitalRoundedIcon,
-    admitted: MedicalInformationRoundedIcon,
-    discharged: AssignmentTurnedInRoundedIcon,
-    all: GroupsRoundedIcon,
-    critical: WarningAmberRoundedIcon,
-    normal: HorizontalRuleRoundedIcon,
-    "add-doctor": PersonAddAlt1RoundedIcon,
-    "toggle-theme": isLight ? DarkModeRoundedIcon : WbSunnyRoundedIcon,
-    logout: LogoutRoundedIcon,
+  const getIcon = (itemId) => {
+    const IconComponent = iconMap[itemId];
+    if (!IconComponent) return null;
+
+    if (itemId === "toggle-theme" && typeof IconComponent === "function") {
+      return IconComponent({ isLight, sx: { fontSize: 20 } });
+    }
+
+    return <IconComponent sx={{ fontSize: 20 }} />;
   };
 
   return (
     <aside
-      className={`hidden h-full shrink-0 overflow-hidden border-r transition-all duration-300 lg:block ${collapsed ? "w-[88px]" : "w-[320px]"
-        } ${isLight ? "border-slate-900/10 bg-white/85" : "border-white/10 bg-slate-900/70"}`}
+      className={`fixed lg:relative flex h-full flex-col z-30 shrink-0 overflow-hidden border-r transition-all duration-300 ${
+        collapsed
+          ? "w-[70px] sm:w-[74px]"
+          : "w-[88vw] max-w-[360px] sm:w-[72vw] sm:max-w-[340px] md:w-[58vw] md:max-w-[320px] lg:w-[clamp(250px,24vw,320px)]"
+      } ${
+        isLight
+          ? "border-slate-200 bg-white"
+          : "border-slate-700 bg-slate-900"
+      }`}
     >
-      <div className={`border-b p-3 ${isLight ? "border-slate-900/10" : "border-white/10"}`}>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          {!collapsed ? (
-            <div className="flex min-w-0 items-center gap-2">
-              <img src={bellorLogo} alt="Bellor logo" className="h-9 w-9 rounded-xl object-cover" />
-              <div className="truncate text-base font-black">{brandTitle}</div>
+      {/* Hospital Row */}
+      <div className={`${compactMode ? "h-16 px-2" : collapsed ? "h-[72px] px-2" : "h-[84px] px-4"} border-b ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+        <div className={`relative flex h-full ${collapsed ? "items-center justify-center" : "items-center gap-3"}`}>
+          {!collapsed && logoSrc && (
+            <div className="relative">
+              <img
+                src={logoSrc}
+                alt="Hospital logo"
+                className="h-10 w-10 rounded-xl object-cover ring-1 ring-slate-200"
+              />
             </div>
-          ) : (
-            <img src={bellorLogo} alt="Bellor logo" className="h-9 w-9 rounded-xl object-cover" />
           )}
-          <button
-            type="button"
-            onClick={() => setCollapsed((prev) => !prev)}
-            className={`inline-flex items-center justify-center rounded-lg border p-1.5 text-xs font-bold ${isLight ? "border-slate-900/10 bg-slate-900/5" : "border-white/10 bg-white/10"}`}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {collapsed ? <MenuRoundedIcon fontSize="small" /> : <MenuOpenRoundedIcon fontSize="small" />}
-          </button>
-        </div>
-
-        <div className={`mb-3 h-px ${isLight ? "bg-slate-900/10" : "bg-white/10"}`} />
-
-        <div className="mb-3 flex items-start justify-between gap-2">
-          {!collapsed ? (
-            <div className="flex min-w-0 items-center gap-2">
-              {logoSrc ? <img src={logoSrc} alt="Hospital logo" className="h-9 w-9 rounded-xl object-cover" /> : null}
-              <div className="min-w-0">
-                <div className="truncate text-sm font-black">{title}</div>
-                {subtitle ? <div className={`mt-0.5 truncate text-[11px] font-semibold ${isLight ? "text-slate-500" : "text-slate-400"}`}>{subtitle}</div> : null}
+          {!collapsed && (
+            <div className="min-w-0">
+              <div className={`truncate text-sm font-medium ${
+                isLight ? "text-slate-900" : "text-slate-100"
+              }`}>
+                {title}
               </div>
+              {subtitle && (
+                <div className={`mt-0.5 truncate text-xs font-medium flex items-center gap-1 ${
+                  isLight ? "text-slate-500" : "text-slate-400"
+                }`}>
+                  <FiberManualRecordIcon sx={{ fontSize: 6, color: "#10b981" }} />
+                  {subtitle}
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="text-sm font-black">{String(title).slice(0, 2).toUpperCase()}</div>
+          )}
+
+          {!compactMode && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className={`inline-flex rounded-lg transition-colors ${
+                collapsed ? "relative p-1.5" : "absolute right-0 top-1/2 -translate-y-1/2 p-2"
+              } ${
+                isLight ? "text-slate-500 hover:bg-slate-100" : "text-slate-400 hover:bg-slate-800"
+              }`}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              <MenuIcon sx={{ fontSize: 20 }} />
+            </button>
           )}
         </div>
-
       </div>
 
-      <div className="h-[calc(100%-94px)] space-y-2 overflow-y-auto p-3">
+      {/* Navigation */}
+      <div className={`flex-1 overflow-y-auto ${collapsed ? "p-2" : "p-3"} space-y-4`}>
         {sections.map((section) => (
-          <div key={section.title}>
-            {!collapsed ? (
-              <div className={`mb-1 px-2 text-[11px] font-black uppercase tracking-wide ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+          <div key={section.title} className="space-y-1">
+            {!collapsed && (
+              <div className="px-3 text-xs font-semibold uppercase tracking-wider text-black">
                 {section.title}
               </div>
-            ) : null}
+            )}
 
             <div className="space-y-1">
               {(section.items || []).map((item) => {
                 const isActive = activeItem === item.id;
-                const ItemIcon = iconById[item.id];
+
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => onSelect?.(item.id)}
-                    className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition ${isActive
-                        ? "bg-blue-500/20 text-blue-500"
+                    className={`relative w-full flex items-center ${collapsed ? "justify-center gap-0 px-2" : "gap-3 px-3"} py-2.5 rounded-lg transition-all ${
+                      isActive
+                        ? isLight
+                          ? "bg-slate-100 text-slate-900"
+                          : "bg-slate-800 text-white"
                         : isLight
-                          ? "text-slate-700 hover:bg-slate-900/5"
-                          : "text-slate-200 hover:bg-white/10"
-                      }`}
+                        ? "text-slate-600 hover:bg-slate-50"
+                        : "text-slate-300 hover:bg-slate-800"
+                    }`}
                     title={collapsed ? item.label : undefined}
-                    aria-label={item.label}
                   >
-                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-500/10 text-xs font-black">
-                      {ItemIcon ? <ItemIcon sx={{ fontSize: 16 }} /> : (item.short || item.label?.slice(0, 1))}
+                    {/* Active left indicator */}
+                    {isActive && (
+                      <div className="absolute left-0 w-1 h-6 bg-emerald-500 rounded-full" />
+                    )}
+
+                    {/* Icon */}
+                    <span
+                      className={`inline-flex items-center justify-center w-6 h-6 ${
+                        isActive
+                          ? isLight
+                            ? "text-emerald-600"
+                            : "text-emerald-400"
+                          : isLight
+                          ? "text-slate-400"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      {getIcon(item.id)}
                     </span>
-                    {!collapsed ? <span className="truncate">{item.label}</span> : null}
+
+                    {/* Label */}
+                    {!collapsed && (
+                      <span className="flex-1 text-left text-sm font-medium truncate">
+                        {item.label}
+                      </span>
+                    )}
+
+                    {/* Critical badge */}
+                    {/* {item.id === "critical" && (
+                      <span className="px-1.5 py-0.5 text-xs font-bold rounded-full bg-red-100 text-red-600">
+                        3
+                      </span>
+                    )} */}
                   </button>
                 );
               })}
@@ -120,6 +182,7 @@ export default function Sidebar({
           </div>
         ))}
       </div>
+
     </aside>
   );
 }

@@ -239,6 +239,21 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     return widget.emergencyType == 'RED' ? _emergencyRed : _successGreen;
   }
 
+  String get _localizedEmergencyTypeLabel {
+    final normalized = widget.emergencyType.trim().toUpperCase();
+    if (!context.isHindi) {
+      return normalized;
+    }
+    switch (normalized) {
+      case 'RED':
+        return 'रेड';
+      case 'GREEN':
+        return 'ग्रीन';
+      default:
+        return widget.emergencyType;
+    }
+  }
+
   void _handleConditionSelection(String? conditionId) {
     setState(() {
       _selectedCondition = conditionId;
@@ -597,15 +612,67 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AppText(
-                      widget.staffRole.toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1,
+                    if (context.isHindi)
+                      Text(
+                        context.tr(widget.staffRole),
+                        locale: const Locale('hi', 'IN'),
+                        style: const TextStyle(
+                          color: Color(0xFFF2F6FC),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.0,
+                          height: 1.18,
+                          fontFamily: 'Hind',
+                          fontFamilyFallback: <String>[
+                            'Hind',
+                            'Noto Sans Devanagari',
+                            'Kohinoor Devanagari',
+                            'Lohit Devanagari',
+                            'Nirmala UI',
+                            'Mangal',
+                            'sans-serif',
+                          ],
+                          leadingDistribution:
+                              TextLeadingDistribution.proportional,
+                        ),
+                        strutStyle: const StrutStyle(
+                          fontFamily: 'Hind',
+                          fontFamilyFallback: <String>[
+                            'Hind',
+                            'Noto Sans Devanagari',
+                            'Kohinoor Devanagari',
+                            'Lohit Devanagari',
+                            'Nirmala UI',
+                            'Mangal',
+                            'sans-serif',
+                          ],
+                          height: 1.18,
+                          leading: 0.0,
+                          forceStrutHeight: false,
+                        ),
+                        textHeightBehavior: const TextHeightBehavior(
+                          applyHeightToFirstAscent: true,
+                          applyHeightToLastDescent: true,
+                          leadingDistribution:
+                              TextLeadingDistribution.proportional,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    else
+                      AppText(
+                        widget.staffRole.toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.0,
+                          height: 1.0,
+                          leadingDistribution: TextLeadingDistribution.even,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
                     const SizedBox(height: 4),
                     AppText(
                       widget.staffName,
@@ -646,7 +713,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                           ),
                         ),
                         AppText(
-                          widget.emergencyType,
+                          _localizedEmergencyTypeLabel,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -717,8 +784,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   color: _primaryColor.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: const AppText(
-                  'REQUIRED',
+                child: AppText(
+                  context.isHindi ? 'आवश्यक' : 'REQUIRED',
                   style: TextStyle(
                     color: Colors.white70,
                     fontSize: 10,
@@ -823,8 +890,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                       color: Colors.white.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const AppText(
-                      'OPTIONAL',
+                    child: AppText(
+                      context.isHindi ? 'वैकल्पिक' : 'OPTIONAL',
                       style: TextStyle(
                         color: Colors.white54,
                         fontSize: 10,
@@ -862,7 +929,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                             const SizedBox(height: 16),
                             _buildTextField(
                               controller: _ageController,
-                              label: 'Age',
+                              label: context.isHindi ? 'आयु' : 'Age',
                               hintText: context.tr('Age in years'),
                               icon: Icons.cake_outlined,
                               keyboardType: TextInputType.number,
@@ -887,7 +954,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                             Expanded(
                               child: _buildTextField(
                                 controller: _ageController,
-                                label: 'Age',
+                                label: context.isHindi ? 'आयु' : 'Age',
                                 hintText: context.tr('Age in years'),
                                 icon: Icons.cake_outlined,
                                 keyboardType: TextInputType.number,
@@ -906,7 +973,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppText(
-                        'Gender',
+                        context.isHindi ? 'लिंग' : 'Gender',
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.8),
                           fontSize: 14,
@@ -931,7 +998,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   // Symptoms/Notes
                   _buildTextField(
                     controller: _symptomsController,
-                    label: 'Symptoms/Notes',
+                    label: context.isHindi ? 'लक्षण/नोट्स' : 'Symptoms/Notes',
                     hintText: context.tr('Brief description of symptoms'),
                     icon: Icons.notes_outlined,
                     maxLines: 2,
@@ -981,7 +1048,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             style: const TextStyle(color: Colors.white, fontSize: 16),
             decoration: InputDecoration(
               hintText: hintText,
-              hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+              hintStyle: const TextStyle(color: Color(0xFFE3E8F0)),
               prefixIcon: Icon(icon, color: Colors.white.withOpacity(0.7)),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(
@@ -997,6 +1064,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   }
 
   Widget _buildGenderOption(String gender, IconData icon) {
+    final isHindiTypography = context.isHindi;
     bool isSelected = _selectedGender == gender;
     return GestureDetector(
       onTap: () {
@@ -1005,7 +1073,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         });
       },
       child: Container(
-        height: 45,
+        height: isHindiTypography ? 48 : 45,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected
@@ -1028,11 +1096,36 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             const SizedBox(width: 6),
             AppText(
               gender,
+              maxLines: 1,
+              overflow: TextOverflow.fade,
               style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white70,
-                fontSize: 14,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: Colors.white,
+                fontSize: isHindiTypography ? 15 : 14,
+                fontWeight: isHindiTypography
+                    ? (isSelected ? FontWeight.w600 : FontWeight.w500)
+                    : (isSelected ? FontWeight.bold : FontWeight.normal),
+                height: isHindiTypography ? 1.26 : 1.2,
+                letterSpacing: isHindiTypography ? 0.0 : null,
+                leadingDistribution: isHindiTypography
+                    ? TextLeadingDistribution.proportional
+                    : TextLeadingDistribution.even,
               ),
+              strutStyle: isHindiTypography
+                  ? const StrutStyle(
+                      fontFamily: 'Noto Sans Devanagari',
+                      fontFamilyFallback: <String>[
+                        'Noto Sans Devanagari',
+                        'Hind',
+                        'Kohinoor Devanagari',
+                        'Mangal',
+                        'sans-serif',
+                      ],
+                      fontSize: 15,
+                      height: 1.26,
+                      leading: 0.04,
+                      forceStrutHeight: false,
+                    )
+                  : null,
             ),
           ],
         ),
@@ -1077,7 +1170,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             style: const TextStyle(color: Colors.white, fontSize: 16),
             decoration: InputDecoration(
               hintText: context.tr('Search conditions...'),
-              hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+              hintStyle: const TextStyle(color: Color(0xFFE3E8F0)),
               prefixIcon: Icon(
                 Icons.search,
                 color: Colors.white.withOpacity(0.7),
@@ -1331,6 +1424,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       }
     }
 
+    final missingFieldsLabel =
+        '$missingCount required field${missingCount > 1 ? 's' : ''} missing';
+
     // Calculate width based on screen size
     double screenWidth = MediaQuery.of(context).size.width;
     double snackbarWidth = screenWidth > 400 ? 350 : screenWidth - 50;
@@ -1339,8 +1435,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       SnackBar(
         content: Container(
           width: snackbarWidth,
-          height: 50,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
             children: [
               // Icon
@@ -1376,12 +1472,14 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                     ),
                     const SizedBox(height: 2),
                     AppText(
-                      '$missingCount required field${missingCount > 1 ? 's' : ''} missing',
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
-                        fontSize: 12,
-                      ),
+                      missingFieldsLabel,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),

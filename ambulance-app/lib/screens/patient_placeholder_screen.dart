@@ -743,7 +743,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   decoration: InputDecoration(
                     border: InputBorder.none,
                     hintText: context.tr('Enter $label'),
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                    hintStyle: const TextStyle(color: Color(0xFFE3E8F0)),
                   ),
                   readOnly: readOnly,
                 ),

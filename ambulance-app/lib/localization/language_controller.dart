@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,7 +35,21 @@ class LanguageController extends ChangeNotifier {
     _locale = locale;
     notifyListeners();
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefKey, locale.languageCode);
+    // Defer persistence to next event turn so current frame stays responsive.
+    unawaited(
+      Future<void>.delayed(
+        Duration.zero,
+        () => _persistLanguage(locale.languageCode),
+      ),
+    );
+  }
+
+  Future<void> _persistLanguage(String languageCode) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefKey, languageCode);
+    } catch (_) {
+      // Ignore persistence failures to avoid blocking runtime locale changes.
+    }
   }
 }

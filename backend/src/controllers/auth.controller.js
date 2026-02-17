@@ -1,18 +1,26 @@
 const { ApiError } = require("../utils/ApiError");
 const { signToken } = require("../utils/jwt");
-const { User,Hospital } = require("../models");
+const {
+  User,
+  Hospital,
+  Relative,
+  DoctorProfile,
+  HospitalStaff,
+} = require("../models");
 
 const ALLOWED_ROLES = new Set([
   "AMBULANCE_STAFF",
   "RELATIVE",
   "HOSPITAL_ADMIN",
   "DOCTOR",
-  "SUPER_ADMIN"
+  "SUPER_ADMIN",
 ]);
 
 const PUBLIC_ALLOWED_ROLES = new Set(["RELATIVE"]);
 
 async function register(req, res, next) {
+  const sequelize = User.sequelize;
+
   try {
     let { name, phone, email, password, role } = req.body;
 
@@ -26,7 +34,7 @@ async function register(req, res, next) {
       throw new ApiError(400, "Invalid role");
     }
 
-    // Public endpoint can only register RELATIVE
+    // ✅ Public endpoint can only register RELATIVE
     if (!PUBLIC_ALLOWED_ROLES.has(role)) {
       throw new ApiError(403, `${role} registration is not allowed publicly`);
     }
@@ -41,12 +49,100 @@ async function register(req, res, next) {
       }
     }
 
-    const user = await User.create({
-      name,
-      phone,
-      email: email || null,
-      role,
-      password_hash: password
+    // ✅ Transaction (User + Profile together)
+    const user = await sequelize.transaction(async (t) => {
+      const createdUser = await User.create(
+        {
+          name,
+          phone,
+          email: email || null,
+          role,
+          password_hash: password,
+        },
+        { transaction: t }
+      );
+
+      // ✅ Role-based profile insert
+      if (createdUser.role === "RELATIVE") {
+        // optional fields
+        const { address, relation_type, emergency_contact } = req.body;
+
+        if (!Relative) throw new ApiError(500, "Relative model not configured");
+
+        await Relative.create(
+          {
+            user_id: createdUser.id,
+            address: address || null,
+            relation_type: relation_type || null,
+            emergency_contact: emergency_contact || null,
+          },
+          { transaction: t }
+        );
+      }
+
+      if (createdUser.role === "DOCTOR") {
+        const {
+          hospital_id,
+          specialization,
+          qualification,
+          experience_years,
+          license_number,
+        } = req.body;
+
+        if (!DoctorProfile) throw new ApiError(500, "DoctorProfile model not configured");
+
+        await DoctorProfile.create(
+          {
+            user_id: createdUser.id,
+            hospital_id: hospital_id || null,
+            specialization: specialization || null,
+            qualification: qualification || null,
+            experience_years: experience_years ?? null,
+            license_number: license_number || null,
+          },
+          { transaction: t }
+        );
+      }
+
+      if (createdUser.role === "HOSPITAL_STAFF") {
+        const {
+          hospital_id,
+          designation,
+          department,
+          shift_type,
+        } = req.body;
+
+        if (!HospitalStaff) throw new ApiError(500, "HospitalStaff model not configured");
+
+        await HospitalStaff.create(
+          {
+            user_id: createdUser.id,
+            hospital_id: hospital_id || null,
+            designation: designation || null,
+            department: department || null,
+            shift_type: shift_type || null,
+          },
+          { transaction: t }
+        );
+      }
+
+      if (createdUser.role === "AMBULANCE_STAFF") {
+  const { ambulance_id, designation, license_number, shift_type } = req.body;
+
+  await AmbulanceStaff.create(
+    {
+      user_id: createdUser.id,
+      ambulance_id: ambulance_id || null,
+      designation: designation || null,
+      license_number: license_number || null,
+      shift_type: shift_type || null,
+    },
+    { transaction: t }
+  );
+}
+
+
+      return createdUser;
     });
 
     const token = signToken({ id: user.id, role: user.role });
@@ -54,7 +150,7 @@ async function register(req, res, next) {
     res.status(201).json({
       success: true,
       token,
-      user: { id: user.id, name: user.name, phone: user.phone, role: user.role }
+      user: { id: user.id, name: user.name, phone: user.phone, role: user.role },
     });
   } catch (err) {
     next(err);
@@ -73,7 +169,7 @@ async function login(req, res, next) {
     const isEmail = ident.includes("@");
 
     const user = await User.findOne({
-      where: isEmail ? { email: ident } : { phone: ident }
+      where: isEmail ? { email: ident } : { phone: ident },
     });
 
     if (!user) throw new ApiError(401, "Invalid credentials");
@@ -86,7 +182,7 @@ async function login(req, res, next) {
     res.json({
       success: true,
       token,
-      user: { id: user.id, name: user.name, phone: user.phone, role: user.role }
+      user: { id: user.id, name: user.name, phone: user.phone, role: user.role },
     });
   } catch (err) {
     next(err);
@@ -94,9 +190,24 @@ async function login(req, res, next) {
 }
 
 async function me(req, res) {
+  const include = [
+    { model: Hospital, as: "hospital", attributes: ["id", "name"], required: false },
+  ];
+
+  // ✅ Optional profile includes (must match aliases in models/index.js)
+  if (Relative) {
+    include.push({ model: Relative, as: "relative_profile", required: false });
+  }
+  if (DoctorProfile) {
+    include.push({ model: DoctorProfile, as: "doctor_profile", required: false });
+  }
+  if (HospitalStaff) {
+    include.push({ model: HospitalStaff, as: "staff_profile", required: false });
+  }
+
   const u = await User.findByPk(req.user.id, {
     attributes: ["id", "name", "phone", "email", "role", "hospital_id"],
-    include: [{ model: Hospital, as: "hospital", attributes: ["id", "name"], required: false }],
+    include,
   });
 
   res.json({
@@ -109,7 +220,11 @@ async function me(req, res) {
       role: u.role,
       hospitalId: u.hospital_id || null,
       hospitalName: u.hospital?.name || null,
-      hospital_id: u.hospital_id || null, // keep old key too for your existing code
+      hospital_id: u.hospital_id || null,
+
+      relative_profile: u.relative_profile || null,
+      doctor_profile: u.doctor_profile || null,
+      staff_profile: u.staff_profile || null,
     },
   });
 }

@@ -39,6 +39,15 @@ class _HomeScreenState extends State<HomeScreen> {
   static const Color _successGreen = Color(0xFF00CC88);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
+  static const List<String> _hindiFontFallbacks = <String>[
+    'Hind',
+    'Noto Sans Devanagari',
+    'Kohinoor Devanagari',
+    'Lohit Devanagari',
+    'Nirmala UI',
+    'Mangal',
+    'sans-serif',
+  ];
   static final Color _glassWhite = Colors.white.withOpacity(0.08);
 
   // Text strings based on language
@@ -136,6 +145,34 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  TextStyle _homeHindiTextDefaults() {
+    if (!_isHindi) {
+      return const TextStyle();
+    }
+
+    return const TextStyle(
+      fontFamily: 'Hind',
+      height: 1.36,
+      letterSpacing: 0.0,
+      leadingDistribution: TextLeadingDistribution.proportional,
+    ).copyWith(fontFamilyFallback: _hindiFontFallbacks);
+  }
+
+  TextStyle _bottomNavLabelStyle({required bool isSelected}) {
+    return TextStyle(
+      color: isSelected ? _accentCyan : Colors.white.withOpacity(0.7),
+      fontSize: isSelected ? 11 : 10,
+      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+      letterSpacing: _isHindi ? 0.0 : 0.2,
+      height: _isHindi ? 1.32 : null,
+      fontFamily: _isHindi ? 'Hind' : null,
+      fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
+      leadingDistribution: _isHindi
+          ? TextLeadingDistribution.proportional
+          : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -151,36 +188,41 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHomeScreen() {
-    return Stack(
-      children: [
-        // Background
-        _buildBackground(),
+    return DefaultTextStyle.merge(
+      style: _homeHindiTextDefaults(),
+      child: Stack(
+        children: [
+          // Background
+          _buildBackground(),
 
-        SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header with Logo and Buttons
-              _buildTopHeader(),
+          SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header with Logo and Buttons
+                _buildTopHeader(),
 
-              // Main Content
-              _buildContentSection(),
+                // Main Content
+                _buildContentSection(),
 
-              // Services Carousel Section
-              _buildServicesCarousel(),
+                // Services Carousel Section
+                _buildServicesCarousel(),
 
-              // Latest News Section
-              _buildNewsSection(),
+                // Latest News Section
+                _buildNewsSection(),
 
-              // Health Calendar Section
-              _buildCalendarSection(),
+                // Health Calendar Section
+                _buildCalendarSection(),
 
-              const SizedBox(height: 20), // Reduced space for bottom navigation
-            ],
+                const SizedBox(
+                  height: 20,
+                ), // Reduced space for bottom navigation
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -361,14 +403,7 @@ class _HomeScreenState extends State<HomeScreen> {
               // Label with smooth animation
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 200),
-                style: TextStyle(
-                  color: isSelected
-                      ? _accentCyan
-                      : Colors.white.withOpacity(0.7),
-                  fontSize: isSelected ? 11 : 10,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  letterSpacing: 0.2,
-                ),
+                style: _bottomNavLabelStyle(isSelected: isSelected),
                 textAlign: TextAlign.center,
                 child: AppText(
                   label,
@@ -505,9 +540,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Icon(Icons.language, color: Colors.white, size: 16),
                             const SizedBox(width: 6),
                             AppText(
-                              _isHindi
-                                  ? 'ENG'
-                                  : '\u0939\u093f\u0902\u0926\u0940',
+                              _isHindi ? 'हिंदी' : 'ENG',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 14,
@@ -710,7 +743,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           // Section Title
           AppText(
-            '1. $_section1Title',
+            '1. ${context.tr(_section1Title)}',
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -901,7 +934,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           // Section Title
           AppText(
-            '2. $_section2Title',
+            '2. ${context.tr(_section2Title)}',
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -1021,7 +1054,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           // Section Title
           AppText(
-            '3. $_section3Title',
+            '3. ${context.tr(_section3Title)}',
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -1050,10 +1083,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 12),
                 AppText(
                   _calendarText,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Color(0xFFB0B0B0),
-                  ),
+                  style: TextStyle(fontSize: 16, color: Color(0xFFB0B0B0)),
                 ),
               ],
             ),

@@ -465,6 +465,12 @@ abstract class AppLocalizations {
   /// **'heart attack'**
   String get heartAttack;
 
+  /// No description provided for @stroke.
+  ///
+  /// In en, this message translates to:
+  /// **'stroke'**
+  String get stroke;
+
   /// No description provided for @heartRate.
   ///
   /// In en, this message translates to:
@@ -746,6 +752,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'patient onboard'**
   String get patientOnboard;
+
+  /// No description provided for @patientAdmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'patient admitted'**
+  String get patientAdmitted;
 
   /// No description provided for @patientPhone.
   ///

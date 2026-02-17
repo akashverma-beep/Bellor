@@ -247,6 +247,14 @@ class AppLocalizer {
         return l10n.destination;
       case 'driver':
         return l10n.driver;
+      case 'staff':
+        return 'स्टाफ';
+      case 'duty staff':
+      case 'duty_staff':
+        return 'ड्यूटी स्टाफ';
+      case 'ambulance staff':
+      case 'ambulance_staff':
+        return 'एम्बुलेंस स्टाफ';
       case 'edit':
         return l10n.edit;
       case 'email or phone':
@@ -257,6 +265,8 @@ class AppLocalizer {
         return l10n.emergencyLevel;
       case 'emergency type':
         return l10n.emergencyType;
+      case 'emergency ambulance':
+        return 'आपातकालीन एम्बुलेंस';
       case 'english and hindi':
         return l10n.englishAndHindi;
       case 'enter dashboard':
@@ -283,6 +293,8 @@ class AppLocalizer {
         return l10n.healthCalendar;
       case 'heart attack':
         return l10n.heartAttack;
+      case 'stroke':
+        return l10n.stroke;
       case 'heart rate':
         return l10n.heartRate;
       case 'home':
@@ -324,6 +336,8 @@ class AppLocalizer {
         return l10n.male;
       case 'map':
         return l10n.map;
+      case 'medical support':
+        return 'चिकित्सकीय सहायता';
       case 'mission completed!':
         return l10n.missionCompleted;
       case 'n/a':
@@ -378,6 +392,8 @@ class AppLocalizer {
         return l10n.patientName2;
       case 'patient onboard':
         return l10n.patientOnboard;
+      case 'patient admitted':
+        return l10n.patientAdmitted;
       case 'patient phone':
         return l10n.patientPhone;
       case 'pending:':
@@ -507,6 +523,8 @@ class AppLocalizer {
         return l10n.tryChangingYourSearchOrFilters;
       case 'under treatment':
         return l10n.underTreatment;
+      case '24/7 helpline':
+        return '24x7 हेल्पलाइन';
       case 'unknown':
         return l10n.unknown;
       case 'unknown hospital':
