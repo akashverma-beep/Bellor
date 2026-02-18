@@ -85,7 +85,7 @@ async function getPatientDetails(req, res, next) {
       req.user.hospital_id
     );
 
-    const [vitals, medicines, reportsRaw] = await Promise.all([
+    const [vitals, medicines, reportsRaw, doctor] = await Promise.all([
       PatientVital.findAll({
         where: { patient_id: patient.id },
         order: [["recorded_at", "DESC"]],
@@ -105,6 +105,8 @@ async function getPatientDetails(req, res, next) {
         where: { patient_id: patient.id },
         order: [["id", "DESC"]],
       }),
+
+      patient.getDoctor({ attributes: ["id", "name", "phone", "email"] }),
     ]);
 
     const reports = (reportsRaw || []).map((r) => {
@@ -113,7 +115,10 @@ async function getPatientDetails(req, res, next) {
       return obj;
     });
 
-    res.json({ success: true, patient, vitals, medicines, reports });
+    const patientWithDoctor = patient.toJSON();
+    patientWithDoctor.doctor = doctor ? doctor.toJSON() : null;
+
+    res.json({ success: true, patient: patientWithDoctor, vitals, medicines, reports });
   } catch (e) {
     next(e);
   }
@@ -127,6 +132,12 @@ async function createVitals(req, res, next) {
     );
     const body = req.body || {};
 
+    const chiefComplaint = body.chief_complaint ?? body.chiefComplaint ?? null;
+    const provisionalDiagnosis = body.provisional_diagnosis ?? body.provisionalDiagnosis ?? null;
+    const investigations = body.investigations ?? null;
+    const clinicalNotes = body.clinical_notes ?? body.clinicalNotes ?? null;
+    const primaryDiagnosis = body.diagnosis ?? null;
+
     const vital = await PatientVital.create({
       patient_id: patient.id,
       hospital_id: req.user.hospital_id,
@@ -138,11 +149,16 @@ async function createVitals(req, res, next) {
       spo2: body.spo2 ?? null,
       temperature_c: body.temperature_c ?? null,
       respiratory_rate: body.respiratory_rate ?? null,
-      diagnosis: body.diagnosis || null,
+      blood_glucose: body.blood_glucose ?? null,
+      chief_complaint: chiefComplaint,
+      provisional_diagnosis: provisionalDiagnosis,
+      investigations,
+      clinical_notes: clinicalNotes,
+      diagnosis: primaryDiagnosis,
       notes: body.notes || null,
     });
 
-    if (body.diagnosis) await patient.update({ diagnosis: body.diagnosis });
+    if (primaryDiagnosis) await patient.update({ diagnosis: primaryDiagnosis });
 
     res.status(201).json({ success: true, vital });
   } catch (e) {
@@ -178,7 +194,7 @@ async function saveMedicines(req, res, next) {
         trip_id: null,
 
         // Avoid FK errors if medicine master entry not present
-        medicine_id: null,
+        medicine_id: singleMedicineId || null,
         name: singleName,
 
         dose: body.dose || null,
@@ -213,7 +229,7 @@ async function saveMedicines(req, res, next) {
       trip_id: null,
 
       // Avoid FK errors if master record not present
-      medicine_id: null,
+      medicine_id: m.medicineId || m.medicine_id || m.medicine_id || null,
       name: m.name || m.brandName || m.brand_name || null,
 
       dose: m.dose || null,

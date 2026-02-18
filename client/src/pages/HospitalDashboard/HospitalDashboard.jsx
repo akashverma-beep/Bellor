@@ -92,6 +92,13 @@ export default function Dashboard() {
     status: "ALL",
     sort: "TIME",
   });
+  const [patientDetails, setPatientDetails] = useState({
+    loading: false,
+    error: "",
+    patient: null,
+    vitals: [],
+    reports: [],
+  });
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -171,6 +178,41 @@ export default function Dashboard() {
     const t = setInterval(() => loadDashboardData(true), REFRESH_MS);
     return () => clearInterval(t);
   }, []);
+
+  const fetchPatientDetails = useCallback(async (patientId) => {
+    if (!patientId) {
+      setPatientDetails({ loading: false, error: "", patient: null, vitals: [], reports: [] });
+      return;
+    }
+
+    setPatientDetails({ loading: true, error: "", patient: null, vitals: [], reports: [] });
+    try {
+      const res = await api.get(`/doctor/patients/${patientId}/details`);
+      setPatientDetails({
+        loading: false,
+        error: "",
+        patient: res.data?.patient || null,
+        vitals: res.data?.vitals || [],
+        reports: res.data?.reports || [],
+      });
+    } catch (e) {
+      setPatientDetails({
+        loading: false,
+        error: e?.response?.data?.message || "Failed to load patient details.",
+        patient: null,
+        vitals: [],
+        reports: [],
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (openItem?.patientId) {
+      fetchPatientDetails(openItem.patientId);
+    } else {
+      setPatientDetails({ loading: false, error: "", patient: null, vitals: [], reports: [] });
+    }
+  }, [openItem?.patientId, fetchPatientDetails]);
 
   function handleSearchChange(event) {
     setQuery(event.target.value);
@@ -1209,6 +1251,7 @@ export default function Dashboard() {
                   { label: "Vehicle", value: openItem.vehicleNumber || openItem.vehicle || "N/A", icon: <LocalShippingIcon /> },
                   { label: "Driver", value: openItem.driverName || "N/A", icon: <PersonIcon /> },
                   { label: "Driver Phone", value: openItem.driverPhone || "N/A", icon: <PhoneIcon /> },
+                  { label: "Doctor", value: patientDetails.patient?.doctor?.name || "Not assigned", icon: <MedicalServicesIcon /> },
                   { label: "Staff", value: openItem.staffName || "Staff", icon: <MedicalServicesIcon /> },
                   { label: "Staff Phone", value: openItem.staffPhone || "N/A", icon: <PhoneIcon /> },
                   { label: "Distance", value: typeof openItem.distanceKm === "number" ? `${openItem.distanceKm.toFixed(1)} km` : "N/A", icon: <LocationOnIcon /> },
@@ -1275,14 +1318,14 @@ export default function Dashboard() {
                 )}
               </div>
 
-              {/* Vital Signs (if available) */}
+              {/* Recent reports (if available) */}
               {viewMode === "ADMITTED" && (
                 <div className={`mt-4 rounded-lg border p-4 ${
                   isLight ? "border-slate-200 bg-slate-50" : "border-slate-700 bg-slate-800"
                 }`}>
                   <h3 className="font-medium mb-3 flex items-center gap-2 text-sm text-black">
                     <MonitorHeartIcon sx={{ fontSize: 16, color: "#3b82f6" }} />
-                    Vital Signs
+                    Recent Reports
                   </h3>
                   <div className="grid grid-cols-3 lg:grid-cols-6 gap-3">
                     {vitalsData.map((vital, idx) => (
