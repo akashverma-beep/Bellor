@@ -8,6 +8,7 @@ import DoctorDashboard from "./pages/DoctorDashboard/DoctorDashboard.jsx";
 import PatientDetails from "./pages/DoctorDashboard/PatientDetails.jsx";
 import AdmissionDashboard from "./pages/HospitalDashboard/AdmissionDashboard.jsx";
 import SuperAdminDashboard from "./pages/SuperAdminDashboard/SuperAdminDashboard.jsx";
+import SuperAdminHospitalDetail from "./pages/SuperAdminDashboard/SuperAdminHospitalDetail.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
 function App() {
@@ -21,7 +22,7 @@ function App() {
         <Route
           path="/dashboard"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["HOSPITAL_ADMIN"]}>
               <Dashboard />
             </ProtectedRoute>
           }
@@ -29,7 +30,7 @@ function App() {
         <Route
           path="/dashboard/add-doctor"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["HOSPITAL_ADMIN"]}>
               <NewDoctorDashboard />
             </ProtectedRoute>
           }
@@ -37,7 +38,7 @@ function App() {
         <Route
           path="/admission/:id"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["HOSPITAL_ADMIN"]}>
               <AdmissionDashboard />
             </ProtectedRoute>
           }
@@ -45,7 +46,7 @@ function App() {
         <Route
           path="/doctor-dashboard"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["DOCTOR"]}>
               <DoctorDashboard />
             </ProtectedRoute>
           }
@@ -53,7 +54,7 @@ function App() {
         <Route
           path="/doctor/patient/:id"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["DOCTOR"]}>
               <PatientDetails />
             </ProtectedRoute>
           }
@@ -61,8 +62,16 @@ function App() {
         <Route
           path="/super-admin"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["SUPER_ADMIN"]}>
               <SuperAdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/superadmin/hospitals/:hospitalId"
+          element={
+            <ProtectedRoute allowedRoles={["SUPER_ADMIN"]}>
+              <SuperAdminHospitalDetail />
             </ProtectedRoute>
           }
         />

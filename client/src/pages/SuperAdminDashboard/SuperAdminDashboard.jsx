@@ -1,5 +1,6 @@
 // SuperAdminDashboard.jsx - Fixed Version
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
@@ -338,6 +339,7 @@ function Drawer({ open, title, children, onClose, isLight }) {
 
 // ---------- main ----------
 export default function SuperAdminDashboard() {
+  const navigate = useNavigate();
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem(LS_THEME);
     return saved === "dark" ? "dark" : "light";
@@ -991,10 +993,17 @@ export default function SuperAdminDashboard() {
                   </thead>
                   <tbody className="divide-y">
                     {filteredHospitals.map((h) => (
-                      <tr key={h.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                      <tr
+                        key={h.id}
+                        className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer"
+                        onClick={() => navigate(`/superadmin/hospitals/${h.id}`)}
+                      >
                         <td className="p-4">
                           <button
-                            onClick={() => openDrawer("hospital", h.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/superadmin/hospitals/${h.id}`);
+                            }}
                             className={`font-bold text-left hover:text-blue-500 transition-colors ${
                               isLight ? 'text-slate-900' : 'text-white'
                             }`}
@@ -1035,23 +1044,32 @@ export default function SuperAdminDashboard() {
                         <td className="p-4 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <button
-                              onClick={() => openDrawer("hospital", h.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/superadmin/hospitals/${h.id}`);
+                              }}
                               className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-                              title="View Details"
+                              title="Open Drill-down"
                             >
                               <VisibilityIcon sx={{ fontSize: 16, color: '#3b82f6' }} />
                             </button>
                             {editingEnabled && (
                               <>
                                 <button
-                                  onClick={() => openEdit("hospital", h.id)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openEdit("hospital", h.id);
+                                  }}
                                   className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                                   title="Edit"
                                 >
                                   <EditIcon sx={{ fontSize: 16, color: '#f97316' }} />
                                 </button>
                                 <button
-                                  onClick={() => onDelete("hospital", h.id)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onDelete("hospital", h.id);
+                                  }}
                                   className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                                   title="Delete"
                                 >
