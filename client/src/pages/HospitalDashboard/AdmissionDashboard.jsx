@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 
 // Material UI Icons
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -43,12 +44,12 @@ export default function AdmissionDashboard() {
   const passedHospital = location?.state?.hospitalName || "City General Hospital";
 
   const [theme, setTheme] = useState(
-    () => passedTheme || localStorage.getItem("dashboard-theme") || "light"
+    () => (passedTheme ? String(passedTheme).toLowerCase() : getStoredTheme())
   );
 
   useEffect(() => {
-    localStorage.setItem("dashboard-theme", theme);
-    document.body.className = theme;
+    const normalized = setStoredTheme(theme);
+    applyTheme(normalized);
   }, [theme]);
 
   const patient = useMemo(() => {

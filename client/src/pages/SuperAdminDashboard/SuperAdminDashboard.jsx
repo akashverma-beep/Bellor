@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
 
@@ -47,8 +48,6 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-
-const LS_THEME = "bellor_theme";
 
 // ---------- helpers ----------
 function uid(prefix = "ID") {
@@ -340,10 +339,7 @@ function Drawer({ open, title, children, onClose, isLight }) {
 // ---------- main ----------
 export default function SuperAdminDashboard() {
   const navigate = useNavigate();
-  const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem(LS_THEME);
-    return saved === "dark" ? "dark" : "light";
-  });
+  const [theme, setTheme] = useState(() => getStoredTheme());
 
   const [editingEnabled] = useState(true);
   const [isPageLoaded, setIsPageLoaded] = useState(false);
@@ -383,8 +379,8 @@ export default function SuperAdminDashboard() {
     setTheme((t) => (t === "dark" ? "light" : "dark"));
   }, []);
   useEffect(() => {
-    localStorage.setItem(LS_THEME, theme);
-    document.body.className = theme;
+    const normalized = setStoredTheme(theme);
+    applyTheme(normalized);
   }, [theme]);
 
   const [db, setDb] = useState(() => loadInitial());

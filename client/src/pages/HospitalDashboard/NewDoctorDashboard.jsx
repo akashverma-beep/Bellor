@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 
 // Material UI Icons
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -88,14 +89,11 @@ function InputField({
 export default function NewDoctorDashboard() {
   const navigate = useNavigate();
 
-  const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem("bellor_theme");
-    return saved === "dark" ? "dark" : "light";
-  });
+  const [theme, setTheme] = useState(() => getStoredTheme());
 
   useEffect(() => {
-    localStorage.setItem("bellor_theme", theme);
-    document.body.className = theme;
+    const normalized = setStoredTheme(theme);
+    applyTheme(normalized);
   }, [theme]);
 
   const [form, setForm] = useState({

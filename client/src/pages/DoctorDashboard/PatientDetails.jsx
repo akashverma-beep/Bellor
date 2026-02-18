@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 
 // Material UI Icons
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
@@ -34,7 +35,7 @@ export default function PatientDetails() {
   const fileInputRef = useRef(null);
 
   // theme
-  const [theme, setTheme] = useState(() => localStorage.getItem("bellor_theme") || "light");
+  const [theme, setTheme] = useState(() => getStoredTheme());
   const [isPageLoaded, setIsPageLoaded] = useState(false);
 
   // UI state
@@ -104,10 +105,15 @@ export default function PatientDetails() {
   });
 
   useEffect(() => {
-    const t = localStorage.getItem("bellor_theme") || "light";
+    const t = getStoredTheme();
     setTheme(t);
+    applyTheme(t);
     setIsPageLoaded(true);
   }, []);
+
+  useEffect(() => {
+    setStoredTheme(theme);
+  }, [theme]);
 
   const back = () => navigate("/doctor-dashboard");
 

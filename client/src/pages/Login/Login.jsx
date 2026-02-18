@@ -3,6 +3,7 @@ import React, { useState, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import logoImg from "../../assets/images/logo.png";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 
 // Material UI Icons
 import EmailIcon from '@mui/icons-material/Email';
@@ -17,14 +18,11 @@ import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 
 const Login = () => {
   const navigate = useNavigate();
-  const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem("bellor_theme");
-    return saved === "dark" ? "dark" : "light";
-  });
+  const [theme, setTheme] = useState(() => getStoredTheme());
 
   useEffect(() => {
-    localStorage.setItem("bellor_theme", theme);
-    document.body.className = theme;
+    const normalized = setStoredTheme(theme);
+    applyTheme(normalized);
   }, [theme]);
 
   const [formData, setFormData] = useState({

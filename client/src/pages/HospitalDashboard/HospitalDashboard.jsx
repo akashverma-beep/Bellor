@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
 import {
@@ -60,7 +61,7 @@ export default function Dashboard() {
   const nav = useNavigate();
   const [me, setMe] = useState(null);
   const [now, setNow] = useState(new Date());
-  const [theme, setTheme] = useState(localStorage.getItem("dashboard-theme") || "dark");
+  const [theme, setTheme] = useState(() => getStoredTheme());
   const [items, setItems] = useState([]);
   const [arrivedItems, setArrivedItems] = useState([]);
   const [admittedItems, setAdmittedItems] = useState([]);
@@ -144,8 +145,12 @@ export default function Dashboard() {
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
-    localStorage.setItem("dashboard-theme", next);
   };
+
+  useEffect(() => {
+    const normalized = setStoredTheme(theme);
+    applyTheme(normalized);
+  }, [theme]);
 
   const onLanguageChange = (lang) => {
     setLanguage(lang);

@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
 import himg1 from "../../assets/images/himg1.jpg";
@@ -164,7 +165,7 @@ export default function DoctorDashboard() {
   const navigate = useNavigate();
   const [me, setMe] = useState(null);
   const [now, setNow] = useState(new Date());
-  const [theme, setTheme] = useState(localStorage.getItem("dashboard-theme") || "light");
+  const [theme, setTheme] = useState(() => getStoredTheme());
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -232,8 +233,12 @@ export default function DoctorDashboard() {
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
-    localStorage.setItem("dashboard-theme", next);
   };
+
+  useEffect(() => {
+    const normalized = setStoredTheme(theme);
+    applyTheme(normalized);
+  }, [theme]);
 
   const loadMe = async () => {
     try {
