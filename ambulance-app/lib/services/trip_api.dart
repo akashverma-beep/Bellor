@@ -102,8 +102,9 @@ class TripApi {
         res.statusCode < 300 &&
         data["success"] == true) {
       final id = data["hospitalId"] ?? data["id"];
-      if (id == null)
+      if (id == null) {
         throw Exception("Resolve hospital failed: missing hospitalId");
+      }
       return id.toString();
     }
 

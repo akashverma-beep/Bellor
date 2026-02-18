@@ -301,14 +301,14 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   IconData _iconFromName(dynamic iconValue) {
     if (iconValue is IconData) return iconValue;
     final String name = (iconValue ?? '').toString();
-    const Map<String, IconData> _iconMap = {
+    const Map<String, IconData> iconMap = {
       'local_hospital': Icons.local_hospital,
       'ambulance': Icons.local_hospital,
       'directions_car': Icons.directions_car,
       'local_shipping': Icons.local_shipping,
       'medical_services': Icons.medical_services,
     };
-    return _iconMap[name] ?? Icons.local_hospital;
+    return iconMap[name] ?? Icons.local_hospital;
   }
 
   // Debounced handlers with improved performance

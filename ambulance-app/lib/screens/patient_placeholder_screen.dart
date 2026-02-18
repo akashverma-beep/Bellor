@@ -59,7 +59,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
   static final Color _glassBorder = Colors.white.withOpacity(0.19);
 
   // Recent updates - API data nahi hai to empty rahega
-  List<Map<String, dynamic>> _recentUpdates = [];
+  final List<Map<String, dynamic>> _recentUpdates = [];
 
   // Vitals data - Coming soon (backend me nahi hai)
   final Map<String, dynamic> _vitalsData = {
@@ -436,8 +436,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                                   onPrimary: Colors.white,
                                   surface: _cardBg,
                                   onSurface: Colors.white,
-                                ),
-                                dialogBackgroundColor: _cardBg,
+                                ), dialogTheme: DialogThemeData(backgroundColor: _cardBg),
                               ),
                               child: child!,
                             );
@@ -1294,7 +1293,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 ),
                 _buildDetailRow(
                   'Age:',
-                  '${_patientData?['age']?.toString() ?? 'Loading...'}',
+                  _patientData?['age']?.toString() ?? 'Loading...',
                 ),
                 // ✅ FIXED: Use formatted gender
                 _buildDetailRow(
@@ -1412,7 +1411,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         ],
                       ),
                     );
-                  }).toList(),
+                  }),
               ],
             ),
           ),

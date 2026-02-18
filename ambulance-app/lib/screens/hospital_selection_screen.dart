@@ -53,9 +53,9 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
 
   // Filter states
   bool _showFilters = false;
-  Set<String> _selectedHospitalTypes = {};
-  Set<String> _selectedDepartments = {};
-  Set<String> _selectedEquipment = {};
+  final Set<String> _selectedHospitalTypes = {};
+  final Set<String> _selectedDepartments = {};
+  final Set<String> _selectedEquipment = {};
 
   // State variables for backend integration
   List<Map<String, dynamic>> _allHospitals = [];

@@ -59,14 +59,18 @@ class AuthApi {
 
     await prefs.setString(_kToken, token);
 
-    if (user["role"] != null)
+    if (user["role"] != null) {
       await prefs.setString(_kRole, user["role"].toString());
-    if (user["id"] != null)
+    }
+    if (user["id"] != null) {
       await prefs.setString(_kUserId, user["id"].toString());
-    if (user["name"] != null)
+    }
+    if (user["name"] != null) {
       await prefs.setString(_kUserName, user["name"].toString());
-    if (user["phone"] != null)
+    }
+    if (user["phone"] != null) {
       await prefs.setString(_kUserPhone, user["phone"].toString());
+    }
   }
 
   /// ✅ Get saved token

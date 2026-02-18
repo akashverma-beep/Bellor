@@ -789,7 +789,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             ),
                           ),
                           child: AppText(
-                            '${_localizedEmergencyTypeLabel} ${context.isHindi ? 'आपातकाल' : 'Emergency'}',
+                            '$_localizedEmergencyTypeLabel ${context.isHindi ? 'आपातकाल' : 'Emergency'}',
                             style: TextStyle(
                               color: _primaryColor,
                               fontSize: 12,
@@ -1258,7 +1258,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             AppText(
-                              'ETA: ${eta} min',
+                              'ETA: $eta min',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
