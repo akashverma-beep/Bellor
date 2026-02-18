@@ -12,7 +12,6 @@ import MenuIcon from "@mui/icons-material/Menu";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import LogoutIcon from "@mui/icons-material/Logout";
-import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
 import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
 import AssessmentIcon from '@mui/icons-material/Assessment';
@@ -120,7 +119,6 @@ export default function Sidebar({
                 <div className={`mt-0.5 truncate text-xs font-medium flex items-center gap-1 ${
                   isLight ? "text-slate-500" : "text-slate-400"
                 }`}>
-                  <FiberManualRecordIcon sx={{ fontSize: 6, color: "#10b981" }} />
                   {subtitle}
                 </div>
               )}
