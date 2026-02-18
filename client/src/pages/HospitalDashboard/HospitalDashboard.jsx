@@ -560,6 +560,19 @@ export default function Dashboard() {
     </div>
   );
 
+  useEffect(() => {
+    const updateThemeFromNewDoctorDashboard = () => {
+      const newDoctorTheme = localStorage.getItem("dashboard-theme") || "dark";
+      setTheme(newDoctorTheme);
+    };
+
+    window.addEventListener("storage", updateThemeFromNewDoctorDashboard);
+
+    return () => {
+      window.removeEventListener("storage", updateThemeFromNewDoctorDashboard);
+    };
+  }, []);
+
   return (
     <div className={`relative min-h-screen overflow-x-hidden ${
       isLight ? "bg-slate-50" : "bg-slate-950"

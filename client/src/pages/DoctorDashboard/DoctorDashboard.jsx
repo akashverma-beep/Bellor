@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
+import himg1 from "../../assets/images/himg1.jpg";
 
 // Material UI Icons - Import all icons that will be used in the sidebar
 import LayersIcon from '@mui/icons-material/Layers';
@@ -544,12 +545,12 @@ export default function DoctorDashboard() {
           <Sidebar
             title={doctorName}
             subtitle={sidebarSubtitle}
+            logoSrc={himg1}
             isLight={isLight}
             sections={sidebarSections}
             activeItem={viewMode}
             onSelect={onSidebarSelect}
             collapsed={effectiveSidebarCollapsed}
-            logoVariant="doctor"
             onToggleCollapse={() => {
               if (isCompactViewport) {
                 setIsMobileMenuOpen((prev) => !prev);
@@ -582,6 +583,7 @@ export default function DoctorDashboard() {
               onMenuClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               isMobileMenuOpen={isMobileMenuOpen}
               compactMode={isCompactViewport}
+              logoSrc={himg1}
             />
           </div>
 

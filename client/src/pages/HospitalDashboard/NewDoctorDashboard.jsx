@@ -25,6 +25,7 @@ import WarningIcon from '@mui/icons-material/Warning';
 import InfoIcon from '@mui/icons-material/Info';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import WorkIcon from '@mui/icons-material/Work';
+
 function InputField({
   label,
   icon: Icon,
@@ -89,14 +90,56 @@ export default function NewDoctorDashboard() {
   const navigate = useNavigate();
 
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem("bellor_theme");
+    const saved = localStorage.getItem("dashboard-theme");
     return saved === "dark" ? "dark" : "light";
   });
 
+  React.useLayoutEffect(() => {
+    const savedDashboardTheme = localStorage.getItem("dashboard-theme");
+    if (savedDashboardTheme === "light" || savedDashboardTheme === "dark") {
+      setTheme((prev) => (prev === savedDashboardTheme ? prev : savedDashboardTheme));
+    }
+  }, []);
+
   useEffect(() => {
-    localStorage.setItem("bellor_theme", theme);
+    localStorage.setItem("dashboard-theme", theme);
     document.body.className = theme;
   }, [theme]);
+
+  useEffect(() => {
+    const savedDashboardTheme = localStorage.getItem("dashboard-theme");
+    if (savedDashboardTheme === "light" || savedDashboardTheme === "dark") {
+      setTheme((prev) => (prev === savedDashboardTheme ? prev : savedDashboardTheme));
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("dashboard-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e && e.key === "dashboard-theme" && (e.newValue === "light" || e.newValue === "dark")) {
+        setTheme((prev) => (prev === e.newValue ? prev : e.newValue));
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  useEffect(() => {
+    const updateTheme = () => {
+      const dashboardTheme = localStorage.getItem("dashboard-theme") || "dark";
+      setTheme(dashboardTheme);
+    };
+
+    updateTheme(); // Set initial theme
+    window.addEventListener("storage", updateTheme);
+
+    return () => {
+      window.removeEventListener("storage", updateTheme);
+    };
+  }, []);
 
   const [form, setForm] = useState({
     doctorId: "",
@@ -283,16 +326,7 @@ export default function NewDoctorDashboard() {
             </button>
 
             <div className="flex items-center gap-3">
-              <button
-                onClick={toggleTheme}
-                className={`p-2.5 rounded-xl border transition-colors ${
-                  isLight 
-                    ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' 
-                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                {theme === "light" ? <DarkModeIcon sx={{ fontSize: 20 }} /> : <LightModeIcon sx={{ fontSize: 20 }} />}
-              </button>
+              
             </div>
           </div>
 
