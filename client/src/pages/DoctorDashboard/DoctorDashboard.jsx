@@ -1193,13 +1193,13 @@ export default function DoctorDashboard() {
                 </div>
               )}
 
-              {/* Vital Signs */}
+              {/* Recent reports */}
               <div className={`rounded-lg border p-4 ${
                 isLight ? "border-slate-200 bg-slate-50" : "border-slate-700 bg-slate-800"
               }`}>
                 <h3 className="font-medium mb-3 flex items-center gap-2 text-sm text-black">
                   <MonitorHeartIcon sx={{ fontSize: 16, color: "#3b82f6" }} />
-                  Vital Signs
+                  Recent reports
                 </h3>
                 <div className="grid grid-cols-3 lg:grid-cols-6 gap-3">
                   {vitalsData.map((vital, idx) => (

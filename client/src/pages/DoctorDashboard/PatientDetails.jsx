@@ -16,6 +16,7 @@ import WarningIcon from "@mui/icons-material/Warning";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ScienceIcon from "@mui/icons-material/Science";
 import WcIcon from "@mui/icons-material/Wc";
 import BedIcon from "@mui/icons-material/Bed";
 import MedicationIcon from "@mui/icons-material/Medication";
@@ -85,6 +86,34 @@ export default function PatientDetails() {
       .sort((a, b) => new Date(b.updatedAt || b.start_date || 0) - new Date(a.updatedAt || a.start_date || 0));
   }, [prescription]);
 
+  const hasReportData = React.useCallback((v) => {
+    const fields = [
+      v.bp_systolic,
+      v.bp_diastolic,
+      v.pulse,
+      v.spo2,
+      v.temperature_c,
+      v.respiratory_rate,
+      v.blood_glucose,
+      v.diagnosis,
+      v.notes,
+    ];
+    return fields.some((val) => val === 0 || (val !== null && val !== undefined && String(val).trim() !== ""));
+  }, []);
+
+  const hasDiagnosisData = React.useCallback((v) => {
+    const fields = [
+      v.chief_complaint ?? v.chiefComplaint,
+      v.provisional_diagnosis ?? v.provisionalDiagnosis,
+      v.investigations,
+      v.clinical_notes ?? v.clinicalNotes,
+    ];
+    return fields.some((val) => val === 0 || (val !== null && val !== undefined && String(val).trim() !== ""));
+  }, []);
+
+  const recentVitals = React.useMemo(() => vitalsHistory.filter(hasReportData), [vitalsHistory, hasReportData]);
+  const recentDiagnoses = React.useMemo(() => vitalsHistory.filter(hasDiagnosisData), [vitalsHistory, hasDiagnosisData]);
+
   // forms
   const [vitals, setVitals] = useState({
     bp: "",
@@ -103,6 +132,25 @@ export default function PatientDetails() {
     provisionalDiagnosis: "",
     investigations: "",
   });
+
+  const resetForms = React.useCallback(() => {
+    setVitals({
+      bp: "",
+      pulse: "",
+      spo2: "",
+      temp: "",
+      respiratory: "",
+      bloodGlucose: "",
+      diagnosis: "",
+      notes: "",
+    });
+    setDiagnosis({
+      chiefComplaint: "",
+      notes: "",
+      provisionalDiagnosis: "",
+      investigations: "",
+    });
+  }, []);
 
   useEffect(() => {
     const t = getStoredTheme();
@@ -141,15 +189,35 @@ export default function PatientDetails() {
       if (!p) throw new Error("Patient not found");
 
       const vitalsArr = res?.data?.vitals || [];
-      const meds = (res?.data?.medicines || []).map((m) => ({
-        id: m.id,
-        name: m.name || m.brand_name || m.brandName || m.generic_name || m.genericName || "",
-        dose: m.dose || "",
-        frequency: m.frequency || "",
-        duration: m.duration_days ?? m.durationDays ?? m.duration ?? "",
-        route: m.route || m.form || "",
-        status: m.status || "",
-      }));
+      const meds = (res?.data?.medicines || []).map((m) => {
+        const master = m.medicine || {};
+        return {
+          id: m.id,
+          medicine_id: m.medicine_id || m.medicineId || master.id || null,
+          medicine: master, // keep full master for edit preview
+          name:
+            m.name ||
+            m.brand_name ||
+            m.brandName ||
+            m.generic_name ||
+            m.genericName ||
+            master.brand_name ||
+            master.generic_name ||
+            master.name ||
+            "",
+          brand_name: m.brand_name || master.brand_name || "",
+          generic_name: m.generic_name || master.generic_name || "",
+          composition: m.composition || master.composition || "",
+          form: m.form || master.form || "",
+          strength: m.strength || master.strength || "",
+          route: m.route || master.route || m.form || master.form || "",
+          dose: m.dose || "",
+          frequency: m.frequency || "",
+          duration: m.duration_days ?? m.durationDays ?? m.duration ?? "",
+          status: m.status || "",
+          instructions: m.instructions || master.instructions || "",
+        };
+      });
       const reps = res?.data?.reports || [];
 
       setPatient(p);
@@ -173,25 +241,29 @@ export default function PatientDetails() {
           temp: latest.temperature_c ?? "",
           respiratory: latest.respiratory_rate ?? "",
           bloodGlucose: latest.blood_glucose ?? "",
-          diagnosis: latest.diagnosis ?? p?.diagnosis ?? "",
-          notes: latest.notes ?? "",
+          diagnosis: "",
+          notes: "",
         }));
 
         setDiagnosis((prev) => ({
           ...prev,
-          chiefComplaint: latest.diagnosis ?? p?.diagnosis ?? "",
-          notes: latest.notes ?? "",
+          chiefComplaint: "",
+          provisionalDiagnosis: "",
+          investigations: "",
+          notes: "",
         }));
       } else {
         setVitals((prev) => ({
           ...prev,
-          diagnosis: p?.diagnosis || "",
-          notes: p?.symptoms || "",
+          diagnosis: "",
+          notes: "",
         }));
         setDiagnosis((prev) => ({
           ...prev,
-          chiefComplaint: p?.diagnosis || "",
-          notes: p?.symptoms || "",
+          chiefComplaint: "",
+          provisionalDiagnosis: "",
+          investigations: "",
+          notes: "",
         }));
       }
     } catch (e) {
@@ -241,12 +313,21 @@ export default function PatientDetails() {
         temperature_c: vitals.temp || null,
         respiratory_rate: vitals.respiratory || null,
         blood_glucose: vitals.bloodGlucose || null,
-        diagnosis: vitals.diagnosis || diagnosis.chiefComplaint || null,
-        notes: vitals.notes || diagnosis.notes || null,
+        diagnosis: vitals.diagnosis || null,
+        chief_complaint: diagnosis.chiefComplaint || null,
+        provisional_diagnosis: diagnosis.provisionalDiagnosis || null,
+        investigations: diagnosis.investigations || null,
+        clinical_notes: diagnosis.notes || null,
+        // camelCase fallbacks for backend compatibility
+        chiefComplaint: diagnosis.chiefComplaint || null,
+        provisionalDiagnosis: diagnosis.provisionalDiagnosis || null,
+        clinicalNotes: diagnosis.notes || null,
+        notes: vitals.notes || null,
       });
 
       flashSaved();
       await load();
+      resetForms();
     } catch (e) {
       setError(e?.response?.data?.message || "Failed to save vitals");
     } finally {
@@ -326,26 +407,63 @@ export default function PatientDetails() {
       setError("");
       setMedSaving(true);
 
-      // Send both camelCase + snake_case for maximum backend compatibility
-      await api.post(`/doctor/patients/${id}/medicine`, {
-        medicineId: medSelected.id,
-        medicine_id: medSelected.id,
+      // If editing, replace the full prescription list to avoid duplicates
+      if (isEditingMed) {
+        const updatedList = prescription.map((m) =>
+          m.id === medSelected.id
+            ? {
+                ...m,
+                dose: medDose,
+                frequency: medFrequency,
+                duration: Number(medDurationDays || 0),
+                duration_days: Number(medDurationDays || 0),
+                durationDays: Number(medDurationDays || 0),
+                instructions: medInstructions,
+                medicine_id: m.medicine_id || m.medicineId || m.medicine?.id || medSelected.id || null,
+                medicineId: m.medicine_id || m.medicineId || m.medicine?.id || medSelected.id || null,
+              }
+            : m
+        );
 
-        // snapshot fields (optional)
-        brandName: medSelected.brand_name,
-        genericName: medSelected.generic_name,
-        composition: medSelected.composition,
-        form: medSelected.form,
-        strength: medSelected.strength,
-        route: medSelected.route,
+        await api.post(`/doctor/patients/${id}/medicine`, {
+          items: updatedList.map((m) => ({
+            name: m.name || m.brand_name || m.generic_name || "",
+            brandName: m.brand_name || m.medicine?.brand_name,
+            genericName: m.generic_name || m.medicine?.generic_name,
+            composition: m.composition || m.medicine?.composition,
+            form: m.form || m.medicine?.form,
+            strength: m.strength || m.medicine?.strength,
+            route: m.route || m.medicine?.route,
+            dose: m.dose || "",
+            frequency: m.frequency || "",
+            duration_days: m.duration_days ?? m.durationDays ?? m.duration ?? 0,
+            instructions: m.instructions || m.medicine?.instructions || "",
+            medicineId: m.medicineId || m.medicine_id || m.medicine?.id || null,
+            medicine_id: m.medicineId || m.medicine_id || m.medicine?.id || null,
+          })),
+        });
+      } else {
+        // Send both camelCase + snake_case for maximum backend compatibility
+        await api.post(`/doctor/patients/${id}/medicine`, {
+          medicineId: medSelected.id,
+          medicine_id: medSelected.id,
 
-        // prescription
-        dose: medDose,
-        frequency: medFrequency,
-        durationDays: Number(medDurationDays || 0),
-        duration_days: Number(medDurationDays || 0),
-        instructions: medInstructions,
-      });
+          // snapshot fields (optional)
+          brandName: medSelected.brand_name,
+          genericName: medSelected.generic_name,
+          composition: medSelected.composition,
+          form: medSelected.form,
+          strength: medSelected.strength,
+          route: medSelected.route,
+
+          // prescription
+          dose: medDose,
+          frequency: medFrequency,
+          durationDays: Number(medDurationDays || 0),
+          duration_days: Number(medDurationDays || 0),
+          instructions: medInstructions,
+        });
+      }
 
       flashSaved();
       closeMedPicker();
@@ -594,14 +712,16 @@ export default function PatientDetails() {
                   </span>
                 </div>
 
-                <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
-                  <div className="flex items-center gap-2 mb-1">
-                    <LocalHospitalIcon sx={{ fontSize: 14, color: "#ef4444" }} />
-                    <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Doctor</span>
+                  <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <LocalHospitalIcon sx={{ fontSize: 14, color: "#ef4444" }} />
+                      <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Doctor</span>
+                    </div>
+                    <span className="text-sm font-bold">
+                      {patient.doctor?.name || patient.doctorName || "—"}
+                    </span>
                   </div>
-                  <span className="text-sm font-bold">{patient.doctor || patient.doctorName || "—"}</span>
                 </div>
-              </div>
             </div>
 
             {/* Tabs */}
@@ -753,7 +873,7 @@ export default function PatientDetails() {
                     {saving ? "Saving..." : saveSuccess ? "Saved!" : "Save Reports"}
                   </button>
 
-                  {vitalsHistory?.length > 0 ? (
+                  {recentVitals?.length > 0 ? (
                     <div className={`rounded-2xl border p-4 ${isLight ? "border-slate-200 bg-white" : "border-slate-700/80 bg-slate-900/70"} shadow-lg`}>
                       <div className="flex items-center justify-between mb-4">
                         <div>
@@ -764,12 +884,10 @@ export default function PatientDetails() {
                       </div>
 
                       <div className="space-y-3">
-                        {vitalsHistory.map((v, idx) => {
+                        {recentVitals.map((v, idx) => {
                           const when = v.recorded_at || v.createdAt || v.updatedAt || Date.now();
-                          const statusChip =
-                            (v.spo2 && Number(v.spo2) < 94) || (v.bp_systolic && Number(v.bp_systolic) > 150)
-                              ? { text: "Check ASAP", color: "bg-red-100 text-red-700" }
-                              : { text: "OK", color: "bg-emerald-100 text-emerald-700" };
+                          const statusChip = { text: "Recorded", color: "bg-emerald-100 text-emerald-700" };
+                          const bloodGlucose = v.blood_glucose ?? v.bloodGlucose;
 
                           return (
                             <div
@@ -788,15 +906,45 @@ export default function PatientDetails() {
                                       BP {v.bp_systolic || "—"}/{v.bp_diastolic || "—"}
                                     </span>
                                     <span className="text-slate-400">•</span>
-                                    <span>Pulse {v.pulse || "—"} bpm</span>
+                                    <span className="flex items-center gap-1">
+                                      <FavoriteIcon sx={{ fontSize: 14, color: "#ef4444" }} />
+                                      Pulse {v.pulse || "—"} bpm
+                                    </span>
                                     <span className="text-slate-400">•</span>
-                                    <span>SpO₂ {v.spo2 || "—"}%</span>
+                                    <span className="flex items-center gap-1">
+                                      <AirIcon sx={{ fontSize: 14, color: "#22c55e" }} />
+                                      Resp {v.respiratory_rate || "—"}/min
+                                    </span>
                                     <span className="text-slate-400">•</span>
-                                    <span>Temp {v.temperature_c || "—"}°C</span>
+                                    <span className="flex items-center gap-1">
+                                      <AirIcon sx={{ fontSize: 14, color: "#06b6d4" }} />
+                                      SpO₂ {v.spo2 || "—"}%
+                                    </span>
+                                    <span className="text-slate-400">•</span>
+                                    <span className="flex items-center gap-1">
+                                      <ThermostatIcon sx={{ fontSize: 14, color: "#f59e0b" }} />
+                                      Temp {v.temperature_c || "—"}°C
+                                    </span>
+                                    <span className="text-slate-400">•</span>
+                                    <span className="flex items-center gap-1">
+                                      <BloodtypeIcon sx={{ fontSize: 14, color: "#ef4444" }} />
+                                      BG {bloodGlucose ?? "—"} mg/dL
+                                    </span>
                                   </div>
-                                  {v.diagnosis || v.notes ? (
-                                    <div className={`text-xs mt-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                                      {v.diagnosis || v.notes}
+                                  {v.diagnosis ? (
+                                    <div className={`text-xs mt-1 flex items-start gap-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                                      <HealingIcon sx={{ fontSize: 14, color: "#8b5cf6" }} />
+                                      <span>
+                                        <span className="font-semibold">Diagnosis:</span> {v.diagnosis}
+                                      </span>
+                                    </div>
+                                  ) : null}
+                                  {v.notes ? (
+                                    <div className={`text-xs mt-1 flex items-start gap-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                                      <DescriptionIcon sx={{ fontSize: 14, color: "#3b82f6" }} />
+                                      <span>
+                                        <span className="font-semibold">Notes:</span> {v.notes}
+                                      </span>
                                     </div>
                                   ) : null}
                                 </div>
@@ -891,7 +1039,7 @@ export default function PatientDetails() {
                     {saving ? "Saving..." : saveSuccess ? "Saved!" : "Save Diagnosis"}
                   </button>
 
-                  {vitalsHistory?.length > 0 ? (
+                  {recentDiagnoses?.length > 0 ? (
                     <div className={`rounded-2xl border p-4 ${isLight ? "border-slate-200 bg-white" : "border-slate-800 bg-slate-900/70"} shadow-lg`}>
                       <div className="flex items-center justify-between mb-3">
                         <div>
@@ -902,23 +1050,54 @@ export default function PatientDetails() {
                       </div>
 
                       <div className="space-y-3">
-                        {vitalsHistory.map((v, idx) => {
+                        {recentDiagnoses.map((v, idx) => {
                           const when = v.recorded_at || v.createdAt || v.updatedAt || Date.now();
-                          const title = v.diagnosis || v.notes || "No diagnosis text";
-                          const subtitle = v.notes && v.diagnosis ? v.notes : null;
+                          const chiefComplaint = v.chief_complaint ?? v.chiefComplaint ?? null;
+                          const provisionalDiagnosis = v.provisional_diagnosis ?? v.provisionalDiagnosis ?? null;
+                          const investigations = v.investigations ?? null;
+                          const clinicalNotes = v.clinical_notes ?? v.clinicalNotes ?? null;
+
+                          const cardBg = isLight
+                            ? "bg-gradient-to-r from-purple-50 via-white to-blue-50 border-slate-200"
+                            : "bg-slate-800/60 border-slate-700";
+
                           return (
                             <div
                               key={v.id || `${when}-${idx}`}
-                              className={`rounded-xl border px-4 py-3 ${isLight ? "border-slate-200 bg-slate-50" : "border-slate-700 bg-slate-800/60"} transition-all hover:shadow-md`}
+                              className={`rounded-xl border px-4 py-3 transition-all hover:shadow-lg ${cardBg}`}
                             >
                               <div className="flex items-start justify-between gap-3">
-                                <div className="flex-1">
-                                  <div className="text-sm font-semibold">{title}</div>
-                                  {subtitle ? (
-                                    <div className={`text-xs mt-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                                      {subtitle}
+                                <div className="flex-1 space-y-2">
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs leading-relaxed">
+                                    <div className={`${isLight ? "text-slate-700" : "text-slate-200"} flex items-start gap-2`}>
+                                      <HealingIcon sx={{ fontSize: 16, color: "#8b5cf6" }} />
+                                      <span>
+                                        <span className="font-semibold">Chief Complaint: </span>
+                                        {chiefComplaint || "—"}
+                                      </span>
                                     </div>
-                                  ) : null}
+                                    <div className={`${isLight ? "text-slate-700" : "text-slate-200"} flex items-start gap-2`}>
+                                      <LocalHospitalIcon sx={{ fontSize: 16, color: "#10b981" }} />
+                                      <span>
+                                        <span className="font-semibold">Provisional Diagnosis: </span>
+                                        {provisionalDiagnosis || "—"}
+                                      </span>
+                                    </div>
+                                    <div className={`${isLight ? "text-slate-700" : "text-slate-200"} flex items-start gap-2`}>
+                                      <ScienceIcon sx={{ fontSize: 16, color: "#f59e0b" }} />
+                                      <span>
+                                        <span className="font-semibold">Investigations: </span>
+                                        {investigations || "—"}
+                                      </span>
+                                    </div>
+                                    <div className={`${isLight ? "text-slate-700" : "text-slate-200"} flex items-start gap-2`}>
+                                      <DescriptionIcon sx={{ fontSize: 16, color: "#3b82f6" }} />
+                                      <span>
+                                        <span className="font-semibold">Clinical Notes: </span>
+                                        {clinicalNotes || "—"}
+                                      </span>
+                                    </div>
+                                  </div>
                                 </div>
                                 <div className={`text-[11px] whitespace-nowrap ${isLight ? "text-slate-500" : "text-slate-400"}`}>
                                   {fmtDateTime(when)}
@@ -972,14 +1151,26 @@ export default function PatientDetails() {
                                 </span>
                               ) : null}
                             </div>
-                            <p className={`text-xs mt-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                              {med.dose ? `Dose: ${med.dose}` : "Dose: —"}
-                              {med.frequency ? ` • Freq: ${med.frequency}` : ""}
-                              {med.duration !== "" && med.duration !== null && med.duration !== undefined
-                                ? ` • Days: ${med.duration}`
-                                : ""}
-                              {/* Route intentionally hidden */}
-                            </p>
+                            <div className={`flex flex-wrap gap-3 text-xs mt-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                              <span className="flex items-center gap-1">
+                                <MedicationIcon sx={{ fontSize: 14, color: "#6366f1" }} />
+                                {med.dose ? `Dose: ${med.dose}` : "Dose: —"}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <AccessTimeIcon sx={{ fontSize: 14, color: "#f97316" }} />
+                                {med.frequency ? `Freq: ${med.frequency}` : "Freq: —"}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <SyncIcon sx={{ fontSize: 14, color: "#0ea5e9" }} />
+                                {med.duration !== "" && med.duration !== null && med.duration !== undefined
+                                  ? `Days: ${med.duration}`
+                                  : "Days: —"}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <DescriptionIcon sx={{ fontSize: 14, color: "#22c55e" }} />
+                                {med.instructions ? `Instr: ${med.instructions}` : "Instr: —"}
+                              </span>
+                            </div>
                           </div>
 
                           <div className="flex items-center gap-2">
@@ -1266,13 +1457,26 @@ export default function PatientDetails() {
                               Selected Medicine
                             </p>
                             <div className="text-lg font-extrabold truncate">
-                              {medSelected.brand_name || medSelected.name || "—"}
+                              {medSelected.brand_name ||
+                                medSelected.name ||
+                                medSelected.medicine?.brand_name ||
+                                medSelected.medicine?.name ||
+                                medSelected.medicine?.generic_name ||
+                                "—"}
                             </div>
                             <div className={`text-sm ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                              {[medSelected.generic_name, medSelected.composition].filter(Boolean).join(" • ") || "No generic / composition"}
+                              {[medSelected.generic_name || medSelected.medicine?.generic_name, medSelected.composition || medSelected.medicine?.composition]
+                                .filter(Boolean)
+                                .join(" • ") || "No generic / composition"}
                             </div>
                             <div className={`text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                              {medSelected.route || medSelected.form || medSelected.strength ? [medSelected.route, medSelected.form, medSelected.strength].filter(Boolean).join(" • ") : "Route not set"}
+                              {[
+                                medSelected.route || medSelected.medicine?.route,
+                                medSelected.form || medSelected.medicine?.form,
+                                medSelected.strength || medSelected.medicine?.strength,
+                              ]
+                                .filter(Boolean)
+                                .join(" • ") || "Route not set"}
                             </div>
                           </div>
 
