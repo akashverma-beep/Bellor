@@ -1,6 +1,7 @@
 // Login.jsx - Production Ready
 import React, { useState, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import logoImg from "../../assets/images/logo.png";
 import api from "../../utils/api";
 
 // Material UI Icons
@@ -13,7 +14,6 @@ import LoginIcon from '@mui/icons-material/Login';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
-import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -198,9 +198,11 @@ const Login = () => {
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-xl" />
                 <div className="relative w-24 h-24 mx-auto mb-4">
                   <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-3xl animate-pulse" />
-                  <div className="relative w-full h-full rounded-3xl ring-4 ring-white/20 bg-white/95 flex items-center justify-center">
-                    <LocalHospitalIcon sx={{ fontSize: 52, color: '#2563eb' }} />
-                  </div>
+                  <img 
+                    src={logoImg} 
+                    alt="Bellor EMS Logo" 
+                    className="relative w-full h-full object-cover rounded-3xl ring-4 ring-white/20"
+                  />
                 </div>
               </div>
               
