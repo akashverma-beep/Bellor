@@ -28,8 +28,15 @@ async function listPatients(req, res, next) {
   try {
     if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
 
+    const role = String(req.user.role).toUpperCase();
+    // Doctors: only patients assigned to them AND in their hospital.
+    // Hospital admins: all patients in their hospital.
+    const whereClause = role === "DOCTOR"
+      ? { hospital_id: req.user.hospital_id, doctor_id: req.user.id }
+      : { hospital_id: req.user.hospital_id };
+
     const assignedPatients = await Patient.findAll({
-      where: { hospital_id: req.user.hospital_id, doctor_id: req.user.id },
+      where: whereClause,
       attributes: [
         "id",
         "name",
@@ -86,9 +93,12 @@ async function getPatientDetails(req, res, next) {
       }),
 
       PatientMedicine.findAll({
-        where: { patient_id: patient.id, status: { [Op.ne]: "STOPPED" } },
+        where: { patient_id: patient.id },
         include: [{ model: Medicine, as: "medicine", required: false }],
-        order: [["start_date", "DESC"], ["id", "DESC"]],
+        order: [
+          ["start_date", "DESC NULLS LAST"],
+          ["id", "DESC"],
+        ],
       }),
 
       PatientReport.findAll({
@@ -147,6 +157,9 @@ async function saveMedicines(req, res, next) {
       req.user.hospital_id
     );
     const body = req.body || {};
+    const hospitalId = patient.hospital_id || req.user.hospital_id;
+    if (!hospitalId) throw new ApiError(400, "Hospital is required for medicines");
+    const doctorId = req.user.id || patient.doctor_id;
 
     const singleMedicineId = body.medicineId || body.medicine_id || null;
     const singleName =
@@ -160,11 +173,12 @@ async function saveMedicines(req, res, next) {
     if (singleMedicineId || singleName) {
       const created = await PatientMedicine.create({
         patient_id: patient.id,
-        hospital_id: req.user.hospital_id,
-        doctor_id: req.user.id,
+        hospital_id: hospitalId,
+        doctor_id: doctorId,
         trip_id: null,
 
-        medicine_id: singleMedicineId,
+        // Avoid FK errors if medicine master entry not present
+        medicine_id: null,
         name: singleName,
 
         dose: body.dose || null,
@@ -194,11 +208,12 @@ async function saveMedicines(req, res, next) {
 
     const payload = items.map((m) => ({
       patient_id: patient.id,
-      hospital_id: req.user.hospital_id,
-      doctor_id: req.user.id,
+      hospital_id: hospitalId,
+      doctor_id: doctorId,
       trip_id: null,
 
-      medicine_id: m.medicineId || m.medicine_id || null,
+      // Avoid FK errors if master record not present
+      medicine_id: null,
       name: m.name || m.brandName || m.brand_name || null,
 
       dose: m.dose || null,

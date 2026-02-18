@@ -14,9 +14,7 @@ import LightModeIcon from "@mui/icons-material/LightMode";
 import LogoutIcon from "@mui/icons-material/Logout";
 import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
-import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
 import AssessmentIcon from '@mui/icons-material/Assessment';
-import bellorLogo from "../../assets/images/logo.png";
 
 const iconMap = {
   // Severity icons
@@ -90,7 +88,7 @@ export default function Sidebar({
       {/* Hospital Row */}
       <div className={`${compactMode ? "h-16 px-2" : collapsed ? "h-[72px] px-2" : "h-[84px] px-4"} border-b ${isLight ? "border-slate-200" : "border-slate-700"}`}>
         <div className={`flex h-full ${collapsed ? "items-center justify-center" : "items-center gap-3"}`}>
-          {!collapsed && (
+          {!collapsed && logoSrc && (
             <div className="relative">
               {useBellorLogo ? (
                 <img
