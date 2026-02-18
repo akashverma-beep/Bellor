@@ -3,7 +3,8 @@ const { auth, requireRole } = require("../middlewares/auth");
 const medicineController = require("../controllers/medicine.controller");
 
 router.use(auth);
-router.use(requireRole("DOCTOR"));
+// Allow doctors and hospital admins to fetch medicines list
+router.use(requireRole("DOCTOR", "HOSPITAL_ADMIN"));
 router.get("/", medicineController.list);
 router.get("/:id", medicineController.getOne);
 

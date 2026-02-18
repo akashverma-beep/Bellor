@@ -14,8 +14,26 @@ import LightModeIcon from "@mui/icons-material/LightMode";
 import LogoutIcon from "@mui/icons-material/Logout";
 import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
+import AssessmentIcon from '@mui/icons-material/Assessment';
 
 const iconMap = {
+  // Severity icons
+  "ALL": LayersIcon,
+  "CRITICAL": WarningIcon,
+  "NORMAL": TimelineIcon,
+  
+  // Navigation icons
+  "ANALYTICS": AssessmentIcon,
+  "ARRIVED": PeopleIcon,
+  "ADMITTED": FavoriteIcon,
+  "DISCHARGED": CheckCircleIcon,
+  
+  // Quick action icons
+  "toggle-theme": ({ isLight, sx }) =>
+    isLight ? <DarkModeIcon sx={sx} /> : <LightModeIcon sx={sx} />,
+  "logout": LogoutIcon,
+  
+  // Legacy mappings (keep for backward compatibility)
   dashboard: DashboardIcon,
   arrived: PeopleIcon,
   admitted: FavoriteIcon,
@@ -24,10 +42,10 @@ const iconMap = {
   critical: WarningIcon,
   normal: TimelineIcon,
   "add-doctor": PersonAddIcon,
-  "toggle-theme": ({ isLight, sx }) =>
-    isLight ? <DarkModeIcon sx={sx} /> : <LightModeIcon sx={sx} />,
-  logout: LogoutIcon,
   hospital: LocalHospitalIcon,
+  overview: DashboardIcon,
+  hospitals: LocalHospitalIcon,
+  ambulances: PeopleIcon,
 };
 
 export default function Sidebar({
@@ -67,7 +85,7 @@ export default function Sidebar({
     >
       {/* Hospital Row */}
       <div className={`${compactMode ? "h-16 px-2" : collapsed ? "h-[72px] px-2" : "h-[84px] px-4"} border-b ${isLight ? "border-slate-200" : "border-slate-700"}`}>
-        <div className={`relative flex h-full ${collapsed ? "items-center justify-center" : "items-center gap-3"}`}>
+        <div className={`flex h-full ${collapsed ? "items-center justify-center" : "items-center gap-3"}`}>
           {!collapsed && logoSrc && (
             <div className="relative">
               <img
@@ -78,7 +96,7 @@ export default function Sidebar({
             </div>
           )}
           {!collapsed && (
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className={`truncate text-sm font-medium ${
                 isLight ? "text-slate-900" : "text-slate-100"
               }`}>
@@ -100,7 +118,7 @@ export default function Sidebar({
               type="button"
               onClick={onToggleCollapse}
               className={`inline-flex rounded-lg transition-colors ${
-                collapsed ? "relative p-1.5" : "absolute right-0 top-1/2 -translate-y-1/2 p-2"
+                collapsed ? "relative p-1.5" : "ml-auto shrink-0 p-2"
               } ${
                 isLight ? "text-slate-500 hover:bg-slate-100" : "text-slate-400 hover:bg-slate-800"
               }`}
@@ -117,7 +135,9 @@ export default function Sidebar({
         {sections.map((section) => (
           <div key={section.title} className="space-y-1">
             {!collapsed && (
-              <div className="px-3 text-xs font-semibold uppercase tracking-wider text-black">
+              <div className={`px-3 text-xs font-semibold uppercase tracking-wider ${
+                isLight ? "text-slate-500" : "text-slate-400"
+              }`}>
                 {section.title}
               </div>
             )}
@@ -168,13 +188,6 @@ export default function Sidebar({
                         {item.label}
                       </span>
                     )}
-
-                    {/* Critical badge */}
-                    {/* {item.id === "critical" && (
-                      <span className="px-1.5 py-0.5 text-xs font-bold rounded-full bg-red-100 text-red-600">
-                        3
-                      </span>
-                    )} */}
                   </button>
                 );
               })}

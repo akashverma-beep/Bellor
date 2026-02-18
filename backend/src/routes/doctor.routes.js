@@ -12,7 +12,8 @@ const {
 } = require("../controllers/doctor.controller");
 
 router.use(auth);
-router.use(requireRole("DOCTOR"));
+// Allow doctors and hospital admins to access doctor dashboard endpoints
+router.use(requireRole("DOCTOR", "HOSPITAL_ADMIN"));
 
 router.get("/patients", listPatients);
 router.get("/patients/:patientId/details", getPatientDetails);
