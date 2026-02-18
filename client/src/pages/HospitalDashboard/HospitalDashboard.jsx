@@ -432,6 +432,7 @@ export default function Dashboard() {
 
   const hospitalName = me?.hospitalName || "Hospital";
   const isLight = theme === "light";
+  const isCompactViewport = screenSize.isMobile;
 
   const fmtEta = (sec) => {
     if (typeof sec !== "number") return null;

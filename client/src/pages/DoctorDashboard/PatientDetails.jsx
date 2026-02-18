@@ -814,7 +814,7 @@ export default function PatientDetails() {
                         })}
                       </div>
                     </div>
-                  )}
+                  ) : null}
                 </div>
               )}
 
