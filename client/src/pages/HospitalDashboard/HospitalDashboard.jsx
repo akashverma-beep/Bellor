@@ -50,6 +50,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import ShareIcon from '@mui/icons-material/Share';
 import PrintIcon from '@mui/icons-material/Print';
 import DownloadIcon from '@mui/icons-material/Download';
+import EditIcon from '@mui/icons-material/Edit';
 
 const REFRESH_MS = 7000;
 const U = (v) => String(v || "").toUpperCase();
@@ -99,6 +100,24 @@ export default function Dashboard() {
     status: "ALL",
     sort: "TIME",
   });
+  const [doctors, setDoctors] = useState([]);
+  const [loadingDoctors, setLoadingDoctors] = useState(false);
+  const [doctorsError, setDoctorsError] = useState("");
+  const [editingDoctor, setEditingDoctor] = useState(null);
+  const [doctorForm, setDoctorForm] = useState({
+    name: "",
+    mobile: "",
+    email: "",
+    department: "",
+    specialization: "",
+    qualification: "",
+    experience_years: "",
+    availability_days: "",
+    availability_from: "",
+    availability_to: "",
+  });
+  const [doctorEditError, setDoctorEditError] = useState("");
+  const [doctorEditSaving, setDoctorEditSaving] = useState(false);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -191,6 +210,57 @@ export default function Dashboard() {
     nav("/dashboard/add-doctor");
   }
 
+  const loadDoctors = async () => {
+    try {
+      setDoctorsError("");
+      setLoadingDoctors(true);
+      const res = await api.get("/hospital/doctors");
+      setDoctors(Array.isArray(res.data?.doctors) ? res.data.doctors : []);
+    } catch (e) {
+      if (e?.response?.status === 401) return hardLoginRedirect();
+      setDoctorsError(e?.response?.data?.message || "Failed to load doctors.");
+    } finally {
+      setLoadingDoctors(false);
+    }
+  };
+
+  const openEditDoctor = (doctor) => {
+    if (!doctor) return;
+    setDoctorEditError("");
+    setEditingDoctor(doctor);
+    setDoctorForm({
+      name: doctor.name || "",
+      mobile: doctor.phone || "",
+      email: doctor.email || "",
+      department: doctor.department || "",
+      specialization: doctor.specialization || "",
+      qualification: doctor.qualification || "",
+      experience_years:
+        doctor.experience_years == null ? "" : String(doctor.experience_years),
+      availability_days: doctor.availability_days || "",
+      availability_from: doctor.availability_from || "",
+      availability_to: doctor.availability_to || "",
+    });
+  };
+
+  const saveDoctorEdit = async () => {
+    if (!editingDoctor?.id) return;
+    try {
+      setDoctorEditError("");
+      setDoctorEditSaving(true);
+      await api.patch(`/hospital/doctors/${editingDoctor.id}`, {
+        ...doctorForm,
+      });
+      await loadDoctors();
+      setEditingDoctor(null);
+    } catch (e) {
+      if (e?.response?.status === 401) return hardLoginRedirect();
+      setDoctorEditError(e?.response?.data?.message || "Failed to update doctor.");
+    } finally {
+      setDoctorEditSaving(false);
+    }
+  };
+
   const selectedItems = useMemo(() => {
     if (viewMode === "DASHBOARD") return [];
     if (viewMode === "ARRIVED") return arrivedItems;
@@ -254,6 +324,24 @@ export default function Dashboard() {
         return hay.includes(q);
       });
   }, [sorted, tab, query, viewMode, appliedFilters, getDisplayStatus]);
+
+  const filteredDoctors = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return doctors.filter((d) => {
+      if (!q) return true;
+      const hay = [
+        d.name,
+        d.phone,
+        d.email,
+        d.department,
+        d.specialization,
+        d.doctor_code,
+      ]
+        .map((v) => String(v || "").toLowerCase())
+        .join(" | ");
+      return hay.includes(q);
+    });
+  }, [doctors, query]);
 
   const kpis = useMemo(() => {
     const totalActive = items.length + arrivedItems.length + admittedItems.length + dischargedItems.length;
@@ -410,6 +498,7 @@ export default function Dashboard() {
   };
 
   const panelTitle = viewMode === "DASHBOARD" ? "Analytics Dashboard" :
+    viewMode === "DOCTORS" ? "Hospital Doctors" :
     viewMode === "ARRIVED" ? "Arrived Patients" :
       viewMode === "ADMITTED" ? "Admitted Patients" :
         viewMode === "DISCHARGED" ? "Discharged Patients" :
@@ -427,6 +516,7 @@ export default function Dashboard() {
   })}`;
 
   const sidebarActiveItem = viewMode === "DASHBOARD" ? "dashboard" :
+    viewMode === "DOCTORS" ? "doctors" :
     viewMode === "ARRIVED" ? "arrived" :
       viewMode === "ADMITTED" ? "admitted" :
         viewMode === "DISCHARGED" ? "discharged" :
@@ -455,9 +545,10 @@ export default function Dashboard() {
     {
       title: "Quick Actions",
       items: [
-        { id: "add-doctor", label: screenSize.isMobile ? "Add" : "Add Doctor", short: "+", icon: "PersonAdd" },
-        { id: "toggle-theme", label: theme === "light" ? (screenSize.isMobile ? "Dark" : "Dark Mode") : (screenSize.isMobile ? "Light" : "Light Mode"), short: "TH", icon: "Theme" },
-        { id: "logout", label: screenSize.isMobile ? "Exit" : "Logout", short: "LO", icon: "Logout" },
+        { id: "doctors", label: "Doctors", short: "DR", icon: "People" },
+        { id: "add-doctor", label: "Add Doctor", short: "+", icon: "PersonAdd" },
+        { id: "toggle-theme", label: theme === "light" ? "Dark Mode" : "Light Mode", short: "TH", icon: "Theme" },
+        { id: "logout", label: "Logout", short: "LO", icon: "Logout" },
       ],
     },
   ];
@@ -470,6 +561,7 @@ export default function Dashboard() {
     else if (id === "all") { setViewMode("INCOMING"); setTab("ALL"); }
     else if (id === "critical") { setViewMode("INCOMING"); setTab("CRITICAL"); }
     else if (id === "normal") { setViewMode("INCOMING"); setTab("NORMAL"); }
+    else if (id === "doctors") { setViewMode("DOCTORS"); setTab("ALL"); loadDoctors(); }
     else if (id === "add-doctor") { onAddDoctor(); }
     else if (id === "toggle-theme") { toggleTheme(); }
     else if (id === "logout") { logout(); }
@@ -481,7 +573,8 @@ export default function Dashboard() {
     window.alert(language === "HI" ? "Chat support jald aa raha hai." : "Chat support is coming soon.");
   };
 
-  const showPatientData = viewMode !== "DASHBOARD";
+  const showPatientData = viewMode !== "DASHBOARD" && viewMode !== "DOCTORS";
+  const showDoctorsData = viewMode === "DOCTORS";
   const openItemIsCritical = U(openItem?.severity) === "CRITICAL";
   const chipBaseCls = (selected) => `px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
     selected
@@ -617,9 +710,7 @@ export default function Dashboard() {
         )}
 
         {/* Main Content Area */}
-        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${
-          screenSize.isMobile && isMobileMenuOpen ? "pl-0" : ""
-        }`}>
+        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${isCompactViewport && isMobileMenuOpen ? "pl-[72px]" : ""}`}>
           <div className={`sticky top-0 z-20 ${
             isLight ? "bg-slate-50/90" : "bg-slate-950/90"
           } backdrop-blur-sm border-b ${isLight ? "border-slate-200" : "border-slate-800"}`}>
@@ -1037,7 +1128,130 @@ export default function Dashboard() {
               </div>
             )}
 
-            {/* Main Content Area - Patient List with responsive design */}
+            {/* Doctors List */}
+            {showDoctorsData && (
+              <main className={`rounded-xl border shadow-sm overflow-hidden ${
+                isLight ? "border-slate-200 bg-white" : "border-slate-700 bg-slate-800"
+              }`}>
+                <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b p-4 ${
+                  isLight ? "border-slate-200" : "border-slate-700"
+                }`}>
+                  <div>
+                    <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                      {panelTitle}
+                    </h2>
+                    <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                      All registered doctors in your hospital
+                    </p>
+                  </div>
+                  <div className="relative w-full sm:w-[320px]">
+                    <input
+                      className={`w-full rounded-lg border px-4 py-2 pl-9 text-sm outline-none transition-colors ${
+                        isLight
+                          ? "border-slate-200 bg-white text-slate-900 focus:border-slate-300"
+                          : "border-slate-700 bg-slate-900 text-slate-100 focus:border-slate-500"
+                      }`}
+                      placeholder="Search doctors..."
+                      value={query}
+                      onChange={handleSearchChange}
+                    />
+                    <FilterListIcon sx={{
+                      fontSize: 16,
+                      color: isLight ? "#94a3b8" : "#64748b",
+                      position: "absolute",
+                      left: 10,
+                      top: "50%",
+                      transform: "translateY(-50%)"
+                    }} />
+                  </div>
+                </div>
+
+                <div className="p-4">
+                  {loadingDoctors ? (
+                    <div className="space-y-3">
+                      {[1, 2, 3].map((i) => (
+                        <div key={i} className={`h-20 rounded-lg border animate-pulse ${
+                          isLight ? "border-slate-200 bg-slate-100" : "border-slate-700 bg-slate-700"
+                        }`} />
+                      ))}
+                    </div>
+                  ) : doctorsError ? (
+                    <div className={`rounded-lg border p-4 text-sm ${
+                      isLight ? "border-red-200 bg-red-50 text-red-700" : "border-red-800 bg-red-900/20 text-red-300"
+                    }`}>
+                      {doctorsError}
+                    </div>
+                  ) : filteredDoctors.length === 0 ? (
+                    <div className={`rounded-lg border-2 border-dashed p-8 text-center ${
+                      isLight ? "border-slate-300 bg-slate-50" : "border-slate-700 bg-slate-900/50"
+                    }`}>
+                      <ErrorIcon sx={{ fontSize: 40, opacity: 0.3, mb: 2 }} />
+                      <p className={`text-base font-medium ${
+                        isLight ? "text-slate-600" : "text-slate-400"
+                      }`}>No doctors found</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[760px]">
+                        <thead>
+                          <tr className={`text-left text-xs uppercase ${
+                            isLight ? "text-slate-500" : "text-slate-400"
+                          }`}>
+                            <th className="pb-3">Doctor</th>
+                            <th className="pb-3">Department</th>
+                            <th className="pb-3">Specialization</th>
+                            <th className="pb-3">Contact</th>
+                            <th className="pb-3">Experience</th>
+                            <th className="pb-3 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                          {filteredDoctors.map((d) => (
+                            <tr key={d.id} className={isLight ? "divide-slate-200" : "divide-slate-700"}>
+                              <td className="py-3 pr-2">
+                                <div className={`font-medium ${isLight ? "text-slate-900" : "text-white"}`}>{d.name || "Doctor"}</div>
+                                <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                                  {d.qualification || "Qualification not set"}
+                                </div>
+                              </td>
+                              <td className={`py-3 pr-2 text-sm ${isLight ? "text-slate-700" : "text-slate-300"}`}>
+                                {d.department || "—"}
+                              </td>
+                              <td className={`py-3 pr-2 text-sm ${isLight ? "text-slate-700" : "text-slate-300"}`}>
+                                {d.specialization || "—"}
+                              </td>
+                              <td className="py-3 pr-2">
+                                <div className={`text-sm ${isLight ? "text-slate-700" : "text-slate-300"}`}>{d.phone || "—"}</div>
+                                <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>{d.email || "—"}</div>
+                              </td>
+                              <td className={`py-3 pr-2 text-sm ${isLight ? "text-slate-700" : "text-slate-300"}`}>
+                                {d.experience_years == null ? "—" : `${d.experience_years} yrs`}
+                              </td>
+                              <td className="py-3 pr-2 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditDoctor(d)}
+                                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                                    isLight
+                                      ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                      : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                                  }`}
+                                >
+                                  <EditIcon sx={{ fontSize: 14 }} />
+                                  Edit
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </main>
+            )}
+
+            {/* Main Content Area - Patient List */}
             {showPatientData && (
               <main className={`rounded-lg sm:rounded-xl border shadow-sm overflow-hidden ${
                 isLight ? "border-slate-200 bg-white" : "border-slate-700 bg-slate-800"
@@ -1248,7 +1462,149 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Enhanced Modal - Responsive */}
+      {/* Edit Doctor Modal */}
+      {editingDoctor && (
+        <div
+          className="fixed inset-0 z-[1050] flex items-center justify-center p-4 bg-black/40"
+          onClick={() => setEditingDoctor(null)}
+        >
+          <div
+            className={`w-full max-w-3xl rounded-xl border shadow-lg ${
+              isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={`flex items-center justify-between border-b p-4 ${
+              isLight ? "border-slate-200" : "border-slate-700"
+            }`}>
+              <h3 className={`text-lg font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>
+                Edit Doctor
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingDoctor(null)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                  isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                }`}
+              >
+                Close
+              </button>
+            </div>
+            <div className="p-4 space-y-4">
+              {doctorEditError && (
+                <div className={`rounded-lg border p-3 text-sm ${
+                  isLight ? "border-red-200 bg-red-50 text-red-700" : "border-red-800 bg-red-900/20 text-red-300"
+                }`}>
+                  {doctorEditError}
+                </div>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                  }`}
+                  placeholder="Doctor name"
+                  value={doctorForm.name}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, name: e.target.value }))}
+                />
+                <input
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                  }`}
+                  placeholder="Mobile (10 digits)"
+                  value={doctorForm.mobile}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, mobile: e.target.value }))}
+                />
+                <input
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                  }`}
+                  placeholder="Email"
+                  value={doctorForm.email}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, email: e.target.value }))}
+                />
+                <input
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                  }`}
+                  placeholder="Department"
+                  value={doctorForm.department}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, department: e.target.value }))}
+                />
+                <input
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                  }`}
+                  placeholder="Specialization"
+                  value={doctorForm.specialization}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, specialization: e.target.value }))}
+                />
+                <input
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                  }`}
+                  placeholder="Qualification"
+                  value={doctorForm.qualification}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, qualification: e.target.value }))}
+                />
+                <input
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                  }`}
+                  placeholder="Experience (years)"
+                  value={doctorForm.experience_years}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, experience_years: e.target.value }))}
+                />
+                <input
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                  }`}
+                  placeholder="Availability days"
+                  value={doctorForm.availability_days}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, availability_days: e.target.value }))}
+                />
+                <input
+                  type="time"
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                  }`}
+                  value={doctorForm.availability_from}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, availability_from: e.target.value }))}
+                />
+                <input
+                  type="time"
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                  }`}
+                  value={doctorForm.availability_to}
+                  onChange={(e) => setDoctorForm((p) => ({ ...p, availability_to: e.target.value }))}
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingDoctor(null)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                    isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                  }`}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={saveDoctorEdit}
+                  disabled={doctorEditSaving}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500 text-white hover:bg-emerald-600 disabled:opacity-60"
+                >
+                  {doctorEditSaving ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Enhanced Modal */}
       {openItem && (
         <div
           className="fixed inset-0 z-[1000] flex items-center justify-center p-2 sm:p-4 bg-black/40"

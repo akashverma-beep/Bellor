@@ -1,14 +1,11 @@
-﻿// DoctorDashboard.jsx - Updated with proper icon mapping and removed navigation items
+// DoctorDashboard.jsx - Updated with proper icon mapping and removed navigation items
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
 import himg1 from "../../assets/images/himg1.jpg";
-
-// Material UI Icons - Import all icons that will be used in the sidebar
 import LayersIcon from '@mui/icons-material/Layers';
-import WarningIcon from '@mui/icons-material/Warning';
 import TimelineIcon from '@mui/icons-material/Timeline';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import PeopleIcon from '@mui/icons-material/People';
@@ -21,6 +18,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import ErrorIcon from '@mui/icons-material/Error';
+import WarningIcon from '@mui/icons-material/Warning';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import WcIcon from '@mui/icons-material/Wc';
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
@@ -571,7 +569,7 @@ export default function DoctorDashboard() {
         )}
 
         {/* Main Content Area */}
-        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${isCompactViewport && isMobileMenuOpen ? "pl-[70px]" : ""}`}>
+        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${isCompactViewport && isMobileMenuOpen ? "pl-[72px]" : ""}`}>
           <div className={`sticky top-0 z-20 ${
             isLight ? "bg-slate-50/90" : "bg-slate-950/90"
           } backdrop-blur-sm border-b ${isLight ? "border-slate-200" : "border-slate-800"}`}>

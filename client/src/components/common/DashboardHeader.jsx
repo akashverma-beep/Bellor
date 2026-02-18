@@ -61,7 +61,6 @@ export default function DashboardHeader({
                 <LocalHospitalIcon sx={{ fontSize: 20, color: "#2563eb" }} />
               </div>
             )}
-            <div className="absolute -bottom-1 -right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-white" />
           </div>
           <div className="min-w-0 hidden sm:block">
             <div className={`text-base font-semibold ${isLight ? "text-slate-900" : "text-slate-100"}`}>

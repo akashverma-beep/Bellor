@@ -664,6 +664,168 @@ async function listAdmissionDoctors(req, res, next) {
   }
 }
 
+async function listHospitalDoctors(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const doctors = await User.findAll({
+      where: { role: "DOCTOR", hospital_id: req.user.hospital_id },
+      attributes: ["id", "name", "phone", "email", "createdAt"],
+      include: [
+        {
+          model: DoctorProfile,
+          as: "doctor_profile",
+          required: false,
+          attributes: [
+            "doctor_code",
+            "department",
+            "specialization",
+            "qualification",
+            "experience_years",
+            "availability_days",
+            "availability_from",
+            "availability_to",
+          ],
+        },
+      ],
+      order: [["name", "ASC"]],
+      limit: 1000,
+    });
+
+    res.json({
+      success: true,
+      doctors: doctors.map((d) => ({
+        id: d.id,
+        name: d.name || "Doctor",
+        phone: d.phone || null,
+        email: d.email || null,
+        createdAt: d.createdAt || null,
+        doctor_code: d.doctor_profile?.doctor_code || null,
+        department: d.doctor_profile?.department || null,
+        specialization: d.doctor_profile?.specialization || null,
+        qualification: d.doctor_profile?.qualification || null,
+        experience_years: d.doctor_profile?.experience_years ?? null,
+        availability_days: d.doctor_profile?.availability_days || null,
+        availability_from: d.doctor_profile?.availability_from || null,
+        availability_to: d.doctor_profile?.availability_to || null,
+      })),
+    });
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function updateHospitalDoctor(req, res, next) {
+  try {
+    if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
+
+    const { doctorId } = req.params;
+    if (!doctorId) throw new ApiError(400, "doctorId is required");
+
+    const doctorUser = await User.findOne({
+      where: { id: doctorId, role: "DOCTOR", hospital_id: req.user.hospital_id },
+    });
+    if (!doctorUser) throw new ApiError(404, "Doctor not found");
+
+    const profile = await DoctorProfile.findOne({
+      where: { user_id: doctorId, hospital_id: req.user.hospital_id },
+    });
+    if (!profile) throw new ApiError(404, "Doctor profile not found");
+
+    const {
+      name,
+      mobile,
+      email,
+      department,
+      specialization,
+      qualification,
+      experience_years,
+      availability_days,
+      availability_from,
+      availability_to,
+    } = req.body || {};
+
+    if (!name || !String(name).trim()) throw new ApiError(400, "name is required");
+    if (!mobile || !/^\d{10}$/.test(String(mobile).trim())) {
+      throw new ApiError(400, "Mobile number must be exactly 10 digits");
+    }
+    if (email && !/^\S+@\S+\.\S+$/.test(String(email).trim())) {
+      throw new ApiError(400, "Please enter a valid email address");
+    }
+
+    const phone = String(mobile).trim();
+    const normalizedEmail = email ? String(email).trim() : null;
+    const duplicatePhone = await User.findOne({
+      where: { phone, id: { [Op.ne]: doctorUser.id } },
+    });
+    if (duplicatePhone) throw new ApiError(409, "Phone already registered");
+
+    await User.update(
+      {
+        name: String(name).trim(),
+        phone,
+        email: normalizedEmail,
+      },
+      { where: { id: doctorUser.id } }
+    );
+
+    await DoctorProfile.update(
+      {
+        department: department ?? null,
+        specialization: specialization ?? null,
+        qualification: qualification ?? null,
+        experience_years:
+          experience_years === "" || experience_years == null ? null : Number(experience_years),
+        availability_days: availability_days ?? null,
+        availability_from: availability_from ?? null,
+        availability_to: availability_to ?? null,
+      },
+      { where: { user_id: doctorUser.id } }
+    );
+
+    const updatedUser = await User.findByPk(doctorUser.id, {
+      attributes: ["id", "name", "phone", "email"],
+      include: [
+        {
+          model: DoctorProfile,
+          as: "doctor_profile",
+          required: false,
+          attributes: [
+            "doctor_code",
+            "department",
+            "specialization",
+            "qualification",
+            "experience_years",
+            "availability_days",
+            "availability_from",
+            "availability_to",
+          ],
+        },
+      ],
+    });
+
+    res.json({
+      success: true,
+      doctor: {
+        id: updatedUser.id,
+        name: updatedUser.name || "Doctor",
+        phone: updatedUser.phone || null,
+        email: updatedUser.email || null,
+        doctor_code: updatedUser.doctor_profile?.doctor_code || null,
+        department: updatedUser.doctor_profile?.department || null,
+        specialization: updatedUser.doctor_profile?.specialization || null,
+        qualification: updatedUser.doctor_profile?.qualification || null,
+        experience_years: updatedUser.doctor_profile?.experience_years ?? null,
+        availability_days: updatedUser.doctor_profile?.availability_days || null,
+        availability_from: updatedUser.doctor_profile?.availability_from || null,
+        availability_to: updatedUser.doctor_profile?.availability_to || null,
+      },
+    });
+  } catch (e) {
+    next(e);
+  }
+}
+
 async function assignDoctorToAdmission(req, res, next) {
   try {
     if (!req.user?.hospital_id) throw new ApiError(400, "User not linked to a hospital");
@@ -849,6 +1011,8 @@ module.exports = {
   createDoctor,
   createHospitalStaff,
   saveAdmission,
+  listHospitalDoctors,
+  updateHospitalDoctor,
   listAdmissionDoctors,
   assignDoctorToAdmission,
   assignDoctor,
