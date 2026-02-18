@@ -97,6 +97,13 @@ export default function Dashboard() {
   const [loadingDoctors, setLoadingDoctors] = useState(false);
   const [doctorsError, setDoctorsError] = useState("");
   const [editingDoctor, setEditingDoctor] = useState(null);
+  const [patientDetails, setPatientDetails] = useState({
+    loading: false,
+    error: "",
+    patient: null,
+    vitals: [],
+    reports: [],
+  });
   const [doctorForm, setDoctorForm] = useState({
     name: "",
     mobile: "",
@@ -1469,7 +1476,7 @@ export default function Dashboard() {
                   placeholder="Department"
                   value={doctorForm.department}
                   onChange={(e) => setDoctorForm((p) => ({ ...p, department: e.target.value }))}
-                />
+                />  
                 <input
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${
                     isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"

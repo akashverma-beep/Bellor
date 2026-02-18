@@ -742,7 +742,7 @@ export default function PatientDetails() {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <MonitorHeartIcon sx={{ fontSize: 14 }} />
+                        <MonitorHeartIcon sx={{ fontSize: 14, color: "#3b82f6" }} />
                         Blood Pressure (mmHg)
                       </label>
                       <input
@@ -757,7 +757,7 @@ export default function PatientDetails() {
 
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <FavoriteIcon sx={{ fontSize: 14 }} />
+                        <FavoriteIcon sx={{ fontSize: 14, color: "#ef4444" }} />
                         Pulse Rate (bpm)
                       </label>
                       <input
@@ -772,7 +772,7 @@ export default function PatientDetails() {
 
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <AirIcon sx={{ fontSize: 14 }} />
+                        <AirIcon sx={{ fontSize: 14, color: "#06b6d4" }} />
                         SpO₂ (%)
                       </label>
                       <input
@@ -787,7 +787,7 @@ export default function PatientDetails() {
 
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <ThermostatIcon sx={{ fontSize: 14 }} />
+                        <ThermostatIcon sx={{ fontSize: 14, color: "#f59e0b" }} />
                         Temperature (°C)
                       </label>
                       <input
@@ -802,7 +802,7 @@ export default function PatientDetails() {
 
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <OpacityIcon sx={{ fontSize: 14 }} />
+                        <OpacityIcon sx={{ fontSize: 14, color: "#22c55e" }} />
                         Respiratory Rate (/min)
                       </label>
                       <input
@@ -817,7 +817,7 @@ export default function PatientDetails() {
 
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <BloodtypeIcon sx={{ fontSize: 14 }} />
+                        <BloodtypeIcon sx={{ fontSize: 14, color: "#dc2626" }} />
                         Blood Glucose (mg/dL)
                       </label>
                       <input
@@ -832,7 +832,7 @@ export default function PatientDetails() {
 
                     <div className="group md:col-span-2 lg:col-span-3">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <HealingIcon sx={{ fontSize: 14 }} />
+                        <HealingIcon sx={{ fontSize: 14, color: "#8b5cf6" }} />
                         Diagnosis
                       </label>
                       <input
@@ -847,7 +847,7 @@ export default function PatientDetails() {
 
                     <div className="group md:col-span-2 lg:col-span-3">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <DescriptionIcon sx={{ fontSize: 14 }} />
+                        <DescriptionIcon sx={{ fontSize: 14, color: "#0ea5e9" }} />
                         Notes
                       </label>
                       <textarea
@@ -971,7 +971,7 @@ export default function PatientDetails() {
                 <div className="space-y-6 animate-fadeIn">
                   <div className="group">
                     <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                      <HealingIcon sx={{ fontSize: 14 }} />
+                      <HealingIcon sx={{ fontSize: 14, color: "#8b5cf6" }} />
                       Chief Complaint
                     </label>
                     <input
@@ -985,7 +985,7 @@ export default function PatientDetails() {
 
                   <div className="group">
                     <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                      <LocalHospitalIcon sx={{ fontSize: 14 }} />
+                      <LocalHospitalIcon sx={{ fontSize: 14, color: "#10b981" }} />
                       Provisional Diagnosis
                     </label>
                     <input
@@ -1000,7 +1000,7 @@ export default function PatientDetails() {
 
                   <div className="group">
                     <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                      <DescriptionIcon sx={{ fontSize: 14 }} />
+                      <DescriptionIcon sx={{ fontSize: 14, color: "#3b82f6" }} />
                       Investigations
                     </label>
                     <input
@@ -1015,7 +1015,7 @@ export default function PatientDetails() {
 
                   <div className="group">
                     <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                      <HealingIcon sx={{ fontSize: 14 }} />
+                      <HealingIcon sx={{ fontSize: 14, color: "#f97316" }} />
                       Clinical Notes
                     </label>
                     <textarea
