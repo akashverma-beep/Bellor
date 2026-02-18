@@ -1,4 +1,4 @@
-﻿// Sidebar.jsx - Professional Edition (Consist Style)
+// Sidebar.jsx - Professional Edition (Consist Style)
 import React from "react";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import PeopleIcon from "@mui/icons-material/People";
@@ -14,6 +14,7 @@ import LightModeIcon from "@mui/icons-material/LightMode";
 import LogoutIcon from "@mui/icons-material/Logout";
 import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
+import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
 import AssessmentIcon from '@mui/icons-material/Assessment';
 
 const iconMap = {
@@ -41,6 +42,7 @@ const iconMap = {
   all: LayersIcon,
   critical: WarningIcon,
   normal: TimelineIcon,
+  doctors: PeopleIcon,
   "add-doctor": PersonAddIcon,
   hospital: LocalHospitalIcon,
   overview: DashboardIcon,
@@ -77,7 +79,7 @@ export default function Sidebar({
     <aside
       className={`fixed lg:relative flex h-full flex-col z-30 shrink-0 overflow-hidden border-r transition-all duration-300 ${
         collapsed
-          ? "w-[70px] sm:w-[74px]"
+          ? "w-[72px] min-w-[72px] max-w-[72px]"
           : "w-[88vw] max-w-[360px] sm:w-[72vw] sm:max-w-[340px] md:w-[58vw] md:max-w-[320px] lg:w-[clamp(250px,24vw,320px)]"
       } ${
         isLight
@@ -86,13 +88,13 @@ export default function Sidebar({
       }`}
     >
       {/* Hospital Row */}
-      <div className={`${compactMode ? "h-16 px-2" : collapsed ? "h-[72px] px-2" : "h-[84px] px-4"} border-b ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+      <div className={`${compactMode ? "h-16 px-2" : "h-[84px] px-2"} border-b ${isLight ? "border-slate-200" : "border-slate-700"}`}>
         <div className={`flex h-full ${collapsed ? "items-center justify-center" : "items-center gap-3"}`}>
-          {!collapsed && logoSrc && (
+          {!collapsed && (
             <div className="relative">
-              {useBellorLogo ? (
+              {useBellorLogo && logoSrc ? (
                 <img
-                  src={bellorLogo}
+                  src={logoSrc}
                   alt="Bellor logo"
                   className="h-10 w-10 rounded-full bg-white p-0.5 object-contain ring-1 ring-slate-200"
                 />
@@ -130,7 +132,7 @@ export default function Sidebar({
               type="button"
               onClick={onToggleCollapse}
               className={`inline-flex rounded-lg transition-colors ${
-                collapsed ? "relative p-1.5" : "ml-auto shrink-0 p-2"
+                collapsed ? "relative p-2" : "ml-auto shrink-0 p-2"
               } ${
                 isLight ? "text-slate-500 hover:bg-slate-100" : "text-slate-400 hover:bg-slate-800"
               }`}

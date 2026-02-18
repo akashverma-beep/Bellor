@@ -7,6 +7,8 @@ const {
   HospitalStaff,
   DoctorProfile,
   AmbulanceStaff,
+  EmergencyTrip,
+  Patient,
 } = require("../models");
 
 const ADMIN_CREATABLE_ROLES = new Set([
@@ -246,7 +248,7 @@ function mapAmbulanceStatus(value) {
 
 async function dashboard(req, res, next) {
   try {
-    const [hospitals, ambulances, drivers, users] = await Promise.all([
+    const [hospitals, ambulances, drivers, users, trips, patients] = await Promise.all([
       Hospital.findAll({
         attributes: ["id", "name", "phone", "is_registered", "createdAt", "updatedAt"],
         order: [["updatedAt", "DESC"]],
@@ -261,12 +263,24 @@ async function dashboard(req, res, next) {
       User.findAll({
         attributes: ["id", "role", "hospital_id"],
       }),
+      EmergencyTrip.findAll({
+        attributes: ["id", "hospital_id", "createdAt"],
+      }),
+      Patient.findAll({
+        attributes: ["id", "hospital_id", "createdAt"],
+      }),
     ]);
 
     const doctorsByHospital = users.reduce((acc, user) => {
       if (user.role !== "DOCTOR") return acc;
       const key = user.hospital_id || "unassigned";
       acc[key] = (acc[key] || 0) + 1;
+      return acc;
+    }, {});
+    const doctorsTotal = users.filter((user) => user.role === "DOCTOR").length;
+    const ambulanceStaffTotal = users.filter((user) => user.role === "AMBULANCE_STAFF").length;
+    const hospitalNameById = hospitals.reduce((acc, hospital) => {
+      acc[hospital.id] = hospital.name;
       return acc;
     }, {});
 
@@ -312,7 +326,44 @@ async function dashboard(req, res, next) {
       };
     });
 
-    res.json({ success: true, hospitals: hospitalRows, ambulances: ambulanceRows });
+    const topHospitalsByTrips = Object.entries(
+      trips.reduce((acc, trip) => {
+        if (!trip.hospital_id) return acc;
+        acc[trip.hospital_id] = (acc[trip.hospital_id] || 0) + 1;
+        return acc;
+      }, {})
+    )
+      .map(([hospitalId, tripCount]) => ({
+        hospitalId,
+        hospitalName: hospitalNameById[hospitalId] || "Unknown Hospital",
+        tripCount,
+      }))
+      .sort((a, b) => b.tripCount - a.tripCount)
+      .slice(0, 5);
+
+    const admissionsByHour = Array.from({ length: 24 }, (_, hour) => ({
+      hour: `${String(hour).padStart(2, "0")}:00`,
+      admissions: 0,
+    }));
+    patients.forEach((patient) => {
+      const created = patient?.createdAt ? new Date(patient.createdAt) : null;
+      if (!created || Number.isNaN(created.getTime())) return;
+      admissionsByHour[created.getHours()].admissions += 1;
+    });
+
+    res.json({
+      success: true,
+      hospitals: hospitalRows,
+      ambulances: ambulanceRows,
+      summary: {
+        doctorsTotal,
+        ambulanceStaffTotal,
+      },
+      analytics: {
+        topHospitalsByTrips,
+        admissionsByHour,
+      },
+    });
   } catch (err) {
     next(err);
   }

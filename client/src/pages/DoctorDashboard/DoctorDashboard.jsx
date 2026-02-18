@@ -18,6 +18,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import ErrorIcon from '@mui/icons-material/Error';
+import WarningIcon from '@mui/icons-material/Warning';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import WcIcon from '@mui/icons-material/Wc';
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
@@ -110,28 +111,6 @@ function deriveWeeklyData(patients = []) {
     base[idx].critical += isCritical ? 1 : 0;
     base[idx].discharges += isCritical ? 0 : 1;
   });
-  const [appliedFilters, setAppliedFilters] = useState({
-    severity: "ALL",
-    status: "ALL",
-    sort: "TIME",
-  });
-  const [hoveredCard, setHoveredCard] = useState(null);
-  const [selectedChart, setSelectedChart] = useState("area");
-
-  // Viewport detection
-  useEffect(() => {
-    const mql = window.matchMedia("(max-width: 1280px)");
-    const syncViewport = () => setIsCompactViewport(mql.matches);
-    syncViewport();
-    mql.addEventListener("change", syncViewport);
-    return () => mql.removeEventListener("change", syncViewport);
-  }, []);
-
-  // Auto collapse sidebar on compact viewport
-  useEffect(() => {
-    setIsSidebarCollapsed(isCompactViewport);
-    setIsMobileMenuOpen(isCompactViewport);
-  }, [isCompactViewport]);
 
   return base;
 }
@@ -590,7 +569,7 @@ export default function DoctorDashboard() {
         )}
 
         {/* Main Content Area */}
-        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${isCompactViewport && isMobileMenuOpen ? "pl-[70px]" : ""}`}>
+        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${isCompactViewport && isMobileMenuOpen ? "pl-[72px]" : ""}`}>
           <div className={`sticky top-0 z-20 ${
             isLight ? "bg-slate-50/90" : "bg-slate-950/90"
           } backdrop-blur-sm border-b ${isLight ? "border-slate-200" : "border-slate-800"}`}>
