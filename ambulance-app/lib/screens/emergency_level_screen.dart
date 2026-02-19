@@ -29,11 +29,16 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
   bool _isHoveringRed = false;
   bool _isHoveringGreen = false;
 
+  static const Color _primaryBlue = Color(0xFF0066CC);
+  static const Color _accentCyan = Color(0xFF00D4FF);
   static const Color _emergencyRed = Color(0xFFFF3366);
   static const Color _successGreen = Color(0xFF00CC88);
   static const Color _darkBg = Color(0xFF0A192F);
-  static const Color _cardBg = Color(0xFF112240);
-  static const Color _lightGray = Color(0xFFCCCCCC);
+  static const Color _lightBg = Color(0xFFF5FAFF);
+  static const Color _lightTextPrimary = Color(0xFF123B61);
+  static const Color _lightTextSecondary = Color(0xFF4F6F8E);
+  static const Color _lightBorder = Color(0xFFCFE0F2);
+
   static const List<String> _hindiFontFallbacks = <String>[
     'Hind',
     'Noto Sans Devanagari',
@@ -43,26 +48,44 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
     'Mangal',
     'sans-serif',
   ];
-  static final Color _glassBorder = Colors.white.withOpacity(0.19);
+
+  bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
+  bool get _isHindi => Localizations.localeOf(context).languageCode == 'hi';
+
+  Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
+  Color get _textSecondary =>
+      _isDarkMode ? Colors.white.withOpacity(0.74) : _lightTextSecondary;
+
+  Color get _glassBorder => _isDarkMode
+      ? Colors.white.withOpacity(0.19)
+      : _lightBorder.withOpacity(0.95);
+
+  List<Color> get _pageGradient => _isDarkMode
+      ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
+      : <Color>[
+          const Color(0xFFF7FBFF),
+          const Color(0xFFEAF4FF),
+          const Color(0xFFDCEEFF),
+        ];
 
   String _emergencyDisplayLabel(String type) {
-    final isHindi = Localizations.localeOf(context).languageCode == 'hi';
     if (type == 'RED') {
-      return isHindi ? 'गंभीर' : 'CRITICAL';
+      return _isHindi ? '\u0917\u0902\u092d\u0940\u0930' : 'CRITICAL';
     }
-    return isHindi ? 'सामान्य' : 'NORMAL';
+    return _isHindi ? '\u0938\u093e\u092e\u093e\u0928\u094d\u092f' : 'NORMAL';
   }
 
   String _selectedEmergencyText(String type) {
-    final isHindi = Localizations.localeOf(context).languageCode == 'hi';
     final label = _emergencyDisplayLabel(type);
-    return isHindi ? '$label आपातकाल चुना गया' : '$label EMERGENCY SELECTED';
+    return _isHindi
+        ? '$label \u0906\u092a\u093e\u0924\u0915\u093e\u0932 \u091a\u0941\u0928\u093e \u0917\u092f\u093e'
+        : '$label EMERGENCY SELECTED';
   }
 
   void _handleEmergencySelection(String type) {
     setState(() => _selectedEmergencyType = type);
 
-    Future.delayed(const Duration(milliseconds: 200), () {
+    Future.delayed(const Duration(milliseconds: 220), () {
       _navigateToNextScreen(type);
     });
   }
@@ -83,7 +106,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
         context,
         MaterialPageRoute(
           builder: (_) => ConditionSelectionScreen(
-            emergencyType: "RED",
+            emergencyType: 'RED',
             selectedAmbulance: widget.selectedAmbulance,
             selectedDriver: widget.selectedDriver,
             staffName: widget.staffName,
@@ -94,7 +117,6 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
       return;
     }
 
-    // ✅ GREEN: FIRST Hospital Selection
     final Map<String, dynamic> dummyConditionForHeaderOnly = {
       'id': 'green_flow',
       'name': 'Green Flow',
@@ -106,7 +128,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => HospitalSelectionScreen(
-          emergencyType: "GREEN",
+          emergencyType: 'GREEN',
           condition: dummyConditionForHeaderOnly,
           selectedAmbulance: widget.selectedAmbulance,
           selectedDriver: widget.selectedDriver,
@@ -119,13 +141,12 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
 
     if (!mounted) return;
 
-    // ✅ hospital selected -> now ConditionSelectionScreen (patient + condition)
     if (selectedHospital != null) {
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => ConditionSelectionScreen(
-            emergencyType: "GREEN",
+            emergencyType: 'GREEN',
             selectedAmbulance: widget.selectedAmbulance,
             selectedDriver: widget.selectedDriver,
             staffName: widget.staffName,
@@ -142,6 +163,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
     required Color color,
     required bool isSelected,
     required bool isHovering,
+    required double size,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
@@ -161,88 +183,94 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
             _isHoveringGreen = false;
           }
         }),
-        child: Container(
-          width: 220,
-          height: 220,
-          margin: const EdgeInsets.symmetric(vertical: 20),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          width: size,
+          height: size,
+          margin: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(
-              radius: 0.8,
+              center: const Alignment(-0.22, -0.24),
+              radius: 0.92,
               colors: isSelected
-                  ? [
-                      color.withOpacity(0.9),
-                      color.withOpacity(0.6),
-                      color.withOpacity(0.3),
+                  ? <Color>[
+                      color.withOpacity(0.96),
+                      color.withOpacity(0.76),
+                      color.withOpacity(0.42),
                     ]
                   : isHovering
-                  ? [
-                      color.withOpacity(0.8),
-                      color.withOpacity(0.5),
-                      color.withOpacity(0.2),
+                  ? <Color>[
+                      color.withOpacity(0.88),
+                      color.withOpacity(0.62),
+                      color.withOpacity(0.32),
                     ]
-                  : [
-                      color.withOpacity(0.7),
-                      color.withOpacity(0.4),
-                      color.withOpacity(0.1),
+                  : <Color>[
+                      color.withOpacity(0.82),
+                      color.withOpacity(0.55),
+                      color.withOpacity(0.22),
                     ],
             ),
-            boxShadow: [
-              BoxShadow(
-                color: color.withOpacity(isSelected ? 0.6 : 0.35),
-                blurRadius: isSelected ? 30 : 22,
-                spreadRadius: isSelected ? 6 : 3,
-                offset: const Offset(0, 10),
-              ),
-            ],
             border: Border.all(
               color: isSelected
-                  ? Colors.white.withOpacity(0.85)
-                  : Colors.white.withOpacity(0.35),
+                  ? Colors.white.withOpacity(0.88)
+                  : Colors.white.withOpacity(0.36),
               width: isSelected ? 4 : 2,
             ),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: color.withOpacity(isSelected ? 0.56 : 0.34),
+                blurRadius: isSelected ? 34 : 22,
+                spreadRadius: isSelected ? 6 : 3,
+                offset: const Offset(0, 11),
+              ),
+            ],
           ),
           child: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+              children: <Widget>[
                 Icon(
                   type == 'RED' ? Icons.emergency : Icons.medical_services,
                   color: Colors.white,
-                  size: 60,
+                  size: size * 0.28,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: size * 0.06),
                 AppText(
                   _emergencyDisplayLabel(type),
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 32,
+                    fontSize: _isHindi ? size * 0.12 : size * 0.14,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: Localizations.localeOf(context).languageCode ==
-                            'hi'
-                        ? 0.0
-                        : 2,
+                    letterSpacing: _isHindi ? 0.0 : 1.5,
+                    fontFamily: _isHindi ? 'Hind' : null,
+                    fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
+                    height: _isHindi ? 1.34 : null,
+                    leadingDistribution: _isHindi
+                        ? TextLeadingDistribution.proportional
+                        : null,
                   ),
                 ),
-                if (isSelected) ...[
-                  const SizedBox(height: 10),
+                if (isSelected) ...<Widget>[
+                  SizedBox(height: size * 0.045),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
+                      horizontal: 12,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.16),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: Colors.white.withOpacity(0.7)),
                     ),
-                    child: const AppText(
-                      'SELECTED',
-                      style: TextStyle(
+                    child: AppText(
+                      _isHindi ? '\u091a\u092f\u0928\u093f\u0924' : 'SELECTED',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
                       ),
                     ),
                   ),
@@ -256,55 +284,197 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
   }
 
   Widget _buildTitle() {
-    final isHindi = Localizations.localeOf(context).languageCode == 'hi';
-
-    return Column(
-      children: [
-        AppText(
-          'Emergency Level',
-          style: TextStyle(
-            color: _lightGray,
-            fontSize: 32,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1,
-          ),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _isDarkMode
+              ? <Color>[
+                  Colors.white.withOpacity(0.08),
+                  Colors.white.withOpacity(0.03),
+                ]
+              : <Color>[
+                  Colors.white.withOpacity(0.97),
+                  Colors.white.withOpacity(0.86),
+                ],
         ),
-        const SizedBox(height: 10),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _glassBorder, width: 1.2),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: (_isDarkMode ? Colors.black : const Color(0xFF88ADCF))
+                .withOpacity(_isDarkMode ? 0.28 : 0.2),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Column(
+        children: <Widget>[
+          AppText(
+            _isHindi
+                ? '\u0906\u092a\u093e\u0924 \u0938\u094d\u0924\u0930'
+                : 'Emergency Level',
+            style: TextStyle(
+              color: _textPrimary,
+              fontSize: _isHindi ? 30 : 32,
+              fontWeight: FontWeight.w800,
+              letterSpacing: _isHindi ? 0.0 : 0.8,
+              fontFamily: _isHindi ? 'Hind' : null,
+              fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
+              height: _isHindi ? 1.34 : null,
+              leadingDistribution: _isHindi
+                  ? TextLeadingDistribution.proportional
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: 210,
+            height: 3,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(3),
+              gradient: LinearGradient(
+                colors: <Color>[
+                  _emergencyRed.withOpacity(0.75),
+                  _accentCyan.withOpacity(0.7),
+                  _successGreen.withOpacity(0.7),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 11),
+          AppText(
+            _isHindi
+                ? '\u0906\u092a\u093e\u0924\u0915\u093e\u0932 \u092a\u094d\u0930\u0915\u093e\u0930 \u091a\u0941\u0928\u0947\u0902'
+                : 'Select emergency type',
+            strutStyle: _isHindi
+                ? const StrutStyle(
+                    fontFamily: 'Hind',
+                    fontFamilyFallback: _hindiFontFallbacks,
+                    height: 1.38,
+                    leading: 0.1,
+                    forceStrutHeight: false,
+                  )
+                : null,
+            style: TextStyle(
+              color: _textSecondary,
+              fontSize: _isHindi ? 17 : 15.5,
+              fontWeight: FontWeight.w600,
+              fontFamily: _isHindi ? 'Hind' : null,
+              fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
+              height: _isHindi ? 1.38 : null,
+              letterSpacing: _isHindi ? 0.0 : 0.25,
+              leadingDistribution: _isHindi
+                  ? TextLeadingDistribution.proportional
+                  : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectionStatus() {
+    final bool isRed = _selectedEmergencyType == 'RED';
+
+    return Container(
+      margin: const EdgeInsets.only(top: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      decoration: BoxDecoration(
+        color: (isRed ? _emergencyRed : _successGreen).withOpacity(
+          _isDarkMode ? 0.12 : 0.1,
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: (isRed ? _emergencyRed : _successGreen).withOpacity(0.8),
+          width: 1.2,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(
+            Icons.check_circle,
+            color: isRed ? _emergencyRed : _successGreen,
+            size: 18,
+          ),
+          const SizedBox(width: 10),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 250),
+            child: AppText(
+              _selectedEmergencyText(_selectedEmergencyType!),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: _isDarkMode ? Colors.white : _lightTextPrimary,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                fontFamily: _isHindi ? 'Hind' : null,
+                fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
+                height: _isHindi ? 1.34 : null,
+                letterSpacing: _isHindi ? 0.0 : null,
+                leadingDistribution: _isHindi
+                    ? TextLeadingDistribution.proportional
+                    : null,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 17,
+            height: 17,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: isRed ? _emergencyRed : _successGreen,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBackgroundDecorations() {
+    return Stack(
+      children: <Widget>[
         Container(
-          width: 200,
-          height: 2,
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                _emergencyRed.withOpacity(0.5),
-                _successGreen.withOpacity(0.5),
-              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: _pageGradient,
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        AppText(
-          'Select Emergency Type',
-          strutStyle: isHindi
-              ? const StrutStyle(
-                  fontFamily: 'Hind',
-                  fontFamilyFallback: _hindiFontFallbacks,
-                  height: 1.4,
-                  leading: 0.12,
-                  forceStrutHeight: false,
-                )
-              : null,
-          style: TextStyle(
-            color: isHindi ? Colors.white : Colors.white70,
-            fontSize: isHindi ? 17 : 16,
-            fontWeight: isHindi ? FontWeight.w600 : FontWeight.w500,
-            fontFamily: isHindi ? 'Hind' : null,
-            fontFamilyFallback: isHindi ? _hindiFontFallbacks : null,
-            height: isHindi ? 1.4 : null,
-            letterSpacing: isHindi ? 0.0 : null,
-            leadingDistribution: isHindi
-                ? TextLeadingDistribution.proportional
-                : null,
+        Positioned(
+          top: -120,
+          left: -80,
+          child: Container(
+            width: 270,
+            height: 270,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+                _isDarkMode ? 0.1 : 0.12,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: -130,
+          right: -70,
+          child: Container(
+            width: 300,
+            height: 300,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+                _isDarkMode ? 0.08 : 0.11,
+              ),
+            ),
           ),
         ),
       ],
@@ -313,110 +483,97 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final bool useWideLayout = screenWidth >= 760;
+
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)],
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Top spacing
-            const SizedBox(height: 40),
+      backgroundColor: _isDarkMode ? _darkBg : _lightBg,
+      body: Stack(
+        children: <Widget>[
+          _buildBackgroundDecorations(),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Column(
+                children: <Widget>[
+                  _buildTitle(),
+                  const SizedBox(height: 4),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final double mobileCardSize =
+                            ((constraints.maxHeight - 44) / 2)
+                                .clamp(165.0, 240.0)
+                                .toDouble();
+                        final double cardSize = useWideLayout
+                            ? (screenWidth >= 980 ? 230 : 210)
+                            : mobileCardSize;
 
-            // Title section
-            _buildTitle(),
-
-            // Main content with flexible space
-            Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // RED Emergency Card
-                    _buildEmergencyCard(
-                      type: 'RED',
-                      color: _emergencyRed,
-                      isSelected: _selectedEmergencyType == 'RED',
-                      isHovering: _isHoveringRed,
-                      onTap: () => _handleEmergencySelection('RED'),
+                        return SizedBox(
+                          width: double.infinity,
+                          child: useWideLayout
+                              ? Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: <Widget>[
+                                    _buildEmergencyCard(
+                                      type: 'RED',
+                                      color: _emergencyRed,
+                                      isSelected:
+                                          _selectedEmergencyType == 'RED',
+                                      isHovering: _isHoveringRed,
+                                      size: cardSize,
+                                      onTap: () =>
+                                          _handleEmergencySelection('RED'),
+                                    ),
+                                    const SizedBox(width: 30),
+                                    _buildEmergencyCard(
+                                      type: 'GREEN',
+                                      color: _successGreen,
+                                      isSelected:
+                                          _selectedEmergencyType == 'GREEN',
+                                      isHovering: _isHoveringGreen,
+                                      size: cardSize,
+                                      onTap: () =>
+                                          _handleEmergencySelection('GREEN'),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceEvenly,
+                                  children: <Widget>[
+                                    _buildEmergencyCard(
+                                      type: 'RED',
+                                      color: _emergencyRed,
+                                      isSelected:
+                                          _selectedEmergencyType == 'RED',
+                                      isHovering: _isHoveringRed,
+                                      size: cardSize,
+                                      onTap: () =>
+                                          _handleEmergencySelection('RED'),
+                                    ),
+                                    _buildEmergencyCard(
+                                      type: 'GREEN',
+                                      color: _successGreen,
+                                      isSelected:
+                                          _selectedEmergencyType == 'GREEN',
+                                      isHovering: _isHoveringGreen,
+                                      size: cardSize,
+                                      onTap: () =>
+                                          _handleEmergencySelection('GREEN'),
+                                    ),
+                                  ],
+                                ),
+                        );
+                      },
                     ),
-
-                    const SizedBox(height: 40),
-
-                    // GREEN Emergency Card
-                    _buildEmergencyCard(
-                      type: 'GREEN',
-                      color: _successGreen,
-                      isSelected: _selectedEmergencyType == 'GREEN',
-                      isHovering: _isHoveringGreen,
-                      onTap: () => _handleEmergencySelection('GREEN'),
-                    ),
-                  ],
-                ),
+                  ),
+                  if (_selectedEmergencyType != null) _buildSelectionStatus(),
+                ],
               ),
             ),
-
-            // Selected Status (at bottom)
-            if (_selectedEmergencyType != null) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 40),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: _selectedEmergencyType == 'RED'
-                      ? _emergencyRed.withOpacity(0.1)
-                      : _successGreen.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: _selectedEmergencyType == 'RED'
-                        ? _emergencyRed
-                        : _successGreen,
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.check_circle,
-                      color: _selectedEmergencyType == 'RED'
-                          ? _emergencyRed
-                          : _successGreen,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 10),
-                    AppText(
-                      _selectedEmergencyText(_selectedEmergencyType!),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: _selectedEmergencyType == 'RED'
-                            ? _emergencyRed
-                            : _successGreen,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

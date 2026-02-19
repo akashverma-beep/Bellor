@@ -1,6 +1,8 @@
 import 'package:ambulance_app/localization/language_controller.dart';
 import 'package:ambulance_app/localization/language_scope.dart';
 import 'package:ambulance_app/screens/home_screen.dart';
+import 'package:ambulance_app/theme/theme_controller.dart';
+import 'package:ambulance_app/theme/theme_scope.dart';
 import 'package:ambulance_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -8,16 +10,26 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final languageController = await LanguageController.load();
-  runApp(BellorApp(languageController: languageController));
+  final themeController = await ThemeController.load();
+  runApp(
+    BellorApp(
+      languageController: languageController,
+      themeController: themeController,
+    ),
+  );
 }
 
 class BellorApp extends StatelessWidget {
-  const BellorApp({super.key, required this.languageController});
+  const BellorApp({
+    super.key,
+    required this.languageController,
+    required this.themeController,
+  });
 
-  static const String _hindiPrimaryFont = 'Noto Sans Devanagari';
-  static const List<String> _hindiFallbackFonts = <String>[
-    'Noto Sans Devanagari',
+  static const String _appPrimaryFont = 'Hind';
+  static const List<String> _appFontFallbacks = <String>[
     'Hind',
+    'Noto Sans Devanagari',
     'Kohinoor Devanagari',
     'Lohit Devanagari',
     'Nirmala UI',
@@ -26,6 +38,7 @@ class BellorApp extends StatelessWidget {
   ];
 
   final LanguageController languageController;
+  final ThemeController themeController;
 
   Color? _solidTextColor(Color? color, {required bool isHindi}) {
     if (!isHindi || color == null || color.a >= 0.999) {
@@ -52,9 +65,9 @@ class BellorApp extends StatelessWidget {
     final normalizedColor = _solidTextColor(style.color, isHindi: isHindi);
 
     return style.copyWith(
-      fontFamily: isHindi ? _hindiPrimaryFont : style.fontFamily,
+      fontFamily: isHindi ? _appPrimaryFont : style.fontFamily,
       fontFamilyFallback: isHindi
-          ? _hindiFallbackFonts
+          ? _appFontFallbacks
           : style.fontFamilyFallback,
       color: normalizedColor,
       height: normalizedHeight,
@@ -151,62 +164,68 @@ class BellorApp extends StatelessWidget {
     );
   }
 
-  ThemeData _buildTheme({required bool isHindi}) {
-    const englishPrimaryFont = 'Roboto';
-    final primaryFont = isHindi ? _hindiPrimaryFont : englishPrimaryFont;
-    final primaryFontFallbacks = isHindi
-        ? _hindiFallbackFonts
-        : const <String>[englishPrimaryFont];
-    final lineHeight = isHindi ? 1.32 : 1.2;
+  ThemeData _buildTheme(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    const lineHeight = 1.2;
 
     final base = ThemeData(
       colorScheme: ColorScheme.fromSeed(
         seedColor: const Color(0xFF0066CC),
-        brightness: Brightness.dark,
+        brightness: brightness,
       ),
       useMaterial3: true,
-      fontFamily: primaryFont,
+      fontFamily: _appPrimaryFont,
     );
 
     final localizedTextTheme = _applyLineHeight(
       base.textTheme.apply(
-        fontFamily: primaryFont,
-        fontFamilyFallback: primaryFontFallbacks,
+        fontFamily: _appPrimaryFont,
+        fontFamilyFallback: _appFontFallbacks,
       ),
       lineHeight,
-      isHindi: isHindi,
+      isHindi: false,
     );
     final localizedPrimaryTextTheme = _applyLineHeight(
       base.primaryTextTheme.apply(
-        fontFamily: primaryFont,
-        fontFamilyFallback: primaryFontFallbacks,
+        fontFamily: _appPrimaryFont,
+        fontFamilyFallback: _appFontFallbacks,
       ),
       lineHeight,
-      isHindi: isHindi,
+      isHindi: false,
     );
 
     final stableTextStyle = TextStyle(
       height: lineHeight,
-      leadingDistribution: isHindi
-          ? TextLeadingDistribution.proportional
-          : TextLeadingDistribution.even,
-      letterSpacing: isHindi ? 0.0 : null,
+      leadingDistribution: TextLeadingDistribution.even,
     );
 
     return base.copyWith(
       textTheme: localizedTextTheme,
       primaryTextTheme: localizedPrimaryTextTheme,
+      scaffoldBackgroundColor: isDark
+          ? const Color(0xFF0A192F)
+          : const Color(0xFFF2F7FF),
+      cardColor: isDark ? const Color(0xFF112240) : Colors.white,
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         hintStyle: _normalizeTextStyle(
           base.inputDecorationTheme.hintStyle ??
-              const TextStyle(color: Color(0xFFE3E8F0)),
+              TextStyle(
+                color: isDark
+                    ? const Color(0xFFE3E8F0)
+                    : const Color(0xFF5F7690),
+              ),
           lineHeight,
-          isHindi: isHindi,
+          isHindi: false,
         ),
         labelStyle: _normalizeTextStyle(
-          base.inputDecorationTheme.labelStyle ?? const TextStyle(),
+          base.inputDecorationTheme.labelStyle ??
+              TextStyle(
+                color: isDark
+                    ? const Color(0xFFE3E8F0)
+                    : const Color(0xFF34495E),
+              ),
           lineHeight,
-          isHindi: isHindi,
+          isHindi: false,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -223,27 +242,31 @@ class BellorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LanguageScope(
-      controller: languageController,
-      child: AnimatedBuilder(
-        animation: languageController,
-        builder: (context, _) {
-          final isHindi = languageController.isHindi;
-          return MaterialApp(
-            title: 'BELLOR Emergency System',
-            theme: _buildTheme(isHindi: isHindi),
-            locale: languageController.locale,
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            debugShowCheckedModeBanner: false,
-            home: const HomeScreen(),
-          );
-        },
+    return ThemeScope(
+      controller: themeController,
+      child: LanguageScope(
+        controller: languageController,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([languageController, themeController]),
+          builder: (context, _) {
+            return MaterialApp(
+              title: 'BELLOR Emergency System',
+              theme: _buildTheme(Brightness.light),
+              darkTheme: _buildTheme(Brightness.dark),
+              themeMode: themeController.themeMode,
+              locale: languageController.locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              debugShowCheckedModeBanner: false,
+              home: const HomeScreen(),
+            );
+          },
+        ),
       ),
     );
   }

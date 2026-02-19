@@ -2,12 +2,13 @@ import 'package:ambulance_app/localization/language_scope.dart';
 import 'package:flutter/material.dart';
 
 class AppText extends StatelessWidget {
-  static const double _hindiLineHeight = 1.32;
+  static const double _hindiLineHeight = 1.26;
   static const double _defaultLineHeight = 1.22;
-  static const String _hindiPrimaryFont = 'Noto Sans Devanagari';
+  static const double _hindiFontSizeBoost = 1.0;
+  static const String _hindiPrimaryFont = 'Hind';
   static const List<String> _hindiFontFallbacks = <String>[
-    'Noto Sans Devanagari',
     'Hind',
+    'Noto Sans Devanagari',
     'Kohinoor Devanagari',
     'Lohit Devanagari',
     'Nirmala UI',
@@ -83,6 +84,12 @@ class AppText extends StatelessWidget {
     final inheritedStyle = DefaultTextStyle.of(context).style;
     final effectiveStyle = inheritedStyle.merge(style);
     final effectiveLineHeight = effectiveStyle.height;
+    final hindiFontFamilyOverride = useHindiTypography
+        ? effectiveStyle.fontFamily
+        : null;
+    final hindiFallbackOverride = useHindiTypography
+        ? effectiveStyle.fontFamilyFallback
+        : null;
 
     final normalizedLetterSpacing = useHindiTypography
         ? 0.0
@@ -90,6 +97,10 @@ class AppText extends StatelessWidget {
     final normalizedColor = useHindiTypography
         ? _solidTextColor(effectiveStyle.color)
         : effectiveStyle.color;
+    final normalizedFontSize = effectiveStyle.fontSize == null
+        ? null
+        : effectiveStyle.fontSize! *
+              (useHindiTypography ? _hindiFontSizeBoost : 1.0);
 
     final normalizedHeight = useHindiTypography
         ? ((effectiveLineHeight == null ||
@@ -100,12 +111,14 @@ class AppText extends StatelessWidget {
 
     final resolvedStyle = effectiveStyle.copyWith(
       fontFamily: useHindiTypography
-          ? _hindiPrimaryFont
+          ? (hindiFontFamilyOverride ?? _hindiPrimaryFont)
           : effectiveStyle.fontFamily,
       fontFamilyFallback: useHindiTypography
-          ? _hindiFontFallbacks
+          ? (hindiFallbackOverride ?? _hindiFontFallbacks)
           : effectiveStyle.fontFamilyFallback,
       color: normalizedColor,
+      fontSize: normalizedFontSize,
+      fontWeight: effectiveStyle.fontWeight,
       height: normalizedHeight,
       letterSpacing: normalizedLetterSpacing,
       leadingDistribution:
@@ -119,12 +132,13 @@ class AppText extends StatelessWidget {
         strutStyle ??
         (useHindiTypography
             ? StrutStyle(
-                fontFamily: _hindiPrimaryFont,
-                fontFamilyFallback: _hindiFontFallbacks,
+                fontFamily: resolvedStyle.fontFamily ?? _hindiPrimaryFont,
+                fontFamilyFallback:
+                    resolvedStyle.fontFamilyFallback ?? _hindiFontFallbacks,
                 fontSize: resolvedStyle.fontSize,
                 height: resolvedStyle.height,
                 forceStrutHeight: false,
-                leading: 0.08,
+                leading: 0.0,
               )
             : StrutStyle.fromTextStyle(
                 resolvedStyle,

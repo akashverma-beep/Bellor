@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:ambulance_app/services/trip_api.dart';
 import 'active_trip_screen.dart';
@@ -59,6 +57,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   bool _isContinueVisible = false;
   bool _isLoading = false;
   bool _showOptionalFields = false;
+  bool _showValidationErrors = false;
   bool _isUuid(String s) {
     final r = RegExp(
       r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
@@ -129,8 +128,57 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   static const Color _warningAmber = Color(0xFFFFAA33);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
-  static final Color _glassWhite = Colors.white.withOpacity(0.08);
-  static final Color _glassBorder = Colors.white.withOpacity(0.19);
+  static const Color _lightBg = Color(0xFFF5FAFF);
+  static const Color _lightCardBg = Color(0xFFFFFFFF);
+  static const Color _lightTextPrimary = Color(0xFF123B61);
+  static const Color _lightTextSecondary = Color(0xFF4F6F8E);
+  static const Color _lightBorder = Color(0xFFCFE0F2);
+  static const List<String> _hindiFontFallbacks = <String>[
+    'Hind',
+    'Noto Sans Devanagari',
+    'Kohinoor Devanagari',
+    'Lohit Devanagari',
+    'Nirmala UI',
+    'Mangal',
+    'sans-serif',
+  ];
+
+  bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
+  Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
+  Color get _textSecondary =>
+      _isDarkMode ? Colors.white.withOpacity(0.74) : _lightTextSecondary;
+  Color get _glassWhite => _isDarkMode
+      ? Colors.white.withOpacity(0.08)
+      : Colors.white.withOpacity(0.9);
+  Color get _glassBorder => _isDarkMode
+      ? Colors.white.withOpacity(0.19)
+      : _lightBorder.withOpacity(0.95);
+  Color get _sectionCardColor =>
+      _isDarkMode ? _cardBg.withOpacity(0.56) : _lightCardBg.withOpacity(0.92);
+  Color get _inputFill =>
+      _isDarkMode ? Colors.white.withOpacity(0.05) : const Color(0xFFF7FBFF);
+  Color get _inputTextColor => _isDarkMode ? Colors.white : _lightTextPrimary;
+  Color get _inputHintColor => _isDarkMode
+      ? const Color(0xFFE3E8F0)
+      : _lightTextSecondary.withOpacity(0.9);
+  Color get _softShadow => _isDarkMode
+      ? Colors.black.withOpacity(0.22)
+      : const Color(0xFF8BAED0).withOpacity(0.2);
+  Color get _validationErrorColor =>
+      _isDarkMode ? const Color(0xFFFF8A8A) : const Color(0xFFD32F2F);
+  List<Color> get _pageGradient => _isDarkMode
+      ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
+      : <Color>[
+          const Color(0xFFF7FBFF),
+          const Color(0xFFEAF4FF),
+          const Color(0xFFDCEEFF),
+        ];
+  bool get _isPatientNameError =>
+      _showValidationErrors && _patientNameController.text.trim().isEmpty;
+  bool get _isRelativePhoneError =>
+      _showValidationErrors && _relativePhoneController.text.trim().length < 10;
+  bool get _isConditionError =>
+      _showValidationErrors && _selectedCondition == null;
 
   @override
   void initState() {
@@ -242,13 +290,20 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   String get _localizedEmergencyTypeLabel {
     final normalized = widget.emergencyType.trim().toUpperCase();
     if (!context.isHindi) {
-      return normalized;
+      switch (normalized) {
+        case 'RED':
+          return 'CRITICAL';
+        case 'GREEN':
+          return 'NORMAL';
+        default:
+          return normalized;
+      }
     }
     switch (normalized) {
       case 'RED':
-        return 'रेड';
+        return 'गंभीर';
       case 'GREEN':
-        return 'ग्रीन';
+        return 'सामान्य';
       default:
         return widget.emergencyType;
     }
@@ -291,11 +346,15 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
 
   Future<void> _handleContinue() async {
     if (!_isContinueVisible) {
+      setState(() {
+        _showValidationErrors = true;
+      });
       _showSnackBar('Please fill all required fields', _warningAmber);
       return;
     }
 
     setState(() {
+      _showValidationErrors = false;
       _isLoading = true;
     });
 
@@ -399,7 +458,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       }
 
       // ✅ Call backend: create trip
-      final pd = patientData ?? {};
+      final pd = patientData;
 
       final res = await TripApi.createTrip(
         emergencyLevel: widget.emergencyType,
@@ -511,7 +570,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     }
   }
 
-  void _showSnackBar(String message, Color color) {
+  void _showSnackBar(String message, Color _) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -541,7 +600,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             ),
           ],
         ),
-        backgroundColor: color,
+        backgroundColor: _warningAmber,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
@@ -552,6 +611,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   }
 
   Widget _buildHeader() {
+    final useHindiTypography = context.isHindi;
+
     return SlideTransition(
       position: _slideAnimation,
       child: FadeTransition(
@@ -560,13 +621,27 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                _primaryColor.withOpacity(0.2),
-                _accentCyan.withOpacity(0.1),
-              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: _isDarkMode
+                  ? <Color>[
+                      _primaryColor.withOpacity(0.2),
+                      _accentCyan.withOpacity(0.1),
+                    ]
+                  : <Color>[
+                      Colors.white.withOpacity(0.96),
+                      const Color(0xFFE9F5FF),
+                    ],
             ),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _glassBorder, width: 1),
+            border: Border.all(color: _glassBorder, width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: _softShadow,
+                blurRadius: 15,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -581,19 +656,17 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
                           colors: [
-                            _primaryColor.withOpacity(0.8),
-                            _secondaryBlue.withOpacity(0.6),
+                            _primaryColor.withOpacity(0.9),
+                            _secondaryBlue.withOpacity(0.72),
                           ],
                         ),
-                        boxShadow: widget.emergencyType == 'RED'
-                            ? [
-                                BoxShadow(
-                                  color: _primaryColor.withOpacity(0.5),
-                                  blurRadius: 15,
-                                  spreadRadius: 3,
-                                ),
-                              ]
-                            : null,
+                        boxShadow: [
+                          BoxShadow(
+                            color: _primaryColor.withOpacity(0.45),
+                            blurRadius: 14,
+                            spreadRadius: 2,
+                          ),
+                        ],
                       ),
                       child: Icon(
                         widget.emergencyType == 'RED'
@@ -606,64 +679,55 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   );
                 },
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (context.isHindi)
-                      Text(
+                    if (useHindiTypography)
+                      AppText(
                         context.tr(widget.staffRole),
-                        locale: const Locale('hi', 'IN'),
-                        style: const TextStyle(
-                          color: Color(0xFFF2F6FC),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.0,
-                          height: 1.18,
-                          fontFamily: 'Hind',
-                          fontFamilyFallback: <String>[
-                            'Hind',
-                            'Noto Sans Devanagari',
-                            'Kohinoor Devanagari',
-                            'Lohit Devanagari',
-                            'Nirmala UI',
-                            'Mangal',
-                            'sans-serif',
-                          ],
-                          leadingDistribution:
-                              TextLeadingDistribution.proportional,
-                        ),
-                        strutStyle: const StrutStyle(
-                          fontFamily: 'Hind',
-                          fontFamilyFallback: <String>[
-                            'Hind',
-                            'Noto Sans Devanagari',
-                            'Kohinoor Devanagari',
-                            'Lohit Devanagari',
-                            'Nirmala UI',
-                            'Mangal',
-                            'sans-serif',
-                          ],
-                          height: 1.18,
-                          leading: 0.0,
-                          forceStrutHeight: false,
-                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         textHeightBehavior: const TextHeightBehavior(
                           applyHeightToFirstAscent: true,
                           applyHeightToLastDescent: true,
                           leadingDistribution:
                               TextLeadingDistribution.proportional,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        strutStyle: const StrutStyle(
+                          fontFamily: 'Mukta',
+                          fontFamilyFallback: <String>[
+                            'NotoSansDevanagari',
+                            'Hind',
+                          ],
+                          height: 1.06,
+                          leading: 0.0,
+                          forceStrutHeight: true,
+                        ),
+                        style: TextStyle(
+                          color: _isDarkMode
+                              ? const Color(0xFFD8E4F1)
+                              : _lightTextSecondary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.0,
+                          height: 1.06,
+                          fontFamily: 'Mukta',
+                          fontFamilyFallback: const <String>[
+                            'NotoSansDevanagari',
+                            'Hind',
+                          ],
+                          leadingDistribution:
+                              TextLeadingDistribution.proportional,
+                        ),
                       )
                     else
                       AppText(
                         widget.staffRole.toUpperCase(),
-                        style: const TextStyle(
-                          color: Colors.white70,
+                        style: TextStyle(
+                          color: _textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 1.0,
@@ -676,10 +740,12 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                     const SizedBox(height: 4),
                     AppText(
                       widget.staffName,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: _textPrimary,
                         fontSize: 20,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
@@ -708,16 +774,19 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                             shape: BoxShape.circle,
                             color: _primaryColor,
                             boxShadow: [
-                              BoxShadow(color: _primaryColor, blurRadius: 8),
+                              BoxShadow(
+                                color: _primaryColor.withOpacity(0.65),
+                                blurRadius: 8,
+                              ),
                             ],
                           ),
                         ),
                         AppText(
                           _localizedEmergencyTypeLabel,
                           style: TextStyle(
-                            color: Colors.white,
+                            color: _textPrimary,
                             fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -726,10 +795,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   const SizedBox(height: 4),
                   AppText(
                     widget.selectedAmbulance['vehicle_number'] ?? 'AMB-001',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.7),
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: _textSecondary, fontSize: 12),
                   ),
                 ],
               ),
@@ -741,15 +807,17 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   }
 
   Widget _buildPatientDetailsSection() {
+    final useHindiTypography = context.isHindi;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _cardBg.withOpacity(0.5),
+        color: _sectionCardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _glassBorder, width: 1),
+        border: Border.all(color: _glassBorder, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: _softShadow,
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
@@ -767,12 +835,23 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppText(
-                      'Patient Details',
+                    AppText(
+                      useHindiTypography
+                          ? '\u0930\u094b\u0917\u0940 \u0935\u093f\u0935\u0930\u0923'
+                          : 'Patient Details',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: _textPrimary,
                         fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: useHindiTypography ? 'Hind' : null,
+                        fontFamilyFallback: useHindiTypography
+                            ? _hindiFontFallbacks
+                            : null,
+                        height: useHindiTypography ? 1.3 : null,
+                        letterSpacing: useHindiTypography ? 0.0 : null,
+                        leadingDistribution: useHindiTypography
+                            ? TextLeadingDistribution.proportional
+                            : null,
                       ),
                     ),
                   ],
@@ -785,9 +864,11 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: AppText(
-                  context.isHindi ? 'आवश्यक' : 'REQUIRED',
+                  context.isHindi
+                      ? '\u0906\u0935\u0936\u094d\u092f\u0915'
+                      : 'REQUIRED',
                   style: TextStyle(
-                    color: Colors.white70,
+                    color: _textSecondary,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                   ),
@@ -803,6 +884,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             label: 'Patient Name *',
             hintText: context.tr('Enter patient full name'),
             icon: Icons.badge_outlined,
+            hasError: _isPatientNameError,
             onChanged: (_) => _validateForm(),
           ),
           const SizedBox(height: 16),
@@ -815,6 +897,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             icon: Icons.phone_outlined,
             keyboardType: TextInputType.phone,
             maxLength: 10,
+            hasError: _isRelativePhoneError,
             onChanged: (_) => _validateForm(),
           ),
 
@@ -829,7 +912,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   Widget _buildOptionalFieldsExpander() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: _isDarkMode
+            ? Colors.white.withOpacity(0.03)
+            : Colors.white.withOpacity(0.72),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: _glassBorder),
       ),
@@ -845,7 +930,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.05),
+                color: _isDarkMode
+                    ? Colors.white.withOpacity(0.05)
+                    : Colors.white.withOpacity(0.86),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(12),
                   topRight: const Radius.circular(12),
@@ -861,7 +948,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                 children: [
                   Icon(
                     _showOptionalFields ? Icons.expand_less : Icons.expand_more,
-                    color: Colors.white.withOpacity(0.7),
+                    color: _textSecondary,
                     size: 20,
                   ),
                   const SizedBox(width: 8),
@@ -870,10 +957,10 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                       widget.emergencyType == 'RED'
                           ? "FILL OTHER"
                           : "FILL OTHER",
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: _textPrimary,
                         letterSpacing: 0.5,
                       ),
                       textAlign: TextAlign.center,
@@ -887,13 +974,17 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.1),
+                      color: _isDarkMode
+                          ? Colors.white.withOpacity(0.1)
+                          : const Color(0xFFE9F4FF),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: AppText(
-                      context.isHindi ? 'वैकल्पिक' : 'OPTIONAL',
+                      context.isHindi
+                          ? '\u0935\u0948\u0915\u0932\u094d\u092a\u093f\u0915'
+                          : 'OPTIONAL',
                       style: TextStyle(
-                        color: Colors.white54,
+                        color: _textSecondary,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
@@ -1019,25 +1110,47 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     TextInputType keyboardType = TextInputType.text,
     int maxLines = 1,
     int? maxLength,
+    bool hasError = false,
     void Function(String)? onChanged,
   }) {
+    final useHindiTypography = context.isHindi;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppText(
           label,
           style: TextStyle(
-            color: Colors.white.withOpacity(0.8),
+            color: hasError ? _validationErrorColor : _textSecondary,
             fontSize: 14,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
+            fontFamily: useHindiTypography ? 'Hind' : null,
+            fontFamilyFallback: useHindiTypography ? _hindiFontFallbacks : null,
+            height: useHindiTypography ? 1.32 : null,
+            letterSpacing: useHindiTypography ? 0.0 : null,
+            leadingDistribution: useHindiTypography
+                ? TextLeadingDistribution.proportional
+                : null,
           ),
         ),
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: _inputFill,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _glassBorder),
+            border: Border.all(
+              color: hasError ? _validationErrorColor : _glassBorder,
+              width: hasError ? 1.8 : 1,
+            ),
+            boxShadow: hasError
+                ? [
+                    BoxShadow(
+                      color: _validationErrorColor.withOpacity(0.14),
+                      blurRadius: 10,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : null,
           ),
           child: TextField(
             controller: controller,
@@ -1045,11 +1158,26 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             maxLines: maxLines,
             maxLength: maxLength,
             onChanged: onChanged,
-            style: const TextStyle(color: Colors.white, fontSize: 16),
+            style: TextStyle(
+              color: _inputTextColor,
+              fontSize: 16,
+              fontFamily: useHindiTypography ? 'Hind' : null,
+              fontFamilyFallback: useHindiTypography
+                  ? _hindiFontFallbacks
+                  : null,
+              height: useHindiTypography ? 1.34 : null,
+              letterSpacing: useHindiTypography ? 0.0 : null,
+              leadingDistribution: useHindiTypography
+                  ? TextLeadingDistribution.proportional
+                  : null,
+            ),
             decoration: InputDecoration(
               hintText: hintText,
-              hintStyle: const TextStyle(color: Color(0xFFE3E8F0)),
-              prefixIcon: Icon(icon, color: Colors.white.withOpacity(0.7)),
+              hintStyle: TextStyle(color: _inputHintColor),
+              prefixIcon: Icon(
+                icon,
+                color: hasError ? _validationErrorColor : _textSecondary,
+              ),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
@@ -1076,9 +1204,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         height: isHindiTypography ? 48 : 45,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected
-              ? _primaryColor.withOpacity(0.3)
-              : Colors.white.withOpacity(0.05),
+          color: isSelected ? _primaryColor.withOpacity(0.3) : _inputFill,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? _primaryColor : _glassBorder,
@@ -1090,7 +1216,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
           children: [
             Icon(
               icon,
-              color: isSelected ? Colors.white : Colors.white70,
+              color: isSelected ? Colors.white : _textSecondary,
               size: 18,
             ),
             const SizedBox(width: 6),
@@ -1099,7 +1225,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               maxLines: 1,
               overflow: TextOverflow.fade,
               style: TextStyle(
-                color: Colors.white,
+                color: isSelected ? Colors.white : _textPrimary,
                 fontSize: isHindiTypography ? 15 : 14,
                 fontWeight: isHindiTypography
                     ? (isSelected ? FontWeight.w600 : FontWeight.w500)
@@ -1134,6 +1260,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   }
 
   Widget _buildConditionDropdown() {
+    final useHindiTypography = context.isHindi;
+    final showConditionError = _isConditionError;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1142,14 +1271,16 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
           children: [
             Icon(
               Icons.medical_services_outlined,
-              color: _primaryColor,
+              color: showConditionError ? _validationErrorColor : _primaryColor,
               size: 20,
             ),
             const SizedBox(width: 8),
-            const AppText(
+            AppText(
               'Select Condition *',
               style: TextStyle(
-                color: Colors.white,
+                color: showConditionError
+                    ? _validationErrorColor
+                    : _textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -1161,26 +1292,35 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         // Search Field
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: _inputFill,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _glassBorder),
+            border: Border.all(
+              color: showConditionError ? _validationErrorColor : _glassBorder,
+              width: showConditionError ? 1.8 : 1,
+            ),
           ),
           child: TextField(
             controller: _searchController,
-            style: const TextStyle(color: Colors.white, fontSize: 16),
+            style: TextStyle(
+              color: _inputTextColor,
+              fontSize: 16,
+              fontFamily: useHindiTypography ? 'Hind' : null,
+              fontFamilyFallback: useHindiTypography
+                  ? _hindiFontFallbacks
+                  : null,
+              height: useHindiTypography ? 1.34 : null,
+              letterSpacing: useHindiTypography ? 0.0 : null,
+              leadingDistribution: useHindiTypography
+                  ? TextLeadingDistribution.proportional
+                  : null,
+            ),
             decoration: InputDecoration(
               hintText: context.tr('Search conditions...'),
-              hintStyle: const TextStyle(color: Color(0xFFE3E8F0)),
-              prefixIcon: Icon(
-                Icons.search,
-                color: Colors.white.withOpacity(0.7),
-              ),
+              hintStyle: TextStyle(color: _inputHintColor),
+              prefixIcon: Icon(Icons.search, color: _textSecondary),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
-                      icon: Icon(
-                        Icons.clear,
-                        color: Colors.white.withOpacity(0.7),
-                      ),
+                      icon: Icon(Icons.clear, color: _textSecondary),
                       onPressed: () {
                         _searchController.clear();
                         setState(() {
@@ -1202,28 +1342,28 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         // Dropdown Container
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: _inputFill,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _glassBorder),
+            border: Border.all(
+              color: showConditionError ? _validationErrorColor : _glassBorder,
+              width: showConditionError ? 1.8 : 1,
+            ),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: _selectedCondition,
               isExpanded: true,
-              icon: Icon(
-                Icons.arrow_drop_down,
-                color: Colors.white.withOpacity(0.7),
-              ),
+              icon: Icon(Icons.arrow_drop_down, color: _textSecondary),
               iconSize: 30,
               elevation: 16,
-              style: const TextStyle(color: Colors.white, fontSize: 16),
-              dropdownColor: _cardBg,
+              style: TextStyle(color: _inputTextColor, fontSize: 16),
+              dropdownColor: _isDarkMode ? _cardBg : _lightCardBg,
               borderRadius: BorderRadius.circular(12),
               hint: Padding(
                 padding: const EdgeInsets.only(left: 16),
                 child: AppText(
                   'Select a condition',
-                  style: TextStyle(color: Colors.white.withOpacity(0.5)),
+                  style: TextStyle(color: _inputHintColor),
                 ),
               ),
               items: _filteredConditions.map((condition) {
@@ -1244,7 +1384,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                         const SizedBox(width: 12),
                         AppText(
                           condition['name'],
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(color: _inputTextColor),
                         ),
                       ],
                     ),
@@ -1274,8 +1414,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   _currentConditions.firstWhere(
                     (c) => c['id'] == _selectedCondition,
                   )['name'],
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: _textPrimary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -1297,7 +1437,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     } else if (widget.emergencyType == 'GREEN' && !_showPatientForm) {
       buttonText = "SELECT HOSPITAL & CONTINUE";
     } else {
-      buttonText = "CREATE GREEN TRIP";
+      buttonText = "CREATE NORMAL TRIP";
     }
 
     return Stack(
@@ -1323,17 +1463,23 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: isButtonEnabled
-                      ? [_primaryColor, _primaryColor.withOpacity(0.8)]
+                      ? <Color>[_primaryColor, _primaryColor.withOpacity(0.8)]
                       : [
-                          Colors.grey.withOpacity(0.3),
-                          Colors.grey.withOpacity(0.2),
+                          _isDarkMode
+                              ? Colors.grey.withOpacity(0.3)
+                              : const Color(0xFFB6CADB),
+                          _isDarkMode
+                              ? Colors.grey.withOpacity(0.2)
+                              : const Color(0xFF9FBAD0),
                         ],
                 ),
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: isButtonEnabled
                     ? [
                         BoxShadow(
-                          color: _primaryColor.withOpacity(0.5),
+                          color: _primaryColor.withOpacity(
+                            _isDarkMode ? 0.5 : 0.36,
+                          ),
                           blurRadius: 20,
                           spreadRadius: 3,
                           offset: const Offset(0, 8),
@@ -1343,7 +1489,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                 border: Border.all(
                   color: isButtonEnabled
                       ? _primaryColor.withOpacity(0.5)
-                      : Colors.grey.withOpacity(0.3),
+                      : (_isDarkMode
+                            ? Colors.grey.withOpacity(0.3)
+                            : const Color(0xFF97B2C9)),
                   width: 1,
                 ),
               ),
@@ -1369,7 +1517,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                                 fontWeight: FontWeight.bold,
                                 color: isButtonEnabled
                                     ? Colors.white
-                                    : Colors.white.withOpacity(0.5),
+                                    : (_isDarkMode
+                                          ? Colors.white.withOpacity(0.5)
+                                          : _lightTextPrimary.withOpacity(0.6)),
                                 letterSpacing: 0.5,
                               ),
                               textAlign: TextAlign.center,
@@ -1380,7 +1530,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                             Icons.arrow_forward,
                             color: isButtonEnabled
                                 ? Colors.white
-                                : Colors.white.withOpacity(0.5),
+                                : (_isDarkMode
+                                      ? Colors.white.withOpacity(0.5)
+                                      : _lightTextPrimary.withOpacity(0.6)),
                             size: 20,
                           ),
                         ],
@@ -1396,7 +1548,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                color: Colors.black.withOpacity(0.3),
+                color: (_isDarkMode ? Colors.black : const Color(0xFF5F86AA))
+                    .withOpacity(0.26),
               ),
             ),
           ),
@@ -1405,6 +1558,10 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   }
 
   void _showFillDetailsMessage() {
+    setState(() {
+      _showValidationErrors = true;
+    });
+
     // Count missing fields
     int missingCount = 0;
 
@@ -1494,8 +1651,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                 ),
                 child: AppText(
                   missingCount.toString(),
-                  style: const TextStyle(
-                    color: Colors.red,
+                  style: TextStyle(
+                    color: _warningAmber,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1504,7 +1661,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             ],
           ),
         ),
-        backgroundColor: const Color(0xFFD32F2F),
+        backgroundColor: _warningAmber,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         margin: EdgeInsets.only(
@@ -1520,23 +1677,45 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // 1. Isko TRUE karein taaki Flutter native handling kare
       resizeToAvoidBottomInset: true,
-      backgroundColor: _darkBg,
+      backgroundColor: _isDarkMode ? _darkBg : _lightBg,
       body: Stack(
         children: [
-          // FIXED BACKGROUND
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    _darkBg,
-                    const Color(0xFF0D1B2A),
-                    const Color(0xFF1B263B),
-                  ],
+                  colors: _pageGradient,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: -120,
+            left: -80,
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+                  _isDarkMode ? 0.1 : 0.12,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -120,
+            right: -60,
+            child: Container(
+              width: 280,
+              height: 280,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+                  _isDarkMode ? 0.08 : 0.1,
                 ),
               ),
             ),
@@ -1545,32 +1724,36 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
           if (widget.emergencyType == 'RED') _buildEmergencyGlowLogic(),
 
           SafeArea(
-            child: Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    // BouncingScrollPhysics se ios jaisa smooth feel aata hai
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 24,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 24,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildHeader(),
+                            const SizedBox(height: 24),
+                            _buildPatientDetailsSection(),
+                            const SizedBox(height: 24),
+                            _buildConditionDropdown(),
+                            const SizedBox(height: 34),
+                            _buildContinueButton(),
+                            const SizedBox(height: 20),
+                          ],
+                        ),
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildHeader(),
-                        const SizedBox(height: 24),
-                        _buildPatientDetailsSection(),
-                        const SizedBox(height: 24),
-                        _buildConditionDropdown(),
-                        const SizedBox(height: 40),
-                        _buildContinueButton(),
-                        const SizedBox(height: 20),
-                      ],
-                    ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ],
