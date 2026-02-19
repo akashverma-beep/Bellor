@@ -13,7 +13,10 @@ const env = {
   NODE_ENV: process.env.NODE_ENV || "development",
   PORT: parseInt(process.env.PORT || "5000", 10),
 
-  CORS_ORIGIN: process.env.CORS_ORIGIN || "*",
+  CORS_ORIGIN: process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map(s => s.trim())
+  : ["http://localhost:3000"],
+
 
   DB_HOST: required("DB_HOST"),
   DB_PORT: parseInt(process.env.DB_PORT || "5432", 10),
