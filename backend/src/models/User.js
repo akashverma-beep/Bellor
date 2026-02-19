@@ -57,4 +57,43 @@ User.beforeUpdate(async (user) => {
   }
 });
 
+// keep denormalized fields in role profiles in sync when user changes
+User.afterUpdate(async (user) => {
+  const { DoctorProfile, HospitalStaff, Relative, AmbulanceStaff } = sequelize.models;
+  const updates = [];
+
+  const commonPayload = {
+    name: user.name,
+    phone: user.phone,
+    email: user.email,
+    is_active: user.is_active,
+  };
+
+  if (DoctorProfile) {
+    const docPayload = {
+      doctor_name: user.name,
+      doctor_mobile_no: user.phone,
+      email: user.email,
+      is_active: user.is_active,
+    };
+    updates.push(DoctorProfile.update(docPayload, { where: { user_id: user.id } }));
+  }
+  if (HospitalStaff) updates.push(HospitalStaff.update(commonPayload, { where: { user_id: user.id } }));
+  if (AmbulanceStaff) updates.push(AmbulanceStaff.update(commonPayload, { where: { user_id: user.id } }));
+
+  if (Relative) {
+    const relPayload = {
+      relative_name: user.name,
+      relative_mobile_no: user.phone,
+      email: user.email,
+      is_active: user.is_active,
+    };
+    updates.push(Relative.update(relPayload, { where: { user_id: user.id } }));
+  }
+
+  if (updates.length) {
+    await Promise.all(updates);
+  }
+});
+
 module.exports = User;

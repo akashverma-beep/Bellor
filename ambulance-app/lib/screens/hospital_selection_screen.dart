@@ -65,6 +65,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   double? _lng;
   bool _isLoading = true;
   bool _isSearching = false;
+  bool _showHospitalSelectionError = false;
 
   // Filter options
   final List<String> _hospitalTypes = [
@@ -97,11 +98,16 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   static const Color _primaryBlue = Color(0xFF0066CC);
   static const Color _secondaryBlue = Color(0xFF0099FF);
   static const Color _accentCyan = Color(0xFF00D4FF);
-  static const Color _emergencyRed = Color(0xFFFF3366);
   static const Color _successGreen = Color(0xFF00CC88);
   static const Color _warningAmber = Color(0xFFFFAA33);
+  static const Color _validationRed = Color(0xFFD32F2F);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
+  static const Color _lightBg = Color(0xFFF5FAFF);
+  static const Color _lightCardBg = Color(0xFFFFFFFF);
+  static const Color _lightTextPrimary = Color(0xFF123B61);
+  static const Color _lightTextSecondary = Color(0xFF4F6F8E);
+  static const Color _lightBorder = Color(0xFFCFE0F2);
   static const List<String> _hindiFontFallbacks = <String>[
     'Hind',
     'Noto Sans Devanagari',
@@ -111,8 +117,35 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     'Mangal',
     'sans-serif',
   ];
-  static final Color _glassWhite = Colors.white.withOpacity(0.08);
-  static final Color _glassBorder = Colors.white.withOpacity(0.19);
+
+  bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
+  Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
+  Color get _textSecondary =>
+      _isDarkMode ? Colors.white.withOpacity(0.74) : _lightTextSecondary;
+  Color get _glassWhite => _isDarkMode
+      ? Colors.white.withOpacity(0.08)
+      : Colors.white.withOpacity(0.92);
+  Color get _glassBorder => _isDarkMode
+      ? Colors.white.withOpacity(0.19)
+      : _lightBorder.withOpacity(0.95);
+  Color get _sectionCardColor =>
+      _isDarkMode ? _cardBg.withOpacity(0.56) : _lightCardBg.withOpacity(0.92);
+  Color get _inputFill =>
+      _isDarkMode ? Colors.white.withOpacity(0.05) : const Color(0xFFF7FBFF);
+  Color get _inputTextColor => _isDarkMode ? Colors.white : _lightTextPrimary;
+  Color get _inputHintColor => _isDarkMode
+      ? const Color(0xFFE3E8F0)
+      : _lightTextSecondary.withOpacity(0.9);
+  Color get _softShadow => _isDarkMode
+      ? Colors.black.withOpacity(0.22)
+      : const Color(0xFF8BAED0).withOpacity(0.2);
+  List<Color> get _pageGradient => _isDarkMode
+      ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
+      : <Color>[
+          const Color(0xFFF7FBFF),
+          const Color(0xFFEAF4FF),
+          const Color(0xFFDCEEFF),
+        ];
 
   @override
   void initState() {
@@ -525,11 +558,15 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   void _selectHospital(Map<String, dynamic> hospital) {
     setState(() {
       _selectedHospital = hospital;
+      _showHospitalSelectionError = false;
     });
   }
 
   Future<void> _handleContinue() async {
     if (_selectedHospital == null) {
+      setState(() {
+        _showHospitalSelectionError = true;
+      });
       _showSnackBar('Please select a hospital', _warningAmber);
       return;
     }
@@ -549,7 +586,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     Navigator.pop(context, hospitalData);
   }
 
-  void _showSnackBar(String message, Color color) {
+  void _showSnackBar(String message, Color _) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -579,7 +616,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
             ),
           ],
         ),
-        backgroundColor: color,
+        backgroundColor: _warningAmber,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
@@ -592,13 +629,20 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   String _localizedEmergencyTypeLabel(String emergencyType) {
     final normalized = emergencyType.trim().toUpperCase();
     if (!context.isHindi) {
-      return normalized;
+      switch (normalized) {
+        case 'RED':
+          return 'CRITICAL';
+        case 'GREEN':
+          return 'NORMAL';
+        default:
+          return normalized;
+      }
     }
     switch (normalized) {
       case 'GREEN':
-        return 'ग्रीन';
+        return 'सामान्य';
       case 'RED':
-        return 'रेड';
+        return 'गंभीर';
       default:
         return emergencyType;
     }
@@ -609,6 +653,9 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     final emergencyTypeLabel = _localizedEmergencyTypeLabel(
       widget.emergencyType,
     );
+    final gradientColors = _isDarkMode
+        ? <Color>[_successGreen.withOpacity(0.2), _accentCyan.withOpacity(0.1)]
+        : <Color>[Colors.white.withOpacity(0.92), const Color(0xFFE9F4FF)];
     return SlideTransition(
       position: _slideAnimation,
       child: FadeTransition(
@@ -616,14 +663,17 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                _successGreen.withOpacity(0.2),
-                _accentCyan.withOpacity(0.1),
-              ],
-            ),
+            gradient: LinearGradient(colors: gradientColors),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _glassBorder, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: _softShadow,
+                blurRadius: 22,
+                spreadRadius: 1,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -637,6 +687,15 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                       _secondaryBlue.withOpacity(0.6),
                     ],
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _successGreen.withOpacity(
+                        _isDarkMode ? 0.35 : 0.24,
+                      ),
+                      blurRadius: 20,
+                      spreadRadius: 1,
+                    ),
+                  ],
                 ),
                 child: Icon(
                   widget.condition['icon'] ?? Icons.local_hospital,
@@ -651,41 +710,48 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (isHindiTypography)
-                      Text(
+                      AppText(
                         context.tr(widget.staffRole),
-                        locale: const Locale('hi', 'IN'),
-                        style: const TextStyle(
-                          color: Color(0xFFF2F6FC),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.0,
-                          height: 1.18,
-                          fontFamily: 'Hind',
-                          fontFamilyFallback: _hindiFontFallbacks,
-                          leadingDistribution:
-                              TextLeadingDistribution.proportional,
-                        ),
-                        strutStyle: const StrutStyle(
-                          fontFamily: 'Hind',
-                          fontFamilyFallback: _hindiFontFallbacks,
-                          height: 1.18,
-                          leading: 0.0,
-                          forceStrutHeight: false,
-                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         textHeightBehavior: const TextHeightBehavior(
                           applyHeightToFirstAscent: true,
                           applyHeightToLastDescent: true,
                           leadingDistribution:
                               TextLeadingDistribution.proportional,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        strutStyle: const StrutStyle(
+                          fontFamily: 'Mukta',
+                          fontFamilyFallback: <String>[
+                            'NotoSansDevanagari',
+                            'Hind',
+                          ],
+                          height: 1.06,
+                          leading: 0.0,
+                          forceStrutHeight: true,
+                        ),
+                        style: TextStyle(
+                          color: _isDarkMode
+                              ? const Color(0xFFD8E4F1)
+                              : _lightTextSecondary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.0,
+                          height: 1.06,
+                          fontFamily: 'Mukta',
+                          fontFamilyFallback: const <String>[
+                            'NotoSansDevanagari',
+                            'Hind',
+                          ],
+                          leadingDistribution:
+                              TextLeadingDistribution.proportional,
+                        ),
                       )
                     else
                       AppText(
                         widget.staffRole.toUpperCase(),
-                        style: const TextStyle(
-                          color: Colors.white70,
+                        style: TextStyle(
+                          color: _textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 1.0,
@@ -698,8 +764,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                     const SizedBox(height: 4),
                     AppText(
                       widget.staffName,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: _textPrimary,
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
@@ -737,8 +803,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         ),
                         AppText(
                           emergencyTypeLabel,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: _textPrimary,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -749,10 +815,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   const SizedBox(height: 4),
                   AppText(
                     widget.selectedAmbulance['vehicle_number'] ?? 'AMB-001',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.7),
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: _textSecondary, fontSize: 12),
                   ),
                 ],
               ),
@@ -770,23 +833,28 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
         opacity: _fadeAnimation,
         child: Container(
           decoration: BoxDecoration(
-            color: _glassWhite,
+            color: _sectionCardColor,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: _glassBorder, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: _softShadow,
+                blurRadius: 14,
+                spreadRadius: 0.4,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
           child: Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _searchController,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: _inputTextColor),
                   decoration: InputDecoration(
                     hintText: context.tr('Search hospitals...'),
-                    hintStyle: const TextStyle(color: Color(0xFFE3E8F0)),
-                    prefixIcon: Icon(
-                      Icons.search,
-                      color: Colors.white.withOpacity(0.7),
-                    ),
+                    hintStyle: TextStyle(color: _inputHintColor),
+                    prefixIcon: Icon(Icons.search, color: _textSecondary),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -805,14 +873,12 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                     gradient: LinearGradient(
                       colors: _showFilters
                           ? [_successGreen, _successGreen.withOpacity(0.7)]
-                          : [_glassWhite, _glassWhite],
+                          : [_inputFill, _inputFill],
                     ),
                   ),
                   child: Icon(
                     Icons.filter_list,
-                    color: _showFilters
-                        ? Colors.white
-                        : Colors.white.withOpacity(0.7),
+                    color: _showFilters ? Colors.white : _textSecondary,
                     size: 20,
                   ),
                 ),
@@ -834,9 +900,17 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
           margin: const EdgeInsets.only(top: 16),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: _cardBg.withOpacity(0.9),
+            color: _sectionCardColor,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _glassBorder, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: _softShadow,
+                blurRadius: 18,
+                spreadRadius: 0.4,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -881,10 +955,14 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: _successGreen.withOpacity(0.2),
+                        color: _successGreen.withOpacity(
+                          _isDarkMode ? 0.2 : 0.12,
+                        ),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: _successGreen.withOpacity(0.3),
+                          color: _successGreen.withOpacity(
+                            _isDarkMode ? 0.32 : 0.22,
+                          ),
                         ),
                       ),
                       child: Row(
@@ -923,8 +1001,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
       children: [
         AppText(
           title,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: _textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -945,8 +1023,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? _successGreen.withOpacity(0.3)
-                      : _glassWhite,
+                      ? _successGreen.withOpacity(_isDarkMode ? 0.3 : 0.14)
+                      : _inputFill,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isSelected ? _successGreen : _glassBorder,
@@ -963,8 +1041,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                       option,
                       style: TextStyle(
                         color: isSelected
-                            ? Colors.white
-                            : Colors.white.withOpacity(0.8),
+                            ? (_isDarkMode ? Colors.white : _successGreen)
+                            : _textSecondary,
                         fontSize: 12,
                         fontWeight: isSelected
                             ? FontWeight.w600
@@ -984,6 +1062,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   Widget _buildHospitalCard(Map<String, dynamic> hospital) {
     final useHindiTypography = context.isHindi;
     bool isSelected = _selectedHospital?['id'] == hospital['id'];
+    final showSelectionError =
+        _showHospitalSelectionError && _selectedHospital == null;
     IconData icon = hospital['icon'] as IconData;
     Color cardColor = hospital['color'] as Color;
 
@@ -1002,16 +1082,25 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                 end: Alignment.bottomRight,
                 colors: isSelected
                     ? [
-                        cardColor.withOpacity(0.3),
-                        cardColor.withOpacity(0.1),
-                        _cardBg.withOpacity(0.5),
+                        cardColor.withOpacity(_isDarkMode ? 0.3 : 0.18),
+                        cardColor.withOpacity(_isDarkMode ? 0.1 : 0.08),
+                        _isDarkMode
+                            ? _cardBg.withOpacity(0.5)
+                            : _lightCardBg.withOpacity(0.95),
                       ]
-                    : [_cardBg, _cardBg.withOpacity(0.7)],
+                    : [
+                        _isDarkMode ? _cardBg : _sectionCardColor,
+                        _isDarkMode
+                            ? _cardBg.withOpacity(0.7)
+                            : _lightCardBg.withOpacity(0.98),
+                      ],
               ),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: isSelected ? cardColor : _glassBorder,
-                width: isSelected ? 2 : 1,
+                color: isSelected
+                    ? cardColor
+                    : (showSelectionError ? _validationRed : _glassBorder),
+                width: isSelected ? 2 : (showSelectionError ? 1.6 : 1),
               ),
               boxShadow: isSelected
                   ? [
@@ -1022,9 +1111,18 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         offset: const Offset(0, 8),
                       ),
                     ]
+                  : showSelectionError
+                  ? [
+                      BoxShadow(
+                        color: _validationRed.withOpacity(0.14),
+                        blurRadius: 12,
+                        spreadRadius: 1,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
                   : [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
+                        color: _softShadow,
                         blurRadius: 10,
                         spreadRadius: 1,
                         offset: const Offset(0, 4),
@@ -1079,8 +1177,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                               children: [
                                 AppText(
                                   hospital['name'],
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: _textPrimary,
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -1100,13 +1198,15 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                         ),
                                         margin: const EdgeInsets.only(right: 4),
                                         decoration: BoxDecoration(
-                                          color: _successGreen.withOpacity(0.2),
+                                          color: _successGreen.withOpacity(
+                                            _isDarkMode ? 0.2 : 0.12,
+                                          ),
                                           borderRadius: BorderRadius.circular(
                                             4,
                                           ),
                                           border: Border.all(
                                             color: _successGreen.withOpacity(
-                                              0.3,
+                                              _isDarkMode ? 0.3 : 0.2,
                                             ),
                                           ),
                                         ),
@@ -1131,14 +1231,14 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                       ),
                                       margin: const EdgeInsets.only(right: 4),
                                       decoration: BoxDecoration(
-                                        color: _glassWhite,
+                                        color: _inputFill,
                                         borderRadius: BorderRadius.circular(4),
                                         border: Border.all(color: _glassBorder),
                                       ),
                                       child: AppText(
                                         hospital['type'],
                                         style: TextStyle(
-                                          color: Colors.white.withOpacity(0.8),
+                                          color: _textSecondary,
                                           fontSize: 9,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -1166,8 +1266,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                             hospital['rating'].toStringAsFixed(
                                               1,
                                             ),
-                                            style: const TextStyle(
-                                              color: Colors.white,
+                                            style: TextStyle(
+                                              color: _textPrimary,
                                               fontSize: 11,
                                               fontWeight: FontWeight.bold,
                                             ),
@@ -1190,7 +1290,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         children: [
                           Icon(
                             Icons.location_on,
-                            color: Colors.white.withOpacity(0.7),
+                            color: _textSecondary,
                             size: 16,
                           ),
                           const SizedBox(width: 8),
@@ -1198,7 +1298,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                             child: AppText(
                               hospital['address'],
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.8),
+                                color: _textSecondary,
                                 fontSize: 13,
                               ),
                             ),
@@ -1209,10 +1309,14 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: _primaryBlue.withOpacity(0.2),
+                              color: _primaryBlue.withOpacity(
+                                _isDarkMode ? 0.2 : 0.12,
+                              ),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: _primaryBlue.withOpacity(0.3),
+                                color: _primaryBlue.withOpacity(
+                                  _isDarkMode ? 0.3 : 0.2,
+                                ),
                               ),
                             ),
                             child: Row(
@@ -1255,8 +1359,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                 : null,
                             style: TextStyle(
                               color: useHindiTypography
-                                  ? Colors.white
-                                  : Colors.white.withOpacity(0.7),
+                                  ? _textPrimary
+                                  : _textSecondary,
                               fontSize: useHindiTypography ? 13 : 12,
                               fontWeight: useHindiTypography
                                   ? FontWeight.w600
@@ -1285,13 +1389,14 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: _glassWhite,
+                                      color: _inputFill,
                                       borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: _glassBorder),
                                     ),
                                     child: AppText(
                                       dept.toString(),
                                       style: TextStyle(
-                                        color: Colors.white.withOpacity(0.8),
+                                        color: _textSecondary,
                                         fontSize: 10,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -1307,7 +1412,9 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                               child: AppText(
                                 '+${(hospital['departments'] as List).length - 3} more',
                                 style: TextStyle(
-                                  color: _accentCyan,
+                                  color: _isDarkMode
+                                      ? _accentCyan
+                                      : _primaryBlue,
                                   fontSize: 10,
                                 ),
                               ),
@@ -1333,8 +1440,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                 : null,
                             style: TextStyle(
                               color: useHindiTypography
-                                  ? Colors.white
-                                  : Colors.white.withOpacity(0.7),
+                                  ? _textPrimary
+                                  : _textSecondary,
                               fontSize: useHindiTypography ? 13 : 12,
                               fontWeight: useHindiTypography
                                   ? FontWeight.w600
@@ -1363,10 +1470,14 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: _successGreen.withOpacity(0.1),
+                                      color: _successGreen.withOpacity(
+                                        _isDarkMode ? 0.1 : 0.12,
+                                      ),
                                       borderRadius: BorderRadius.circular(8),
                                       border: Border.all(
-                                        color: _successGreen.withOpacity(0.2),
+                                        color: _successGreen.withOpacity(
+                                          _isDarkMode ? 0.2 : 0.24,
+                                        ),
                                       ),
                                     ),
                                     child: AppText(
@@ -1388,7 +1499,9 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                               child: AppText(
                                 '+${(hospital['equipment'] as List).length - 4} more',
                                 style: TextStyle(
-                                  color: _accentCyan,
+                                  color: _isDarkMode
+                                      ? _accentCyan
+                                      : _primaryBlue,
                                   fontSize: 10,
                                 ),
                               ),
@@ -1407,13 +1520,21 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   }
 
   Widget _buildContinueButton() {
+    final isEnabled = _selectedHospital != null;
+    final disabledColors = _isDarkMode
+        ? <Color>[const Color(0xFF4A5568), const Color(0xFF2D3748)]
+        : <Color>[const Color(0xFFD7E5F4), const Color(0xFFC6DAEE)];
+    final disabledTextColor = _isDarkMode
+        ? Colors.white.withOpacity(0.72)
+        : _lightTextSecondary.withOpacity(0.9);
+
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        boxShadow: _selectedHospital != null
+        boxShadow: isEnabled
             ? [
                 BoxShadow(
-                  color: _successGreen.withOpacity(0.5),
+                  color: _successGreen.withOpacity(_isDarkMode ? 0.5 : 0.32),
                   blurRadius: 20,
                   spreadRadius: 3,
                   offset: const Offset(0, 8),
@@ -1421,7 +1542,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
               ]
             : [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.3),
+                  color: _softShadow,
                   blurRadius: 10,
                   spreadRadius: 2,
                   offset: const Offset(0, 4),
@@ -1429,7 +1550,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
               ],
       ),
       child: GestureDetector(
-        onTap: _selectedHospital != null ? _handleContinue : null,
+        onTap: _isLoading ? null : _handleContinue,
         child: Container(
           height: 56,
           width: double.infinity,
@@ -1437,11 +1558,19 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: _selectedHospital != null
+              colors: isEnabled
                   ? [_successGreen, _successGreen.withOpacity(0.8)]
-                  : [Colors.grey[700]!, Colors.grey[800]!],
+                  : disabledColors,
             ),
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isEnabled
+                  ? _successGreen.withOpacity(_isDarkMode ? 0.45 : 0.3)
+                  : (_showHospitalSelectionError
+                        ? _validationRed
+                        : _glassBorder),
+              width: _showHospitalSelectionError && !isEnabled ? 1.6 : 1,
+            ),
           ),
           child: Center(
             child: _isLoading
@@ -1459,13 +1588,13 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                       const SizedBox(width: 12),
                       Flexible(
                         child: AppText(
-                          _selectedHospital != null
+                          isEnabled
                               ? 'Continue with selected hospital'
                               : 'Select a hospital to continue',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: isEnabled ? Colors.white : disabledTextColor,
                             letterSpacing: 0.5,
                           ),
                           textAlign: TextAlign.center,
@@ -1474,9 +1603,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                       const SizedBox(width: 12),
                       Icon(
                         Icons.arrow_forward,
-                        color: _selectedHospital != null
-                            ? Colors.white
-                            : Colors.white.withOpacity(0.5),
+                        color: isEnabled ? Colors.white : disabledTextColor,
                         size: 20,
                       ),
                     ],
@@ -1490,7 +1617,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   Widget _buildLoadingScreen() {
     final isHindiTypography = context.isHindi;
     final loadingTitleStyle = TextStyle(
-      color: isHindiTypography ? Colors.white : Colors.white.withOpacity(0.8),
+      color: isHindiTypography ? _textPrimary : _textSecondary,
       fontSize: isHindiTypography ? 17 : 16,
       fontWeight: isHindiTypography ? FontWeight.w600 : FontWeight.w500,
       letterSpacing: isHindiTypography ? 0.0 : null,
@@ -1505,9 +1632,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
           : null,
     );
     final loadingSubtitleStyle = TextStyle(
-      color: isHindiTypography
-          ? const Color(0xFFF2F6FC)
-          : Colors.white.withOpacity(0.5),
+      color: isHindiTypography ? _textSecondary : _textSecondary,
       fontSize: isHindiTypography ? 15 : 14,
       fontWeight: isHindiTypography ? FontWeight.w500 : null,
       letterSpacing: isHindiTypography ? 0.0 : null,
@@ -1570,22 +1695,26 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
         child: Container(
           padding: const EdgeInsets.all(40),
           decoration: BoxDecoration(
-            color: _glassWhite,
+            color: _sectionCardColor,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _glassBorder),
+            boxShadow: [
+              BoxShadow(
+                color: _softShadow,
+                blurRadius: 16,
+                spreadRadius: 0.4,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Column(
             children: [
-              Icon(
-                Icons.search_off,
-                color: Colors.white.withOpacity(0.5),
-                size: 48,
-              ),
+              Icon(Icons.search_off, color: _textSecondary, size: 48),
               const SizedBox(height: 16),
               AppText(
                 'No hospitals found',
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
+                  color: _textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1609,10 +1738,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
               const SizedBox(height: 8),
               AppText(
                 'Try changing your search or filters',
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.5),
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: _textSecondary, fontSize: 14),
                 strutStyle: context.isHindi
                     ? const StrutStyle(
                         fontFamily: 'Noto Sans Devanagari',
@@ -1639,9 +1765,13 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: _successGreen.withOpacity(0.2),
+                    color: _successGreen.withOpacity(_isDarkMode ? 0.2 : 0.12),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _successGreen.withOpacity(0.3)),
+                    border: Border.all(
+                      color: _successGreen.withOpacity(
+                        _isDarkMode ? 0.3 : 0.22,
+                      ),
+                    ),
                   ),
                   child: AppText(
                     'Clear All Filters',
@@ -1662,172 +1792,204 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
 
   @override
   Widget build(BuildContext context) {
-    final emergencyTypeLabel = _localizedEmergencyTypeLabel(
-      widget.emergencyType,
-    );
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: _darkBg,
+      backgroundColor: _isDarkMode ? _darkBg : _lightBg,
       body: Stack(
         children: [
-          // Fixed Background
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    _darkBg,
-                    const Color(0xFF0D1B2A),
-                    const Color(0xFF1B263B),
-                  ],
+                  colors: _pageGradient,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: -120,
+            left: -80,
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+                  _isDarkMode ? 0.1 : 0.12,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -120,
+            right: -60,
+            child: Container(
+              width: 280,
+              height: 280,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+                  _isDarkMode ? 0.08 : 0.1,
                 ),
               ),
             ),
           ),
 
-          // Fixed Continue Button (Bottom)
           Positioned(
-            left: 20,
-            right: 20,
+            left: 0,
+            right: 0,
             bottom: 24,
-            child: _buildContinueButton(),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildContinueButton(),
+                ),
+              ),
+            ),
           ),
 
           // Scrollable Content
           SafeArea(
-            child: Column(
-              children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-                  child: _buildHeader(),
-                ),
-
-                // Title Section
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: SlideTransition(
-                    position: _slideAnimation,
-                    child: FadeTransition(
-                      opacity: _fadeAnimation,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppText(
-                            '$emergencyTypeLabel ${context.isHindi ? 'आपातकाल' : 'EMERGENCY'}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          AppText(
-                            'Select destination hospital',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Column(
+                  children: [
+                    // Header
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+                      child: _buildHeader(),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 15),
 
-                // Search bar
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _buildSearchBar(),
-                ),
-                const SizedBox(height: 6),
+                    const SizedBox(height: 4),
 
-                // Filters panel
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _buildFiltersPanel(),
-                ),
-                const SizedBox(height: 10),
+                    // Search bar
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: _buildSearchBar(),
+                    ),
+                    const SizedBox(height: 6),
 
-                // Results count
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: SlideTransition(
-                    position: _slideAnimation,
-                    child: FadeTransition(
-                      opacity: _fadeAnimation,
-                      child: Row(
-                        children: [
-                          AppText(
-                            '${_filteredHospitals.length} hospitals found',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
-                              fontSize: 14,
-                            ),
-                            strutStyle: context.isHindi
-                                ? const StrutStyle(
-                                    fontFamily: 'Noto Sans Devanagari',
-                                    fontFamilyFallback: <String>[
-                                      'Noto Sans Devanagari',
-                                      'Hind',
-                                      'Nirmala UI',
-                                      'Mangal',
-                                      'sans-serif',
-                                    ],
-                                    fontSize: 14,
-                                    height: 1.26,
-                                    leading: 0.04,
-                                    forceStrutHeight: false,
-                                  )
-                                : null,
-                          ),
-                          if (_isSearching)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 8),
-                              child: SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: _successGreen,
-                                ),
+                    // Filters panel
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: _buildFiltersPanel(),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Results count
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: SlideTransition(
+                        position: _slideAnimation,
+                        child: FadeTransition(
+                          opacity: _fadeAnimation,
+                          child: Row(
+                            children: [
+                              Builder(
+                                builder: (context) {
+                                  final isHindiTypography = context.isHindi;
+                                  return AppText(
+                                    '${_filteredHospitals.length} hospitals found',
+                                    style: TextStyle(
+                                      color: isHindiTypography
+                                          ? (_isDarkMode
+                                                ? const Color(0xFFD8E4F1)
+                                                : _lightTextSecondary)
+                                          : _textSecondary,
+                                      fontSize: isHindiTypography ? 15 : 14,
+                                      fontWeight: isHindiTypography
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                      letterSpacing: isHindiTypography
+                                          ? 0.0
+                                          : null,
+                                      height: isHindiTypography ? 1.06 : null,
+                                      fontFamily: isHindiTypography
+                                          ? 'Mukta'
+                                          : null,
+                                      fontFamilyFallback: isHindiTypography
+                                          ? const <String>[
+                                              'NotoSansDevanagari',
+                                              'Hind',
+                                            ]
+                                          : null,
+                                      leadingDistribution: isHindiTypography
+                                          ? TextLeadingDistribution.proportional
+                                          : TextLeadingDistribution.even,
+                                    ),
+                                    textHeightBehavior: isHindiTypography
+                                        ? const TextHeightBehavior(
+                                            applyHeightToFirstAscent: true,
+                                            applyHeightToLastDescent: true,
+                                            leadingDistribution:
+                                                TextLeadingDistribution
+                                                    .proportional,
+                                          )
+                                        : null,
+                                    strutStyle: isHindiTypography
+                                        ? const StrutStyle(
+                                            fontFamily: 'Mukta',
+                                            fontFamilyFallback: <String>[
+                                              'NotoSansDevanagari',
+                                              'Hind',
+                                            ],
+                                            height: 1.06,
+                                            leading: 0.0,
+                                            forceStrutHeight: true,
+                                          )
+                                        : null,
+                                  );
+                                },
                               ),
-                            ),
-                        ],
+                              if (_isSearching)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: _successGreen,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
-                // Scrollable Hospitals List with bottom padding
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      left: 20,
-                      right: 20,
-                      bottom: 100, // Space for fixed button
+                    // Scrollable Hospitals List with bottom padding
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 20,
+                          right: 20,
+                          bottom: 100, // Space for fixed button
+                        ),
+                        child: _isLoading
+                            ? _buildLoadingScreen()
+                            : _filteredHospitals.isEmpty
+                            ? _buildNoResultsUI()
+                            : ListView.builder(
+                                itemCount: _filteredHospitals.length,
+                                itemBuilder: (context, index) {
+                                  return _buildHospitalCard(
+                                    _filteredHospitals[index],
+                                  );
+                                },
+                              ),
+                      ),
                     ),
-                    child: _isLoading
-                        ? _buildLoadingScreen()
-                        : _filteredHospitals.isEmpty
-                        ? _buildNoResultsUI()
-                        : ListView.builder(
-                            itemCount: _filteredHospitals.length,
-                            itemBuilder: (context, index) {
-                              return _buildHospitalCard(
-                                _filteredHospitals[index],
-                              );
-                            },
-                          ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ],

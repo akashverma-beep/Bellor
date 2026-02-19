@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ambulance_app/widgets/app_text.dart';
 import 'package:ambulance_app/screens/ambulance_selection_screen.dar.dart';
+import 'package:ambulance_app/localization/language_scope.dart';
 
 class TripCompletionScreen extends StatefulWidget {
   final String emergencyType;
@@ -51,7 +52,32 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
   static const Color _warningAmber = Color(0xFFFFAA33);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
-  static final Color _glassBorder = Colors.white.withOpacity(0.19);
+  static const Color _lightBg = Color(0xFFF5FAFF);
+  static const Color _lightCardBg = Color(0xFFFFFFFF);
+  static const Color _lightTextPrimary = Color(0xFF123B61);
+  static const Color _lightTextSecondary = Color(0xFF4F6F8E);
+  static const Color _lightBorder = Color(0xFFCFE0F2);
+  bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
+  Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
+  Color get _textSecondary =>
+      _isDarkMode ? Colors.white.withOpacity(0.74) : _lightTextSecondary;
+  Color get _glassBorder => _isDarkMode
+      ? Colors.white.withOpacity(0.19)
+      : _lightBorder.withOpacity(0.95);
+  Color get _sectionCardColor =>
+      _isDarkMode ? _cardBg.withOpacity(0.56) : _lightCardBg.withOpacity(0.92);
+  Color get _inputFill =>
+      _isDarkMode ? Colors.white.withOpacity(0.05) : const Color(0xFFF7FBFF);
+  Color get _softShadow => _isDarkMode
+      ? Colors.black.withOpacity(0.22)
+      : const Color(0xFF8BAED0).withOpacity(0.2);
+  List<Color> get _pageGradient => _isDarkMode
+      ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
+      : <Color>[
+          const Color(0xFFF7FBFF),
+          const Color(0xFFEAF4FF),
+          const Color(0xFFDCEEFF),
+        ];
 
   @override
   void initState() {
@@ -147,6 +173,16 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
   }
 
   Widget _buildHeader() {
+    final isHindi = context.isHindi;
+    final completeText = isHindi
+        ? '\u092f\u093e\u0924\u094d\u0930\u093e \u092a\u0942\u0930\u094d\u0923'
+        : 'Trip Complete';
+    final rawVehicleNumber =
+        widget.selectedAmbulance['vehicle_number']?.toString().trim() ?? '';
+    final vehicleNumber = rawVehicleNumber.isEmpty
+        ? 'AMB-001'
+        : rawVehicleNumber;
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
@@ -155,390 +191,193 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
           child: Opacity(
             opacity: _fadeAnimation.value,
             child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ), // Reduced padding
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [_darkBg.withOpacity(0.8), _cardBg.withOpacity(0.9)],
+                  colors: _isDarkMode
+                      ? <Color>[
+                          _darkBg.withOpacity(0.8),
+                          _cardBg.withOpacity(0.9),
+                        ]
+                      : <Color>[
+                          Colors.white.withOpacity(0.95),
+                          const Color(0xFFE9F4FF),
+                        ],
                 ),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _glassBorder, width: 1.5),
+                border: Border.all(color: _glassBorder, width: 1),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                  BoxShadow(
-                    color: _successGreen.withOpacity(0.1),
-                    blurRadius: 15,
-                    spreadRadius: 2,
+                    color: _softShadow,
+                    blurRadius: 22,
+                    spreadRadius: 1,
+                    offset: const Offset(0, 10),
                   ),
                 ],
               ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final bool isSmallScreen = constraints.maxWidth < 400;
-                  final bool isHindi =
-                      Localizations.localeOf(context).languageCode == 'hi';
-                  final TextStyle tripBadgeLabelStyle = TextStyle(
-                    color: Colors.white,
-                    fontSize: isSmallScreen ? 10.5 : 11.5,
-                    fontWeight: isHindi ? FontWeight.w600 : FontWeight.w900,
-                    letterSpacing: isHindi ? 0.0 : 1.0,
-                    height: isHindi ? 1.2 : 1.0,
-                    leadingDistribution: isHindi
-                        ? TextLeadingDistribution.proportional
-                        : TextLeadingDistribution.even,
-                    fontFamily: isHindi ? 'Hind' : null,
-                    fontFamilyFallback: isHindi
-                        ? const <String>[
-                            'Hind',
-                            'Noto Sans Devanagari',
-                            'Kohinoor Devanagari',
-                            'Mangal',
-                            'sans-serif',
-                          ]
-                        : null,
-                    shadows: isHindi
-                        ? const <Shadow>[
-                            Shadow(
-                              color: Color(0x66FFFFFF),
-                              blurRadius: 0.6,
-                            ),
-                          ]
-                        : null,
-                  );
-                  Widget buildTripBadgeLabel(String text) {
-                    final label = Text(
-                      text,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.fade,
-                      textAlign: TextAlign.center,
-                      locale: isHindi ? const Locale('hi', 'IN') : null,
-                      strutStyle: isHindi
-                          ? const StrutStyle(
-                              fontFamily: 'Hind',
-                              fontFamilyFallback: <String>[
-                                'Hind',
-                                'Noto Sans Devanagari',
-                                'Kohinoor Devanagari',
-                                'Mangal',
-                                'sans-serif',
-                              ],
-                              height: 1.2,
-                              leading: 0.0,
-                              forceStrutHeight: false,
-                            )
-                          : null,
-                      style: tripBadgeLabelStyle,
-                    );
-                    if (isHindi) {
-                      return label;
-                    }
-                    return FittedBox(fit: BoxFit.scaleDown, child: label);
-                  }
-                  final String tripBadgeTitle = isHindi ? 'यात्रा' : 'TRIP';
-                  final String tripBadgeStatus =
-                      isHindi ? 'पूर्ण' : 'COMPLETED';
-
-                  return IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        colors: <Color>[
+                          _primaryBlue,
+                          _secondaryBlue.withOpacity(0.9),
+                        ],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _primaryBlue.withOpacity(
+                            _isDarkMode ? 0.35 : 0.24,
+                          ),
+                          blurRadius: 16,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.local_hospital_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Left Section - Logo/Icon with Text
-                        Container(
-                          constraints: BoxConstraints(
-                            minWidth: isSmallScreen ? 60 : 70, // Reduced width
-                            maxWidth: isSmallScreen ? 70 : 80,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8, // Reduced
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            border: Border(
-                              right: BorderSide(color: _glassBorder, width: 1),
+                        if (isHindi)
+                          AppText(
+                            context.tr(widget.staffRole),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textHeightBehavior: const TextHeightBehavior(
+                              applyHeightToFirstAscent: true,
+                              applyHeightToLastDescent: true,
+                              leadingDistribution:
+                                  TextLeadingDistribution.proportional,
                             ),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              // Ambulance Icon with Pulsing Animation
-                              Container(
-                                width: isSmallScreen ? 36 : 40,
-                                height: isSmallScreen ? 36 : 40,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: LinearGradient(
-                                    colors: [_primaryBlue, _secondaryBlue],
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: _primaryBlue.withOpacity(0.6),
-                                      blurRadius: 15,
-                                      spreadRadius: 2,
-                                    ),
-                                  ],
-                                ),
-                                child: Stack(
-                                  children: [
-                                    Center(
-                                      child: Icon(
-                                        Icons.local_hospital_rounded,
-                                        color: Colors.white,
-                                        size: isSmallScreen ? 18 : 20,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-
-                              // AMBULANCE_STAFF Text with background
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _primaryBlue.withOpacity(0.15),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: _primaryBlue.withOpacity(0.3),
-                                    width: 0.5,
-                                  ),
-                                ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    AppText(
-                                      'AMBULANCE',
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.95),
-                                        fontSize: isSmallScreen ? 7 : 8,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.5,
-                                        height: 1.0,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                    ),
-                                    AppText(
-                                      'STAFF',
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.95),
-                                        fontSize: isSmallScreen ? 7 : 8,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.5,
-                                        height: 1.0,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(width: 12),
-
-                        // Middle Section - Staff Info (Enhanced)
-                        Expanded(
-                          // Added Expanded here
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Name with improved styling
-                              Container(
-                                padding: const EdgeInsets.only(
-                                  left: 4,
-                                  right: 8,
-                                  bottom: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    left: BorderSide(
-                                      color: _primaryBlue,
-                                      width: 2,
-                                    ),
-                                  ),
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(
-                                      Icons.person_pin_circle_rounded,
-                                      color: _primaryBlue,
-                                      size: 18,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      // Added Expanded here
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          AppText(
-                                            'DRIVER',
-                                            style: TextStyle(
-                                              color: Colors.white.withOpacity(
-                                                0.6,
-                                              ),
-                                              fontSize: isSmallScreen ? 8 : 9,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: 1.0,
-                                            ),
-                                            maxLines: 1,
-                                          ),
-                                          const SizedBox(height: 2),
-                                          FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: AppText(
-                                              widget.staffName.toUpperCase(),
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                                fontSize: isSmallScreen
-                                                    ? 18
-                                                    : 22,
-                                                fontWeight: FontWeight.w900,
-                                                letterSpacing: 0.3,
-                                                height: 1.0,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              // Experience/Details Row
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(width: 12),
-
-                        // Right Section - Trip Completed Badge (Enhanced)
-                        Container(
-                          constraints: BoxConstraints(
-                            minWidth: isSmallScreen ? 80 : 90, // Reduced width
-                            maxWidth: isSmallScreen ? 90 : 100,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                _successGreen.withOpacity(0.95),
-                                Color(0xFF00C853).withOpacity(0.8),
+                            strutStyle: const StrutStyle(
+                              fontFamily: 'Mukta',
+                              fontFamilyFallback: <String>[
+                                'NotoSansDevanagari',
+                                'Hind',
                               ],
+                              height: 1.06,
+                              leading: 0.0,
+                              forceStrutHeight: true,
                             ),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.3),
-                              width: 1.5,
+                            style: TextStyle(
+                              color: _isDarkMode
+                                  ? const Color(0xFFD8E4F1)
+                                  : _lightTextSecondary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.0,
+                              height: 1.06,
+                              fontFamily: 'Mukta',
+                              fontFamilyFallback: const <String>[
+                                'NotoSansDevanagari',
+                                'Hind',
+                              ],
+                              leadingDistribution:
+                                  TextLeadingDistribution.proportional,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: _successGreen.withOpacity(0.4),
-                                blurRadius: 20,
-                                offset: const Offset(0, 6),
+                          )
+                        else
+                          SizedBox(
+                            width: double.infinity,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: AppText(
+                                widget.staffRole.toUpperCase(),
+                                style: TextStyle(
+                                  color: _textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.0,
+                                  height: 1.0,
+                                  leadingDistribution:
+                                      TextLeadingDistribution.even,
+                                ),
                               ),
-                            ],
+                            ),
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              // Animated Check Icon
-                              Container(
-                                width: isSmallScreen ? 26 : 28,
-                                height: isSmallScreen ? 26 : 28,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      Colors.white,
-                                      Colors.white.withOpacity(0.9),
-                                    ],
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.white.withOpacity(0.6),
-                                      blurRadius: 12,
-                                      spreadRadius: 2,
-                                    ),
-                                  ],
-                                ),
-                                child: Icon(
-                                  Icons.check_circle_rounded,
-                                  color: _successGreen,
-                                  size: isSmallScreen ? 16 : 18,
-                                ),
+                        const SizedBox(height: 5),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: AppText(
+                              widget.staffName,
+                              style: TextStyle(
+                                color: _textPrimary,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
                               ),
-                              const SizedBox(height: 6),
-
-                              // TRIP COMPLETED with background
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.2),
-                                    width: 0.5,
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    buildTripBadgeLabel(tripBadgeTitle),
-                                    buildTripBadgeLabel(tripBadgeStatus),
-                                  ],
-                                ),
-                              ),
-
-                              // Success Message
-                              const SizedBox(height: 4),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: AppText(
-                                  'Success!',
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.9),
-                                    fontSize: isSmallScreen ? 8 : 9,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.5,
-                                  ),
-                                  maxLines: 1,
-                                ),
-                              ),
-                            ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        AppText(
+                          vehicleNumber,
+                          maxLines: 1,
+                          overflow: TextOverflow.fade,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: _textSecondary,
+                            fontSize: 12,
+                            height: 1.12,
                           ),
                         ),
                       ],
                     ),
-                  );
-                },
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _successGreen.withOpacity(
+                        _isDarkMode ? 0.2 : 0.12,
+                      ),
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: _successGreen.withOpacity(
+                          _isDarkMode ? 0.35 : 0.24,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          color: _successGreen,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 6),
+                        AppText(
+                          completeText,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: _isDarkMode ? Colors.white : _successGreen,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -551,14 +390,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        double scaleValue;
-        double progress = _controller.value;
-
-        if (progress < 0.7) {
-          scaleValue = 0.5 + (progress / 0.7) * 0.6;
-        } else {
-          scaleValue = 1.1 - ((progress - 0.7) / 0.3) * 0.1;
-        }
+        final scaleValue = _scaleAnimation.value;
 
         return Stack(
           alignment: Alignment.center,
@@ -574,7 +406,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                   gradient: RadialGradient(
                     colors: [
                       _successGreen.withOpacity(0.3),
-                      _successGreen.withOpacity(0.1),
+                      _successGreen.withOpacity(_isDarkMode ? 0.1 : 0.08),
                       Colors.transparent,
                     ],
                     stops: const [0.1, 0.5, 1.0],
@@ -594,14 +426,18 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Colors.white.withOpacity(0.95),
-                      Colors.white.withOpacity(0.85),
-                    ],
+                    colors: _isDarkMode
+                        ? <Color>[
+                            Colors.white.withOpacity(0.95),
+                            Colors.white.withOpacity(0.85),
+                          ]
+                        : <Color>[Colors.white, const Color(0xFFF7FBFF)],
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: _successGreen.withOpacity(0.4),
+                      color: _successGreen.withOpacity(
+                        _isDarkMode ? 0.4 : 0.25,
+                      ),
                       blurRadius: 25,
                       spreadRadius: 5,
                     ),
@@ -632,8 +468,17 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final isHindi = Localizations.localeOf(context).languageCode == 'hi';
-        final summaryHeader = isHindi ? 'यात्रा सारांश' : 'TRIP SUMMARY';
+        final isHindi = context.isHindi;
+        final summaryHeader = isHindi
+            ? '\u092f\u093e\u0924\u094d\u0930\u093e \u0938\u093e\u0930\u093e\u0902\u0936'
+            : 'Trip Summary';
+        final emergencyLabel = isHindi
+            ? (widget.emergencyType.toUpperCase() == 'RED'
+                  ? 'गंभीर'
+                  : 'सामान्य')
+            : (widget.emergencyType.toUpperCase() == 'RED'
+                  ? 'CRITICAL'
+                  : 'NORMAL');
 
         return Transform.translate(
           offset: Offset(0, _slideAnimation.value),
@@ -642,159 +487,136 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
             child: Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: _cardBg.withOpacity(0.8),
+                color: _sectionCardColor,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: _glassBorder, width: 1),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
-                    blurRadius: 15,
-                    offset: const Offset(0, 5),
+                    color: _softShadow,
+                    blurRadius: 16,
+                    spreadRadius: 0.4,
+                    offset: const Offset(0, 8),
                   ),
                 ],
               ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ✅ UPDATED: Title with Highlight Effect
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
+                      horizontal: 16,
+                      vertical: 14,
                     ),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          _primaryBlue.withOpacity(0.15),
-                          _darkBg.withOpacity(0.2),
-                          _primaryBlue.withOpacity(0.15),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: _primaryBlue.withOpacity(0.4),
-                        width: 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _primaryBlue.withOpacity(0.2),
-                          blurRadius: 12,
-                          spreadRadius: 1,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      color: _inputFill,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _glassBorder),
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
-                        // Icon with Glow
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
-                              colors: [_primaryBlue, _secondaryBlue],
+                              colors: <Color>[
+                                _primaryBlue,
+                                _secondaryBlue.withOpacity(0.9),
+                              ],
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: _primaryBlue.withOpacity(0.5),
-                                blurRadius: 10,
-                                spreadRadius: 2,
-                              ),
-                            ],
                           ),
-                          child: Icon(
+                          child: const Icon(
                             Icons.summarize_rounded,
                             color: Colors.white,
-                            size: 26,
+                            size: 22,
                           ),
                         ),
-                        const SizedBox(width: 16),
-
-                        // Single-line summary title
+                        const SizedBox(width: 12),
                         Expanded(
                           child: AppText(
                             summaryHeader,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            textHeightBehavior: isHindi
+                                ? const TextHeightBehavior(
+                                    applyHeightToFirstAscent: true,
+                                    applyHeightToLastDescent: true,
+                                    leadingDistribution:
+                                        TextLeadingDistribution.proportional,
+                                  )
+                                : null,
                             style: TextStyle(
-                              color: _accentCyan,
-                              fontSize: isHindi ? 30 : 25,
-                              fontWeight:
-                                  isHindi ? FontWeight.w700 : FontWeight.w900,
-                              letterSpacing: isHindi ? 0 : 2.2,
-                              height: isHindi ? 1.04 : 1.0,
-                              shadows: [
-                                Shadow(
-                                  color: _accentCyan.withOpacity(0.65),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 2),
-                                ),
-                                Shadow(
-                                  color: Colors.black.withOpacity(0.25),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
+                              color: _textPrimary,
+                              fontSize: isHindi ? 21 : 20,
+                              fontWeight: isHindi
+                                  ? FontWeight.w600
+                                  : FontWeight.w800,
+                              letterSpacing: isHindi ? 0 : 0.8,
+                              height: isHindi ? 1.06 : 1.0,
+                              fontFamily: isHindi ? 'Mukta' : null,
+                              fontFamilyFallback: isHindi
+                                  ? const <String>['NotoSansDevanagari', 'Hind']
+                                  : null,
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 28),
-
-                  // Summary Items
+                  const SizedBox(height: 22),
                   _buildSummaryRow(
                     icon: Icons.person_outline,
-                    label: 'Patient',
+                    label: isHindi ? '\u0930\u094b\u0917\u0940' : 'Patient',
                     value: widget.patientName,
                     color: _primaryBlue,
                   ),
-                  const SizedBox(height: 18),
-
+                  const SizedBox(height: 16),
                   _buildSummaryRow(
                     icon: Icons.emergency_outlined,
-                    label: 'Emergency Type',
-                    value:
-                        '${widget.emergencyType} - ${widget.condition['name']}',
+                    label: isHindi
+                        ? '\u0906\u092a\u093e\u0924\u0915\u093e\u0932 \u092a\u094d\u0930\u0915\u093e\u0930'
+                        : 'Emergency Type',
+                    value: '$emergencyLabel - ${widget.condition['name']}',
                     color: widget.emergencyType == 'RED'
                         ? _emergencyRed
                         : _successGreen,
                   ),
-                  const SizedBox(height: 18),
-
+                  const SizedBox(height: 16),
                   _buildSummaryRow(
                     icon: Icons.local_hospital_outlined,
-                    label: 'Destination',
+                    label: isHindi
+                        ? '\u0917\u0902\u0924\u0935\u094d\u092f'
+                        : 'Destination',
                     value:
                         widget.selectedHospital?['name'] ??
                         'City General Hospital',
                     color: _accentCyan,
                   ),
-                  const SizedBox(height: 18),
-
+                  const SizedBox(height: 16),
                   _buildSummaryRow(
                     icon: Icons.timer_outlined,
-                    label: 'Trip Duration',
+                    label: isHindi
+                        ? '\u092f\u093e\u0924\u094d\u0930\u093e \u0938\u092e\u092f'
+                        : 'Trip Duration',
                     value: _formatDuration(widget.tripDuration),
                     color: _warningAmber,
                   ),
-                  const SizedBox(height: 18),
-
+                  const SizedBox(height: 16),
                   _buildSummaryRow(
                     icon: Icons.directions_car_outlined,
-                    label: 'Ambulance',
+                    label: isHindi
+                        ? '\u090f\u092e\u094d\u092c\u0941\u0932\u0947\u0902\u0938'
+                        : 'Ambulance',
                     value:
                         widget.selectedAmbulance['vehicle_number'] ?? 'AMB-001',
                     color: _secondaryBlue,
                   ),
-                  const SizedBox(height: 18),
-
+                  const SizedBox(height: 16),
                   _buildSummaryRow(
                     icon: Icons.person_pin_circle_outlined,
-                    label: 'Driver',
+                    label: isHindi
+                        ? '\u0921\u094d\u0930\u093e\u0907\u0935\u0930'
+                        : 'Driver',
                     value: widget.selectedDriver['name'] ?? 'Driver Name',
                     color: _successGreen,
                   ),
@@ -813,6 +635,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
     required String value,
     required Color color,
   }) {
+    final labelText = context.isHindi ? label : label.toUpperCase();
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -843,19 +666,24 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppText(
-                  label.toUpperCase(),
+                  labelText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.8,
+                    color: _textSecondary,
+                    fontSize: context.isHindi ? 12 : 11,
+                    fontWeight: context.isHindi
+                        ? FontWeight.w700
+                        : FontWeight.w600,
+                    letterSpacing: context.isHindi ? 0 : 0.8,
+                    height: context.isHindi ? 1.08 : 1.18,
                   ),
                 ),
                 const SizedBox(height: 4),
                 AppText(
                   value,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: _textPrimary,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.3,
@@ -872,6 +700,10 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
   }
 
   Widget _buildActionButton() {
+    final ctaText = context.isHindi
+        ? '\u0928\u092f\u093e \u0906\u092a\u093e\u0924\u0915\u093e\u0932 \u0915\u0947\u0938 \u0936\u0941\u0930\u0942 \u0915\u0930\u0947\u0902'
+        : 'START NEW EMERGENCY CASE';
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
@@ -889,15 +721,20 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                   colors: [_primaryBlue, _secondaryBlue, _accentCyan],
                 ),
                 borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: _isDarkMode
+                      ? Colors.white.withOpacity(0.2)
+                      : _lightBorder.withOpacity(0.95),
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: _primaryBlue.withOpacity(0.5),
+                    color: _primaryBlue.withOpacity(_isDarkMode ? 0.5 : 0.32),
                     blurRadius: 25,
                     spreadRadius: 3,
                     offset: const Offset(0, 8),
                   ),
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
+                    color: _softShadow,
                     blurRadius: 15,
                     offset: const Offset(0, 4),
                   ),
@@ -911,15 +748,15 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                   borderRadius: BorderRadius.circular(16),
                   splashColor: Colors.white.withOpacity(0.2),
                   highlightColor: Colors.white.withOpacity(0.1),
-                  child: const Center(
+                  child: Center(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         Flexible(
                           child: AppText(
-                            "START NEW EMERGENCY CASE",
-                            style: TextStyle(
+                            ctaText,
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -949,126 +786,136 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: _isDarkMode ? _darkBg : _lightBg,
       body: Stack(
         children: [
-          // Background Gradient
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  _darkBg,
-                  const Color(0xFF0D1B2A),
-                  const Color(0xFF1B263B),
-                ],
-                stops: const [0.0, 0.5, 1.0],
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: _pageGradient,
+                ),
               ),
             ),
           ),
-
-          // Success Particles
+          Positioned(
+            top: -120,
+            left: -80,
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+                  _isDarkMode ? 0.1 : 0.12,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -120,
+            right: -60,
+            child: Container(
+              width: 280,
+              height: 280,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+                  _isDarkMode ? 0.08 : 0.1,
+                ),
+              ),
+            ),
+          ),
           Positioned.fill(
             child: AnimatedBuilder(
               animation: _controller,
               builder: (context, child) {
                 return CustomPaint(
-                  painter: _SuccessParticlesPainter(_controller.value),
+                  painter: _SuccessParticlesPainter(
+                    _controller.value,
+                    _successGreen.withOpacity(_isDarkMode ? 1 : 0.8),
+                  ),
                 );
               },
             ),
           ),
-
-          // Main Content
           SafeArea(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 700),
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Header
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: _buildHeader(),
-                    ),
-                    const SizedBox(height: 30),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 700),
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: _buildHeader(),
+                        ),
+                        const SizedBox(height: 30),
+                        _buildSuccessAnimation(),
+                        const SizedBox(height: 15),
+                        AnimatedBuilder(
+                          animation: _controller,
+                          builder: (context, child) {
+                            final isHindi = context.isHindi;
+                            final titleText = isHindi
+                                ? '\u092e\u093f\u0936\u0928 \u092a\u0942\u0930\u094d\u0923 \u0939\u0941\u0906!'
+                                : 'MISSION COMPLETED!';
+                            final titlePaint = Paint()
+                              ..shader =
+                                  const LinearGradient(
+                                    colors: <Color>[_successGreen, _accentCyan],
+                                  ).createShader(
+                                    const Rect.fromLTWH(0, 0, 360, 80),
+                                  );
 
-                    // Success Animation
-                    _buildSuccessAnimation(),
-                    const SizedBox(height: 15),
-
-                    // Success Message
-                    AnimatedBuilder(
-                      animation: _controller,
-                      builder: (context, child) {
-                        final isHindi =
-                            Localizations.localeOf(context).languageCode == 'hi';
-                        final titleText =
-                            isHindi ? 'मिशन पूर्ण हुआ!' : 'MISSION COMPLETED!';
-                        final titlePaint = Paint()
-                          ..shader = const LinearGradient(
-                            colors: [_successGreen, _accentCyan],
-                          ).createShader(const Rect.fromLTWH(0, 0, 360, 80));
-
-                        return Transform.translate(
-                          offset: Offset(0, _slideAnimation.value),
-                          child: Opacity(
-                            opacity: _fadeAnimation.value,
-                            child: Column(
-                              children: [
-                                Text(
+                            return Transform.translate(
+                              offset: Offset(0, _slideAnimation.value),
+                              child: Opacity(
+                                opacity: _fadeAnimation.value,
+                                child: AppText(
                                   titleText,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     foreground: titlePaint,
                                     fontSize: 32,
                                     fontWeight: isHindi
-                                        ? FontWeight.w700
+                                        ? FontWeight.w600
                                         : FontWeight.w900,
                                     letterSpacing: isHindi ? 0 : 1.2,
-                                    height: isHindi ? 1.1 : null,
-                                    fontFamily: isHindi ? 'Hind' : null,
-                                  ),
-                                  strutStyle: isHindi
-                                      ? const StrutStyle(
-                                          fontFamily: 'Hind',
-                                          fontSize: 32,
-                                          height: 1.1,
-                                          leading: 0.0,
-                                          forceStrutHeight: true,
-                                        )
-                                      : null,
-                                  textHeightBehavior: const TextHeightBehavior(
-                                    applyHeightToFirstAscent: true,
-                                    applyHeightToLastDescent: true,
-                                    leadingDistribution:
-                                        TextLeadingDistribution.proportional,
+                                    height: isHindi ? 1.02 : 1.0,
+                                    fontFamily: isHindi ? 'Mukta' : null,
+                                    fontFamilyFallback: isHindi
+                                        ? const <String>[
+                                            'NotoSansDevanagari',
+                                            'Hind',
+                                          ]
+                                        : null,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 15),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: _buildTripSummary(),
+                        ),
+                        const SizedBox(height: 35),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: _buildActionButton(),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height:15),
-
-                    // Trip Summary
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: _buildTripSummary(),
-                    ),
-                    const SizedBox(height: 35),
-
-                    // Action Button
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: _buildActionButton(),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -1082,8 +929,9 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
 // Particle animation painter
 class _SuccessParticlesPainter extends CustomPainter {
   final double animationValue;
+  final Color particleColor;
 
-  _SuccessParticlesPainter(this.animationValue);
+  _SuccessParticlesPainter(this.animationValue, this.particleColor);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1100,7 +948,7 @@ class _SuccessParticlesPainter extends CustomPainter {
       final alpha = (1 - progress / 0.8) * 0.4;
 
       final particlePaint = Paint()
-        ..color = Color(0xFF00CC88).withOpacity(alpha)
+        ..color = particleColor.withOpacity(alpha)
         ..style = PaintingStyle.fill
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 0.5);
 
@@ -1110,6 +958,7 @@ class _SuccessParticlesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SuccessParticlesPainter oldDelegate) {
-    return animationValue != oldDelegate.animationValue;
+    return animationValue != oldDelegate.animationValue ||
+        particleColor != oldDelegate.particleColor;
   }
 }

@@ -123,7 +123,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get couldNotAccessImage => 'छवि तक पहुंच नहीं हो सकी।';
 
   @override
-  String get createGreenTrip => 'ग्रीन प्रकार की ट्रिप बनाएं';
+  String get createGreenTrip => 'सामान्य प्रकार की ट्रिप बनाएं';
 
   @override
   String get ctScan => 'सीटी स्कैन';

@@ -61,6 +61,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   List<Map<String, dynamic>> _filteredDrivers = [];
 
   bool _isHovering = false;
+  bool _showSelectionErrors = false;
 
   // Theme Colors
   static const Color _primaryBlue = Color(0xFF0066CC);
@@ -71,6 +72,11 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   static const Color _warningAmber = Color(0xFFFFAA33);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
+  static const Color _lightBg = Color(0xFFF5FAFF);
+  static const Color _lightCardBg = Color(0xFFFFFFFF);
+  static const Color _lightTextPrimary = Color(0xFF123B61);
+  static const Color _lightTextSecondary = Color(0xFF4F6F8E);
+  static const Color _lightBorder = Color(0xFFCFE0F2);
   static const List<String> _hindiFontFallbacks = <String>[
     'Noto Sans Devanagari',
     'Hind',
@@ -80,8 +86,36 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
     'Mangal',
     'sans-serif',
   ];
-  static final Color _glassWhite = Colors.white.withOpacity(0.08);
-  static final Color _glassBorder = Colors.white.withOpacity(0.19);
+
+  bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
+  Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
+  Color get _textSecondary =>
+      _isDarkMode ? Colors.white.withOpacity(0.72) : _lightTextSecondary;
+  Color get _glassWhite => _isDarkMode
+      ? Colors.white.withOpacity(0.08)
+      : Colors.white.withOpacity(0.9);
+  Color get _glassBorder => _isDarkMode
+      ? Colors.white.withOpacity(0.19)
+      : _lightBorder.withOpacity(0.95);
+  Color get _dropdownPanelColor =>
+      _isDarkMode ? _cardBg.withOpacity(0.95) : _lightCardBg.withOpacity(0.97);
+  Color get _mutedHint => _isDarkMode
+      ? Colors.white.withOpacity(0.6)
+      : _lightTextSecondary.withOpacity(0.9);
+  Color get _iconTone =>
+      _isDarkMode ? Colors.white.withOpacity(0.82) : const Color(0xFF3E678E);
+  Color get _validationErrorColor =>
+      _isDarkMode ? const Color(0xFFFF8A8A) : const Color(0xFFD32F2F);
+  Color get _cardShadowColor => _isDarkMode
+      ? Colors.black.withOpacity(0.2)
+      : const Color(0xFF7EA5C8).withOpacity(0.2);
+  List<Color> get _backgroundGradient => _isDarkMode
+      ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
+      : <Color>[
+          const Color(0xFFF7FBFF),
+          const Color(0xFFEAF4FF),
+          const Color(0xFFDCEEFF),
+        ];
 
   @override
   void initState() {
@@ -208,7 +242,10 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
 
   void _handleContinue() {
     if (_selectedAmbulance == null || _selectedDriver == null) {
-      _showSnackBar('Please select both ambulance and driver', _warningAmber);
+      setState(() {
+        _showSelectionErrors = true;
+      });
+      _showSnackBar(context.tr('select ambulance & driver'), _warningAmber);
       return;
     }
 
@@ -226,7 +263,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
     );
   }
 
-  void _showSnackBar(String message, Color color) {
+  void _showSnackBar(String message, Color _) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -256,7 +293,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
             ),
           ],
         ),
-        backgroundColor: color,
+        backgroundColor: _warningAmber,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
@@ -301,14 +338,14 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   IconData _iconFromName(dynamic iconValue) {
     if (iconValue is IconData) return iconValue;
     final String name = (iconValue ?? '').toString();
-    const Map<String, IconData> _iconMap = {
+    const Map<String, IconData> iconMap = {
       'local_hospital': Icons.local_hospital,
       'ambulance': Icons.local_hospital,
       'directions_car': Icons.directions_car,
       'local_shipping': Icons.local_shipping,
       'medical_services': Icons.medical_services,
     };
-    return _iconMap[name] ?? Icons.local_hospital;
+    return iconMap[name] ?? Icons.local_hospital;
   }
 
   // Debounced handlers with improved performance
@@ -401,6 +438,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   }
 
   Widget _buildHeader() {
+    final useHindiTypography = context.isHindi;
+
     return SlideTransition(
       position: _slideUpAnimation,
       child: FadeTransition(
@@ -412,26 +451,34 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                _primaryBlue.withOpacity(0.25),
-                _accentCyan.withOpacity(0.15),
-                _darkBg.withOpacity(0.1),
-              ],
+              colors: _isDarkMode
+                  ? <Color>[
+                      _primaryBlue.withOpacity(0.25),
+                      _accentCyan.withOpacity(0.15),
+                      _darkBg.withOpacity(0.1),
+                    ]
+                  : <Color>[
+                      Colors.white.withOpacity(0.96),
+                      const Color(0xFFE9F5FF),
+                      const Color(0xFFD8ECFF),
+                    ],
               stops: const [0.0, 0.5, 1.0],
             ),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _glassBorder, width: 2.0),
             boxShadow: [
               BoxShadow(
-                color: _primaryBlue.withOpacity(0.3),
+                color: (_isDarkMode ? _primaryBlue : const Color(0xFF6EA8D6))
+                    .withOpacity(_isDarkMode ? 0.3 : 0.26),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
                 spreadRadius: 2,
               ),
               BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 30,
-                offset: const Offset(0, 15),
+                color: (_isDarkMode ? Colors.black : const Color(0xFF90B6D8))
+                    .withOpacity(_isDarkMode ? 0.2 : 0.16),
+                blurRadius: _isDarkMode ? 30 : 24,
+                offset: Offset(0, _isDarkMode ? 15 : 10),
               ),
             ],
           ),
@@ -446,27 +493,39 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      _primaryBlue.withOpacity(0.95),
-                      _secondaryBlue.withOpacity(0.85),
-                      _accentCyan.withOpacity(0.7),
-                    ],
+                    colors: _isDarkMode
+                        ? <Color>[
+                            _primaryBlue.withOpacity(0.95),
+                            _secondaryBlue.withOpacity(0.85),
+                            _accentCyan.withOpacity(0.7),
+                          ]
+                        : const <Color>[
+                            Color(0xFF1D65AF),
+                            Color(0xFF3D8ECC),
+                            Color(0xFF74B6E2),
+                          ],
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: _primaryBlue.withOpacity(0.5),
+                      color:
+                          (_isDarkMode ? _primaryBlue : const Color(0xFF4A91CA))
+                              .withOpacity(_isDarkMode ? 0.5 : 0.38),
                       blurRadius: 15,
                       offset: const Offset(0, 4),
                       spreadRadius: 2,
                     ),
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
+                      color:
+                          (_isDarkMode ? Colors.black : const Color(0xFF6D97BC))
+                              .withOpacity(0.18),
                       blurRadius: 10,
                       offset: const Offset(0, 2),
                     ),
                   ],
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.3),
+                    color: _isDarkMode
+                        ? Colors.white.withOpacity(0.3)
+                        : Colors.white.withOpacity(0.76),
                     width: 1.5,
                   ),
                 ),
@@ -485,50 +544,86 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Top Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            _primaryBlue.withOpacity(0.3),
-                            _accentCyan.withOpacity(0.2),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: _isDarkMode
+                                ? <Color>[
+                                    _primaryBlue.withOpacity(0.3),
+                                    _accentCyan.withOpacity(0.2),
+                                  ]
+                                : <Color>[
+                                    const Color(0xFF2D6FB3).withOpacity(0.16),
+                                    const Color(0xFF86C8ED).withOpacity(0.22),
+                                  ],
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _isDarkMode
+                                ? _accentCyan.withOpacity(0.42)
+                                : const Color(0xFF8DB8DB).withOpacity(0.9),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.verified_rounded,
+                              color: _accentCyan,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 6),
+                            AppText(
+                              'AMBULANCE STAFF',
+                              textHeightBehavior: useHindiTypography
+                                  ? const TextHeightBehavior(
+                                      applyHeightToFirstAscent: true,
+                                      applyHeightToLastDescent: true,
+                                      leadingDistribution:
+                                          TextLeadingDistribution.proportional,
+                                    )
+                                  : null,
+                              strutStyle: useHindiTypography
+                                  ? const StrutStyle(
+                                      fontFamily: 'Mukta',
+                                      fontFamilyFallback: <String>[
+                                        'NotoSansDevanagari',
+                                        'Hind',
+                                      ],
+                                      height: 1.06,
+                                      leading: 0.0,
+                                      forceStrutHeight: true,
+                                    )
+                                  : null,
+                              style: TextStyle(
+                                color: _isDarkMode
+                                    ? const Color(0xFFD8E4F1)
+                                    : _lightTextPrimary,
+                                fontSize: useHindiTypography ? 14 : 9,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: useHindiTypography ? 0.0 : 1.5,
+                                height: useHindiTypography ? 1.06 : 1.0,
+                                fontFamily: useHindiTypography ? 'Mukta' : null,
+                                fontFamilyFallback: useHindiTypography
+                                    ? const <String>[
+                                        'NotoSansDevanagari',
+                                        'Hind',
+                                      ]
+                                    : null,
+                                leadingDistribution: useHindiTypography
+                                    ? TextLeadingDistribution.proportional
+                                    : TextLeadingDistribution.even,
+                              ),
+                            ),
                           ],
                         ),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: _accentCyan.withOpacity(0.4),
-                          width: 1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.verified_rounded,
-                            color: _accentCyan,
-                            size: 14,
-                          ),
-                          const SizedBox(width: 6),
-                          AppText(
-                            'AMBULANCE STAFF',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.95),
-                              fontSize: 9,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.5,
-                              shadows: [
-                                Shadow(
-                                  color: Colors.black.withOpacity(0.3),
-                                  blurRadius: 2,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -540,26 +635,37 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                         return AppText(
                           widget.staffName.toUpperCase(),
                           style: TextStyle(
-                            color: Colors.white,
+                            color: _isDarkMode
+                                ? Colors.white
+                                : _lightTextPrimary,
                             fontSize: 24,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 0.5,
                             height: 1.1,
-                            shadows: [
-                              Shadow(
-                                color: _accentCyan.withOpacity(
-                                  0.5 * _textGlowAnimation.value,
-                                ),
-                                blurRadius: 15,
-                                offset: const Offset(0, 0),
-                              ),
-                              Shadow(
-                                color: _primaryBlue.withOpacity(
-                                  0.3 * _textGlowAnimation.value,
-                                ),
-                                blurRadius: 10,
-                              ),
-                            ],
+                            shadows: _isDarkMode
+                                ? [
+                                    Shadow(
+                                      color: _accentCyan.withOpacity(
+                                        0.5 * _textGlowAnimation.value,
+                                      ),
+                                      blurRadius: 15,
+                                      offset: const Offset(0, 0),
+                                    ),
+                                    Shadow(
+                                      color: _primaryBlue.withOpacity(
+                                        0.3 * _textGlowAnimation.value,
+                                      ),
+                                      blurRadius: 10,
+                                    ),
+                                  ]
+                                : [
+                                    Shadow(
+                                      color: _primaryBlue.withOpacity(
+                                        0.22 * _textGlowAnimation.value,
+                                      ),
+                                      blurRadius: 8,
+                                    ),
+                                  ],
                           ),
                         );
                       },
@@ -699,30 +805,47 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                   ),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [
-                        _primaryBlue.withOpacity(
-                          0.15 * _textGlowAnimation.value,
-                        ),
-                        _accentCyan.withOpacity(
-                          0.08 * _textGlowAnimation.value,
-                        ),
-                      ],
+                      colors: _isDarkMode
+                          ? <Color>[
+                              _primaryBlue.withOpacity(
+                                0.15 * _textGlowAnimation.value,
+                              ),
+                              _accentCyan.withOpacity(
+                                0.08 * _textGlowAnimation.value,
+                              ),
+                            ]
+                          : <Color>[
+                              const Color(
+                                0xFF2D6FB3,
+                              ).withOpacity(0.14 * _textGlowAnimation.value),
+                              const Color(
+                                0xFF86C8ED,
+                              ).withOpacity(0.15 * _textGlowAnimation.value),
+                            ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: _accentCyan.withOpacity(
-                        0.3 * _textGlowAnimation.value,
-                      ),
+                      color: _isDarkMode
+                          ? _accentCyan.withOpacity(
+                              0.3 * _textGlowAnimation.value,
+                            )
+                          : const Color(0xFF8DB8DB).withOpacity(
+                              (0.88 * _textGlowAnimation.value)
+                                  .clamp(0.0, 1.0)
+                                  .toDouble(),
+                            ),
                       width: 1.5,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: _accentCyan.withOpacity(
-                          0.2 * _textGlowAnimation.value,
-                        ),
-                        blurRadius: 15,
+                        color:
+                            (_isDarkMode
+                                    ? _accentCyan
+                                    : const Color(0xFF6EA8D6))
+                                .withOpacity(0.2 * _textGlowAnimation.value),
+                        blurRadius: _isDarkMode ? 15 : 12,
                         spreadRadius: 2,
                       ),
                     ],
@@ -734,16 +857,25 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: LinearGradient(
-                            colors: [
-                              _primaryBlue.withOpacity(0.9),
-                              _secondaryBlue.withOpacity(0.7),
-                            ],
+                            colors: _isDarkMode
+                                ? <Color>[
+                                    _primaryBlue.withOpacity(0.9),
+                                    _secondaryBlue.withOpacity(0.7),
+                                  ]
+                                : const <Color>[
+                                    Color(0xFF2D6FB3),
+                                    Color(0xFF5CA7E0),
+                                  ],
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: _primaryBlue.withOpacity(
-                                0.4 * _textGlowAnimation.value,
-                              ),
+                              color:
+                                  (_isDarkMode
+                                          ? _primaryBlue
+                                          : const Color(0xFF5A9FD6))
+                                      .withOpacity(
+                                        0.4 * _textGlowAnimation.value,
+                                      ),
                               blurRadius: 10,
                             ),
                           ],
@@ -765,7 +897,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                             softWrap: false,
                             overflow: TextOverflow.visible,
                             style: TextStyle(
-                              color: Colors.white,
+                              color: _textPrimary,
                               fontSize: useHindiTypography ? 20 : 22,
                               fontWeight: useHindiTypography
                                   ? FontWeight.w700
@@ -781,7 +913,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                               leadingDistribution: useHindiTypography
                                   ? TextLeadingDistribution.proportional
                                   : null,
-                              shadows: useHindiTypography
+                              shadows: useHindiTypography || !_isDarkMode
                                   ? null
                                   : [
                                       Shadow(
@@ -816,6 +948,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
 
   Widget _buildAmbulanceDropdown() {
     final useHindiTypography = context.isHindi;
+    final showAmbulanceError =
+        _showSelectionErrors && _selectedAmbulance == null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -828,7 +962,9 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
             children: [
               Icon(
                 Icons.directions_car_filled_rounded,
-                color: _primaryBlue,
+                color: showAmbulanceError
+                    ? _validationErrorColor
+                    : _primaryBlue,
                 size: 18,
               ),
               const SizedBox(width: 8),
@@ -837,7 +973,9 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     ? '\u090f\u092e\u094d\u092c\u0941\u0932\u0947\u0902\u0938 \u0935\u093e\u0939\u0928'
                     : 'Ambulance Vehicle',
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.9),
+                  color: showAmbulanceError
+                      ? _validationErrorColor
+                      : _textPrimary,
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   fontFamily: useHindiTypography
@@ -864,11 +1002,18 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
             decoration: BoxDecoration(
               color: _glassWhite,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _glassBorder, width: 1.5),
+              border: Border.all(
+                color: showAmbulanceError
+                    ? _validationErrorColor
+                    : _glassBorder,
+                width: showAmbulanceError ? 2.0 : 1.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 10,
+                  color: showAmbulanceError
+                      ? _validationErrorColor.withOpacity(0.18)
+                      : _cardShadowColor,
+                  blurRadius: showAmbulanceError ? 14 : 10,
                   offset: const Offset(0, 3),
                 ),
               ],
@@ -926,8 +1071,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                     _selectedAmbulance!['vehicle_number'] ??
                                         _selectedAmbulance!['number'] ??
                                         'Unknown',
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: _textPrimary,
                                       fontSize: 18,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: 0.2,
@@ -938,14 +1083,14 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                     children: [
                                       Icon(
                                         Icons.category_rounded,
-                                        color: Colors.white.withOpacity(0.7),
+                                        color: _textSecondary,
                                         size: 14,
                                       ),
                                       const SizedBox(width: 6),
                                       AppText(
                                         _selectedAmbulance!['type'] ?? '',
                                         style: TextStyle(
-                                          color: Colors.white.withOpacity(0.8),
+                                          color: _textSecondary,
                                           fontSize: 14,
                                           fontWeight: FontWeight.w500,
                                         ),
@@ -961,7 +1106,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   AppText(
                                     'Select an ambulance',
                                     style: TextStyle(
-                                      color: Colors.white.withOpacity(0.6),
+                                      color: _mutedHint,
                                       fontSize: 16,
                                       fontWeight: FontWeight.w500,
                                       fontFamily: useHindiTypography
@@ -983,7 +1128,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   AppText(
                                     'Tap to choose from available vehicles',
                                     style: TextStyle(
-                                      color: Colors.white.withOpacity(0.5),
+                                      color: _textSecondary.withOpacity(0.78),
                                       fontSize: 12,
                                       fontFamily: useHindiTypography
                                           ? 'Noto Sans Devanagari'
@@ -1022,7 +1167,9 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                             _isAmbulanceDropdownOpen
                                 ? Icons.keyboard_arrow_up_rounded
                                 : Icons.keyboard_arrow_down_rounded,
-                            color: Colors.white,
+                            color: _isDarkMode
+                                ? Colors.white
+                                : _lightTextPrimary,
                             size: 24,
                           ),
                           onPressed: _toggleAmbulanceDropdown,
@@ -1036,60 +1183,29 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                 if (_isAmbulanceDropdownOpen)
                   Container(
                     decoration: BoxDecoration(
-                      color: _cardBg.withOpacity(0.95),
+                      color: _dropdownPanelColor,
                       borderRadius: const BorderRadius.only(
                         bottomLeft: Radius.circular(14),
                         bottomRight: Radius.circular(14),
                       ),
                       border: Border.all(color: _glassBorder, width: 1.5),
                     ),
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.of(context).size.height * 0.35,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Search bar with clear button - FIXED: Removed AbsorbPointer
-                        Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: GestureDetector(
-                            // Only handle tap to focus, not interfere with clear button
-                            onTap: _handleAmbulanceSearchTap,
-                            child: TextField(
-                              controller: _ambulanceSearchController,
-                              focusNode: _ambulanceSearchFocus,
-                              onChanged: _onAmbulanceSearchChanged,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: useHindiTypography
-                                    ? FontWeight.w500
-                                    : null,
-                                fontFamily: useHindiTypography ? 'Hind' : null,
-                                fontFamilyFallback: useHindiTypography
-                                    ? _hindiFontFallbacks
-                                    : null,
-                                letterSpacing: useHindiTypography ? 0.0 : null,
-                                height: useHindiTypography ? 1.38 : null,
-                                leadingDistribution: useHindiTypography
-                                    ? TextLeadingDistribution.proportional
-                                    : null,
-                              ),
-                              strutStyle: useHindiTypography
-                                  ? const StrutStyle(
-                                      fontFamily: 'Hind',
-                                      fontFamilyFallback: _hindiFontFallbacks,
-                                      height: 1.38,
-                                      leading: 0.12,
-                                      forceStrutHeight: false,
-                                    )
-                                  : null,
-                              decoration: InputDecoration(
-                                hintText: context.tr(
-                                  'Search ambulance by number, type...',
-                                ),
-                                hintStyle: TextStyle(
-                                  color: const Color(0xFFF0F4FA),
+                    child: SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.35,
+                      child: Column(
+                        children: [
+                          // Search bar with clear button - FIXED: Removed AbsorbPointer
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: GestureDetector(
+                              // Only handle tap to focus, not interfere with clear button
+                              onTap: _handleAmbulanceSearchTap,
+                              child: TextField(
+                                controller: _ambulanceSearchController,
+                                focusNode: _ambulanceSearchFocus,
+                                onChanged: _onAmbulanceSearchChanged,
+                                style: TextStyle(
+                                  color: _textPrimary,
                                   fontSize: 14,
                                   fontWeight: useHindiTypography
                                       ? FontWeight.w500
@@ -1108,304 +1224,368 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                       ? TextLeadingDistribution.proportional
                                       : null,
                                 ),
-                                prefixIcon: Icon(
-                                  Icons.search_rounded,
-                                  color: Colors.white.withOpacity(0.8),
-                                  size: 20,
-                                ),
-                                suffixIcon:
-                                    _ambulanceSearchController.text.isNotEmpty
-                                    ? IconButton(
-                                        icon: Icon(
-                                          Icons.clear_rounded,
-                                          color: Colors.white.withOpacity(0.8),
-                                          size: 20,
-                                        ),
-                                        onPressed: _clearAmbulanceSearch,
+                                strutStyle: useHindiTypography
+                                    ? const StrutStyle(
+                                        fontFamily: 'Hind',
+                                        fontFamilyFallback: _hindiFontFallbacks,
+                                        height: 1.38,
+                                        leading: 0.12,
+                                        forceStrutHeight: false,
                                       )
                                     : null,
-                                filled: true,
-                                fillColor: _glassWhite,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide: BorderSide.none,
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
+                                decoration: InputDecoration(
+                                  hintText: context.tr(
+                                    'Search ambulance by number, type...',
+                                  ),
+                                  hintStyle: TextStyle(
+                                    color: _textSecondary.withOpacity(0.9),
+                                    fontSize: 14,
+                                    fontWeight: useHindiTypography
+                                        ? FontWeight.w500
+                                        : null,
+                                    fontFamily: useHindiTypography
+                                        ? 'Hind'
+                                        : null,
+                                    fontFamilyFallback: useHindiTypography
+                                        ? _hindiFontFallbacks
+                                        : null,
+                                    letterSpacing: useHindiTypography
+                                        ? 0.0
+                                        : null,
+                                    height: useHindiTypography ? 1.38 : null,
+                                    leadingDistribution: useHindiTypography
+                                        ? TextLeadingDistribution.proportional
+                                        : null,
+                                  ),
+                                  prefixIcon: Icon(
+                                    Icons.search_rounded,
+                                    color: _iconTone,
+                                    size: 20,
+                                  ),
+                                  suffixIcon:
+                                      _ambulanceSearchController.text.isNotEmpty
+                                      ? IconButton(
+                                          icon: Icon(
+                                            Icons.clear_rounded,
+                                            color: _iconTone,
+                                            size: 20,
+                                          ),
+                                          onPressed: _clearAmbulanceSearch,
+                                        )
+                                      : null,
+                                  filled: true,
+                                  fillColor: _isDarkMode
+                                      ? _glassWhite
+                                      : const Color(0xFFF7FBFF),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(color: _glassBorder),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(
+                                      color: _isDarkMode
+                                          ? _accentCyan
+                                          : _primaryBlue,
+                                      width: 1.6,
+                                    ),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 12,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
 
-                        // Ambulance list
-                        Expanded(
-                          child: _filteredAmbulances.isEmpty
-                              ? Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(20),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.local_hospital_outlined,
-                                          color: Colors.white.withOpacity(0.4),
-                                          size: 40,
-                                        ),
-                                        const SizedBox(height: 12),
-                                        AppText(
-                                          'No ambulances available',
-                                          style: TextStyle(
-                                            color: Colors.white.withOpacity(
-                                              0.6,
+                          // Ambulance list
+                          Expanded(
+                            child: _filteredAmbulances.isEmpty
+                                ? Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(20),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.local_hospital_outlined,
+                                            color: _textSecondary.withOpacity(
+                                              0.65,
                                             ),
-                                            fontSize: 14,
+                                            size: 40,
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                )
-                              : ListView.builder(
-                                  shrinkWrap: true,
-                                  physics: const BouncingScrollPhysics(),
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  itemCount: _filteredAmbulances.length,
-                                  itemBuilder: (context, index) {
-                                    final ambulance =
-                                        _filteredAmbulances[index];
-                                    bool isSelected =
-                                        _selectedAmbulance?['id'] ==
-                                        ambulance['id'];
-
-                                    return Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 6,
+                                          const SizedBox(height: 12),
+                                          AppText(
+                                            'No ambulances available',
+                                            style: TextStyle(
+                                              color: _textSecondary,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      child: InkWell(
-                                        onTap: () {
-                                          setState(() {
-                                            _selectedAmbulance = ambulance;
-                                            _isAmbulanceDropdownOpen = false;
-                                            _ambulanceSearchController.clear();
-                                            _filterAmbulances('');
-                                            // Close keyboard when item is selected
-                                            _ambulanceSearchFocus.unfocus();
-                                          });
-                                        },
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: Container(
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(
-                                            color: isSelected
-                                                ? _primaryBlue.withOpacity(0.25)
-                                                : _glassWhite,
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                            border: Border.all(
-                                              color: isSelected
-                                                  ? _accentCyan
-                                                  : _glassBorder,
-                                              width: isSelected ? 1.5 : 1,
-                                            ),
-                                            boxShadow: isSelected
-                                                ? [
-                                                    BoxShadow(
-                                                      color: _accentCyan
-                                                          .withOpacity(0.2),
-                                                      blurRadius: 8,
-                                                    ),
-                                                  ]
-                                                : null,
+                                    ),
+                                  )
+                                : ListView.builder(
+                                    physics: const BouncingScrollPhysics(),
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    itemCount: _filteredAmbulances.length,
+                                    itemBuilder: (context, index) {
+                                      final ambulance =
+                                          _filteredAmbulances[index];
+                                      bool isSelected =
+                                          _selectedAmbulance?['id'] ==
+                                          ambulance['id'];
+
+                                      return Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        child: InkWell(
+                                          onTap: () {
+                                            setState(() {
+                                              _selectedAmbulance = ambulance;
+                                              _isAmbulanceDropdownOpen = false;
+                                              _ambulanceSearchController
+                                                  .clear();
+                                              _filterAmbulances('');
+                                              // Close keyboard when item is selected
+                                              _ambulanceSearchFocus.unfocus();
+                                            });
+                                          },
+                                          borderRadius: BorderRadius.circular(
+                                            10,
                                           ),
-                                          child: Row(
-                                            children: [
-                                              Container(
-                                                padding: const EdgeInsets.all(
-                                                  10,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  gradient: LinearGradient(
-                                                    colors: isSelected
-                                                        ? [
-                                                            _primaryBlue,
-                                                            _secondaryBlue,
-                                                          ]
-                                                        : [
-                                                            Colors.white
-                                                                .withOpacity(
-                                                                  0.1,
-                                                                ),
-                                                            Colors.white
-                                                                .withOpacity(
-                                                                  0.05,
-                                                                ),
-                                                          ],
-                                                  ),
-                                                ),
-                                                child: Icon(
-                                                  _iconFromName(
-                                                    ambulance['icon_name'] ??
-                                                        ambulance['icon'],
-                                                  ),
-                                                  color: isSelected
-                                                      ? Colors.white
-                                                      : Colors.white
-                                                            .withOpacity(0.7),
-                                                  size: 20,
-                                                ),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(12),
+                                            decoration: BoxDecoration(
+                                              color: isSelected
+                                                  ? (_isDarkMode
+                                                        ? _primaryBlue
+                                                              .withOpacity(0.25)
+                                                        : const Color(
+                                                            0xFFDDEEFF,
+                                                          ))
+                                                  : _glassWhite,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              border: Border.all(
+                                                color: isSelected
+                                                    ? _accentCyan
+                                                    : _glassBorder,
+                                                width: isSelected ? 1.5 : 1,
                                               ),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    AppText(
-                                                      ambulance['vehicle_number'] ??
-                                                          ambulance['number'] ??
-                                                          '',
-                                                      style: TextStyle(
-                                                        color: isSelected
-                                                            ? Colors.white
-                                                            : Colors.white
-                                                                  .withOpacity(
-                                                                    0.9,
-                                                                  ),
-                                                        fontSize: 15,
-                                                        fontWeight:
-                                                            FontWeight.bold,
+                                              boxShadow: isSelected
+                                                  ? [
+                                                      BoxShadow(
+                                                        color: _accentCyan
+                                                            .withOpacity(0.2),
+                                                        blurRadius: 8,
                                                       ),
-                                                    ),
-                                                    const SizedBox(height: 4),
-                                                    AppText(
-                                                      ambulance['type'],
-                                                      style: TextStyle(
-                                                        color: isSelected
-                                                            ? Colors.white
+                                                    ]
+                                                  : null,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Container(
+                                                  padding: const EdgeInsets.all(
+                                                    10,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    gradient: LinearGradient(
+                                                      colors: isSelected
+                                                          ? [
+                                                              _primaryBlue,
+                                                              _secondaryBlue,
+                                                            ]
+                                                          : [
+                                                              (_isDarkMode
+                                                                      ? Colors
+                                                                            .white
+                                                                      : const Color(
+                                                                          0xFFB8D5ED,
+                                                                        ))
                                                                   .withOpacity(
-                                                                    0.8,
-                                                                  )
-                                                            : Colors.white
-                                                                  .withOpacity(
-                                                                    0.6,
+                                                                    0.22,
                                                                   ),
-                                                        fontSize: 12,
+                                                              (_isDarkMode
+                                                                      ? Colors
+                                                                            .white
+                                                                      : const Color(
+                                                                          0xFFE4F1FB,
+                                                                        ))
+                                                                  .withOpacity(
+                                                                    0.4,
+                                                                  ),
+                                                            ],
+                                                    ),
+                                                  ),
+                                                  child: Icon(
+                                                    _iconFromName(
+                                                      ambulance['icon_name'] ??
+                                                          ambulance['icon'],
+                                                    ),
+                                                    color: isSelected
+                                                        ? Colors.white
+                                                        : _iconTone,
+                                                    size: 20,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      AppText(
+                                                        ambulance['vehicle_number'] ??
+                                                            ambulance['number'] ??
+                                                            '',
+                                                        style: TextStyle(
+                                                          color: isSelected
+                                                              ? (_isDarkMode
+                                                                    ? Colors
+                                                                          .white
+                                                                    : _lightTextPrimary)
+                                                              : _textPrimary,
+                                                          fontSize: 15,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
                                                       ),
-                                                    ),
-                                                    const SizedBox(height: 6),
-                                                    Container(
-                                                      padding:
-                                                          const EdgeInsets.symmetric(
-                                                            horizontal: 6,
-                                                            vertical: 3,
-                                                          ),
-                                                      decoration: BoxDecoration(
-                                                        color:
-                                                            ambulance['status'] ==
-                                                                'Available'
-                                                            ? _successGreen
-                                                                  .withOpacity(
-                                                                    0.2,
-                                                                  )
-                                                            : _warningAmber
-                                                                  .withOpacity(
-                                                                    0.2,
-                                                                  ),
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              4,
+                                                      const SizedBox(height: 4),
+                                                      AppText(
+                                                        ambulance['type'],
+                                                        style: TextStyle(
+                                                          color: isSelected
+                                                              ? (_isDarkMode
+                                                                    ? Colors
+                                                                          .white
+                                                                          .withOpacity(
+                                                                            0.82,
+                                                                          )
+                                                                    : _lightTextSecondary)
+                                                              : _textSecondary,
+                                                          fontSize: 12,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 6),
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets.symmetric(
+                                                              horizontal: 6,
+                                                              vertical: 3,
                                                             ),
-                                                        border: Border.all(
+                                                        decoration: BoxDecoration(
                                                           color:
                                                               ambulance['status'] ==
                                                                   'Available'
                                                               ? _successGreen
                                                                     .withOpacity(
-                                                                      0.3,
+                                                                      0.2,
                                                                     )
                                                               : _warningAmber
                                                                     .withOpacity(
-                                                                      0.3,
+                                                                      0.2,
                                                                     ),
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                4,
+                                                              ),
+                                                          border: Border.all(
+                                                            color:
+                                                                ambulance['status'] ==
+                                                                    'Available'
+                                                                ? _successGreen
+                                                                      .withOpacity(
+                                                                        0.3,
+                                                                      )
+                                                                : _warningAmber
+                                                                      .withOpacity(
+                                                                        0.3,
+                                                                      ),
+                                                          ),
+                                                        ),
+                                                        child: Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Container(
+                                                              width: 6,
+                                                              height: 6,
+                                                              decoration: BoxDecoration(
+                                                                shape: BoxShape
+                                                                    .circle,
+                                                                color:
+                                                                    ambulance['status'] ==
+                                                                        'Available'
+                                                                    ? _successGreen
+                                                                    : _warningAmber,
+                                                              ),
+                                                            ),
+                                                            const SizedBox(
+                                                              width: 4,
+                                                            ),
+                                                            AppText(
+                                                              ambulance['status'] ??
+                                                                  'Unknown',
+                                                              style: TextStyle(
+                                                                color:
+                                                                    ambulance['status'] ==
+                                                                        'Available'
+                                                                    ? _successGreen
+                                                                    : _warningAmber,
+                                                                fontSize: 10,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                              ),
+                                                            ),
+                                                          ],
                                                         ),
                                                       ),
-                                                      child: Row(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          Container(
-                                                            width: 6,
-                                                            height: 6,
-                                                            decoration: BoxDecoration(
-                                                              shape: BoxShape
-                                                                  .circle,
-                                                              color:
-                                                                  ambulance['status'] ==
-                                                                      'Available'
-                                                                  ? _successGreen
-                                                                  : _warningAmber,
-                                                            ),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 4,
-                                                          ),
-                                                          AppText(
-                                                            ambulance['status'] ??
-                                                                'Unknown',
-                                                            style: TextStyle(
-                                                              color:
-                                                                  ambulance['status'] ==
-                                                                      'Available'
-                                                                  ? _successGreen
-                                                                  : _warningAmber,
-                                                              fontSize: 10,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                            ),
-                                                          ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                if (isSelected)
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.all(6),
+                                                    decoration: BoxDecoration(
+                                                      shape: BoxShape.circle,
+                                                      gradient: LinearGradient(
+                                                        colors: [
+                                                          _accentCyan,
+                                                          _secondaryBlue,
                                                         ],
                                                       ),
                                                     ),
-                                                  ],
-                                                ),
-                                              ),
-                                              if (isSelected)
-                                                Container(
-                                                  padding: const EdgeInsets.all(
-                                                    6,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    gradient: LinearGradient(
-                                                      colors: [
-                                                        _accentCyan,
-                                                        _secondaryBlue,
-                                                      ],
+                                                    child: const Icon(
+                                                      Icons.check_rounded,
+                                                      color: Colors.white,
+                                                      size: 14,
                                                     ),
                                                   ),
-                                                  child: const Icon(
-                                                    Icons.check_rounded,
-                                                    color: Colors.white,
-                                                    size: 14,
-                                                  ),
-                                                ),
-                                            ],
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                        ),
-                      ],
+                                      );
+                                    },
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -1418,6 +1598,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
 
   Widget _buildDriverDropdown() {
     final useHindiTypography = context.isHindi;
+    final showDriverError = _showSelectionErrors && _selectedDriver == null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1428,12 +1609,16 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
           padding: const EdgeInsets.only(left: 4, bottom: 10),
           child: Row(
             children: [
-              Icon(Icons.person_outline_rounded, color: _primaryBlue, size: 18),
+              Icon(
+                Icons.person_outline_rounded,
+                color: showDriverError ? _validationErrorColor : _primaryBlue,
+                size: 18,
+              ),
               const SizedBox(width: 8),
               AppText(
                 'Driver',
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.9),
+                  color: showDriverError ? _validationErrorColor : _textPrimary,
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   fontFamily: useHindiTypography
@@ -1460,11 +1645,16 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
             decoration: BoxDecoration(
               color: _glassWhite,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _glassBorder, width: 1.5),
+              border: Border.all(
+                color: showDriverError ? _validationErrorColor : _glassBorder,
+                width: showDriverError ? 2.0 : 1.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 10,
+                  color: showDriverError
+                      ? _validationErrorColor.withOpacity(0.18)
+                      : _cardShadowColor,
+                  blurRadius: showDriverError ? 14 : 10,
                   offset: const Offset(0, 3),
                 ),
               ],
@@ -1507,7 +1697,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                         ),
                                         child: AppText(
                                           context.isHindi
-                                              ? 'नियुक्त'
+                                              ? '\u0928\u093f\u092f\u0941\u0915\u094d\u0924'
                                               : 'ASSIGNED',
                                           style: TextStyle(
                                             color: _primaryBlue,
@@ -1522,8 +1712,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   const SizedBox(height: 8),
                                   AppText(
                                     _selectedDriver!['name'],
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: _textPrimary,
                                       fontSize: 18,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: 0.2,
@@ -1534,14 +1724,14 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                     children: [
                                       Icon(
                                         Icons.phone_rounded,
-                                        color: Colors.white.withOpacity(0.7),
+                                        color: _textSecondary,
                                         size: 14,
                                       ),
                                       const SizedBox(width: 6),
                                       AppText(
                                         _selectedDriver!['phone'],
                                         style: TextStyle(
-                                          color: Colors.white.withOpacity(0.8),
+                                          color: _textSecondary,
                                           fontSize: 14,
                                           fontWeight: FontWeight.w500,
                                         ),
@@ -1557,7 +1747,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   AppText(
                                     'Select a driver',
                                     style: TextStyle(
-                                      color: Colors.white.withOpacity(0.6),
+                                      color: _mutedHint,
                                       fontSize: 16,
                                       fontWeight: FontWeight.w500,
                                       fontFamily: useHindiTypography
@@ -1579,7 +1769,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   AppText(
                                     'Tap to choose from available drivers',
                                     style: TextStyle(
-                                      color: Colors.white.withOpacity(0.5),
+                                      color: _textSecondary.withOpacity(0.78),
                                       fontSize: 12,
                                       fontFamily: useHindiTypography
                                           ? 'Noto Sans Devanagari'
@@ -1618,7 +1808,9 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                             _isDriverDropdownOpen
                                 ? Icons.keyboard_arrow_up_rounded
                                 : Icons.keyboard_arrow_down_rounded,
-                            color: Colors.white,
+                            color: _isDarkMode
+                                ? Colors.white
+                                : _lightTextPrimary,
                             size: 24,
                           ),
                           onPressed: _toggleDriverDropdown,
@@ -1632,60 +1824,29 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                 if (_isDriverDropdownOpen)
                   Container(
                     decoration: BoxDecoration(
-                      color: _cardBg.withOpacity(0.95),
+                      color: _dropdownPanelColor,
                       borderRadius: const BorderRadius.only(
                         bottomLeft: Radius.circular(14),
                         bottomRight: Radius.circular(14),
                       ),
                       border: Border.all(color: _glassBorder, width: 1.5),
                     ),
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.of(context).size.height * 0.35,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Search bar with clear button - FIXED: Removed AbsorbPointer
-                        Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: GestureDetector(
-                            // Only handle tap to focus, not interfere with clear button
-                            onTap: _handleDriverSearchTap,
-                            child: TextField(
-                              controller: _driverSearchController,
-                              focusNode: _driverSearchFocus,
-                              onChanged: _onDriverSearchChanged,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: useHindiTypography
-                                    ? FontWeight.w500
-                                    : null,
-                                fontFamily: useHindiTypography ? 'Hind' : null,
-                                fontFamilyFallback: useHindiTypography
-                                    ? _hindiFontFallbacks
-                                    : null,
-                                letterSpacing: useHindiTypography ? 0.0 : null,
-                                height: useHindiTypography ? 1.38 : null,
-                                leadingDistribution: useHindiTypography
-                                    ? TextLeadingDistribution.proportional
-                                    : null,
-                              ),
-                              strutStyle: useHindiTypography
-                                  ? const StrutStyle(
-                                      fontFamily: 'Hind',
-                                      fontFamilyFallback: _hindiFontFallbacks,
-                                      height: 1.38,
-                                      leading: 0.12,
-                                      forceStrutHeight: false,
-                                    )
-                                  : null,
-                              decoration: InputDecoration(
-                                hintText: context.tr(
-                                  'Search driver by name, phone...',
-                                ),
-                                hintStyle: TextStyle(
-                                  color: const Color(0xFFF0F4FA),
+                    child: SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.35,
+                      child: Column(
+                        children: [
+                          // Search bar with clear button - FIXED: Removed AbsorbPointer
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: GestureDetector(
+                              // Only handle tap to focus, not interfere with clear button
+                              onTap: _handleDriverSearchTap,
+                              child: TextField(
+                                controller: _driverSearchController,
+                                focusNode: _driverSearchFocus,
+                                onChanged: _onDriverSearchChanged,
+                                style: TextStyle(
+                                  color: _textPrimary,
                                   fontSize: 14,
                                   fontWeight: useHindiTypography
                                       ? FontWeight.w500
@@ -1704,296 +1865,360 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                       ? TextLeadingDistribution.proportional
                                       : null,
                                 ),
-                                prefixIcon: Icon(
-                                  Icons.search_rounded,
-                                  color: Colors.white.withOpacity(0.8),
-                                  size: 20,
-                                ),
-                                suffixIcon:
-                                    _driverSearchController.text.isNotEmpty
-                                    ? IconButton(
-                                        icon: Icon(
-                                          Icons.clear_rounded,
-                                          color: Colors.white.withOpacity(0.8),
-                                          size: 20,
-                                        ),
-                                        onPressed: _clearDriverSearch,
+                                strutStyle: useHindiTypography
+                                    ? const StrutStyle(
+                                        fontFamily: 'Hind',
+                                        fontFamilyFallback: _hindiFontFallbacks,
+                                        height: 1.38,
+                                        leading: 0.12,
+                                        forceStrutHeight: false,
                                       )
                                     : null,
-                                filled: true,
-                                fillColor: _glassWhite,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide: BorderSide.none,
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
+                                decoration: InputDecoration(
+                                  hintText: context.tr(
+                                    'Search driver by name, phone...',
+                                  ),
+                                  hintStyle: TextStyle(
+                                    color: _textSecondary.withOpacity(0.9),
+                                    fontSize: 14,
+                                    fontWeight: useHindiTypography
+                                        ? FontWeight.w500
+                                        : null,
+                                    fontFamily: useHindiTypography
+                                        ? 'Hind'
+                                        : null,
+                                    fontFamilyFallback: useHindiTypography
+                                        ? _hindiFontFallbacks
+                                        : null,
+                                    letterSpacing: useHindiTypography
+                                        ? 0.0
+                                        : null,
+                                    height: useHindiTypography ? 1.38 : null,
+                                    leadingDistribution: useHindiTypography
+                                        ? TextLeadingDistribution.proportional
+                                        : null,
+                                  ),
+                                  prefixIcon: Icon(
+                                    Icons.search_rounded,
+                                    color: _iconTone,
+                                    size: 20,
+                                  ),
+                                  suffixIcon:
+                                      _driverSearchController.text.isNotEmpty
+                                      ? IconButton(
+                                          icon: Icon(
+                                            Icons.clear_rounded,
+                                            color: _iconTone,
+                                            size: 20,
+                                          ),
+                                          onPressed: _clearDriverSearch,
+                                        )
+                                      : null,
+                                  filled: true,
+                                  fillColor: _isDarkMode
+                                      ? _glassWhite
+                                      : const Color(0xFFF7FBFF),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(color: _glassBorder),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(
+                                      color: _isDarkMode
+                                          ? _accentCyan
+                                          : _primaryBlue,
+                                      width: 1.6,
+                                    ),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 12,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
 
-                        // Driver list
-                        Expanded(
-                          child: _filteredDrivers.isEmpty
-                              ? Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(20),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.person_off_outlined,
-                                          color: Colors.white.withOpacity(0.4),
-                                          size: 40,
-                                        ),
-                                        const SizedBox(height: 12),
-                                        AppText(
-                                          'No drivers available',
-                                          style: TextStyle(
-                                            color: Colors.white.withOpacity(
-                                              0.6,
+                          // Driver list
+                          Expanded(
+                            child: _filteredDrivers.isEmpty
+                                ? Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(20),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.person_off_outlined,
+                                            color: _textSecondary.withOpacity(
+                                              0.65,
                                             ),
-                                            fontSize: 14,
+                                            size: 40,
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                )
-                              : ListView.builder(
-                                  shrinkWrap: true,
-                                  physics: const BouncingScrollPhysics(),
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  itemCount: _filteredDrivers.length,
-                                  itemBuilder: (context, index) {
-                                    final driver = _filteredDrivers[index];
-                                    bool isSelected =
-                                        _selectedDriver?['id'] == driver['id'];
-
-                                    return Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 6,
+                                          const SizedBox(height: 12),
+                                          AppText(
+                                            'No drivers available',
+                                            style: TextStyle(
+                                              color: _textSecondary,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      child: InkWell(
-                                        onTap: () {
-                                          setState(() {
-                                            _selectedDriver = driver;
-                                            _isDriverDropdownOpen = false;
-                                            _driverSearchController.clear();
-                                            _filterDrivers('');
-                                            // Close keyboard when item is selected
-                                            _driverSearchFocus.unfocus();
-                                          });
-                                        },
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: Container(
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(
-                                            color: isSelected
-                                                ? _primaryBlue.withOpacity(0.25)
-                                                : _glassWhite,
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                            border: Border.all(
-                                              color: isSelected
-                                                  ? _accentCyan
-                                                  : _glassBorder,
-                                              width: isSelected ? 1.5 : 1,
-                                            ),
-                                            boxShadow: isSelected
-                                                ? [
-                                                    BoxShadow(
-                                                      color: _accentCyan
-                                                          .withOpacity(0.2),
-                                                      blurRadius: 8,
-                                                    ),
-                                                  ]
-                                                : null,
+                                    ),
+                                  )
+                                : ListView.builder(
+                                    physics: const BouncingScrollPhysics(),
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    itemCount: _filteredDrivers.length,
+                                    itemBuilder: (context, index) {
+                                      final driver = _filteredDrivers[index];
+                                      bool isSelected =
+                                          _selectedDriver?['id'] ==
+                                          driver['id'];
+
+                                      return Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        child: InkWell(
+                                          onTap: () {
+                                            setState(() {
+                                              _selectedDriver = driver;
+                                              _isDriverDropdownOpen = false;
+                                              _driverSearchController.clear();
+                                              _filterDrivers('');
+                                              // Close keyboard when item is selected
+                                              _driverSearchFocus.unfocus();
+                                            });
+                                          },
+                                          borderRadius: BorderRadius.circular(
+                                            10,
                                           ),
-                                          child: Row(
-                                            children: [
-                                              Container(
-                                                padding: const EdgeInsets.all(
-                                                  10,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  gradient: LinearGradient(
-                                                    colors: isSelected
-                                                        ? [
-                                                            _primaryBlue,
-                                                            _secondaryBlue,
-                                                          ]
-                                                        : [
-                                                            Colors.white
-                                                                .withOpacity(
-                                                                  0.1,
-                                                                ),
-                                                            Colors.white
-                                                                .withOpacity(
-                                                                  0.05,
-                                                                ),
-                                                          ],
+                                          child: Container(
+                                            padding: const EdgeInsets.all(12),
+                                            decoration: BoxDecoration(
+                                              color: isSelected
+                                                  ? (_isDarkMode
+                                                        ? _primaryBlue
+                                                              .withOpacity(0.25)
+                                                        : const Color(
+                                                            0xFFDDEEFF,
+                                                          ))
+                                                  : _glassWhite,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              border: Border.all(
+                                                color: isSelected
+                                                    ? _accentCyan
+                                                    : _glassBorder,
+                                                width: isSelected ? 1.5 : 1,
+                                              ),
+                                              boxShadow: isSelected
+                                                  ? [
+                                                      BoxShadow(
+                                                        color: _accentCyan
+                                                            .withOpacity(0.2),
+                                                        blurRadius: 8,
+                                                      ),
+                                                    ]
+                                                  : null,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Container(
+                                                  padding: const EdgeInsets.all(
+                                                    10,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    gradient: LinearGradient(
+                                                      colors: isSelected
+                                                          ? [
+                                                              _primaryBlue,
+                                                              _secondaryBlue,
+                                                            ]
+                                                          : [
+                                                              (_isDarkMode
+                                                                      ? Colors
+                                                                            .white
+                                                                      : const Color(
+                                                                          0xFFB8D5ED,
+                                                                        ))
+                                                                  .withOpacity(
+                                                                    0.22,
+                                                                  ),
+                                                              (_isDarkMode
+                                                                      ? Colors
+                                                                            .white
+                                                                      : const Color(
+                                                                          0xFFE4F1FB,
+                                                                        ))
+                                                                  .withOpacity(
+                                                                    0.4,
+                                                                  ),
+                                                            ],
+                                                    ),
+                                                  ),
+                                                  child: Icon(
+                                                    Icons.person_rounded,
+                                                    color: isSelected
+                                                        ? Colors.white
+                                                        : _iconTone,
+                                                    size: 20,
                                                   ),
                                                 ),
-                                                child: Icon(
-                                                  Icons.person_rounded,
-                                                  color: isSelected
-                                                      ? Colors.white
-                                                      : Colors.white
-                                                            .withOpacity(0.7),
-                                                  size: 20,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    AppText(
-                                                      driver['name'],
-                                                      style: TextStyle(
-                                                        color: isSelected
-                                                            ? Colors.white
-                                                            : Colors.white
-                                                                  .withOpacity(
-                                                                    0.9,
-                                                                  ),
-                                                        fontSize: 15,
-                                                        fontWeight:
-                                                            FontWeight.bold,
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      AppText(
+                                                        driver['name'],
+                                                        style: TextStyle(
+                                                          color: isSelected
+                                                              ? (_isDarkMode
+                                                                    ? Colors
+                                                                          .white
+                                                                    : _lightTextPrimary)
+                                                              : _textPrimary,
+                                                          fontSize: 15,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
                                                       ),
-                                                    ),
-                                                    const SizedBox(height: 4),
-                                                    AppText(
-                                                      driver['phone'],
-                                                      style: TextStyle(
-                                                        color: isSelected
-                                                            ? Colors.white
-                                                                  .withOpacity(
-                                                                    0.8,
-                                                                  )
-                                                            : Colors.white
-                                                                  .withOpacity(
-                                                                    0.6,
-                                                                  ),
-                                                        fontSize: 12,
+                                                      const SizedBox(height: 4),
+                                                      AppText(
+                                                        driver['phone'],
+                                                        style: TextStyle(
+                                                          color: isSelected
+                                                              ? (_isDarkMode
+                                                                    ? Colors
+                                                                          .white
+                                                                          .withOpacity(
+                                                                            0.82,
+                                                                          )
+                                                                    : _lightTextSecondary)
+                                                              : _textSecondary,
+                                                          fontSize: 12,
+                                                        ),
                                                       ),
-                                                    ),
-                                                    const SizedBox(height: 6),
-                                                    Container(
-                                                      padding:
-                                                          const EdgeInsets.symmetric(
-                                                            horizontal: 6,
-                                                            vertical: 3,
-                                                          ),
-                                                      decoration: BoxDecoration(
-                                                        color:
-                                                            driver['status'] ==
-                                                                'Available'
-                                                            ? _successGreen
-                                                                  .withOpacity(
-                                                                    0.2,
-                                                                  )
-                                                            : _warningAmber
-                                                                  .withOpacity(
-                                                                    0.2,
-                                                                  ),
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              4,
+                                                      const SizedBox(height: 6),
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets.symmetric(
+                                                              horizontal: 6,
+                                                              vertical: 3,
                                                             ),
-                                                        border: Border.all(
+                                                        decoration: BoxDecoration(
                                                           color:
                                                               driver['status'] ==
                                                                   'Available'
                                                               ? _successGreen
                                                                     .withOpacity(
-                                                                      0.3,
+                                                                      0.2,
                                                                     )
                                                               : _warningAmber
                                                                     .withOpacity(
-                                                                      0.3,
+                                                                      0.2,
                                                                     ),
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                4,
+                                                              ),
+                                                          border: Border.all(
+                                                            color:
+                                                                driver['status'] ==
+                                                                    'Available'
+                                                                ? _successGreen
+                                                                      .withOpacity(
+                                                                        0.3,
+                                                                      )
+                                                                : _warningAmber
+                                                                      .withOpacity(
+                                                                        0.3,
+                                                                      ),
+                                                          ),
+                                                        ),
+                                                        child: Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Container(
+                                                              width: 6,
+                                                              height: 6,
+                                                              decoration: BoxDecoration(
+                                                                shape: BoxShape
+                                                                    .circle,
+                                                                color:
+                                                                    driver['status'] ==
+                                                                        'Available'
+                                                                    ? _successGreen
+                                                                    : _warningAmber,
+                                                              ),
+                                                            ),
+                                                            const SizedBox(
+                                                              width: 4,
+                                                            ),
+                                                            AppText(
+                                                              driver['status'],
+                                                              style: TextStyle(
+                                                                color:
+                                                                    driver['status'] ==
+                                                                        'Available'
+                                                                    ? _successGreen
+                                                                    : _warningAmber,
+                                                                fontSize: 10,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                              ),
+                                                            ),
+                                                          ],
                                                         ),
                                                       ),
-                                                      child: Row(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          Container(
-                                                            width: 6,
-                                                            height: 6,
-                                                            decoration: BoxDecoration(
-                                                              shape: BoxShape
-                                                                  .circle,
-                                                              color:
-                                                                  driver['status'] ==
-                                                                      'Available'
-                                                                  ? _successGreen
-                                                                  : _warningAmber,
-                                                            ),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 4,
-                                                          ),
-                                                          AppText(
-                                                            driver['status'],
-                                                            style: TextStyle(
-                                                              color:
-                                                                  driver['status'] ==
-                                                                      'Available'
-                                                                  ? _successGreen
-                                                                  : _warningAmber,
-                                                              fontSize: 10,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                            ),
-                                                          ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                if (isSelected)
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.all(6),
+                                                    decoration: BoxDecoration(
+                                                      shape: BoxShape.circle,
+                                                      gradient: LinearGradient(
+                                                        colors: [
+                                                          _accentCyan,
+                                                          _secondaryBlue,
                                                         ],
                                                       ),
                                                     ),
-                                                  ],
-                                                ),
-                                              ),
-                                              if (isSelected)
-                                                Container(
-                                                  padding: const EdgeInsets.all(
-                                                    6,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    gradient: LinearGradient(
-                                                      colors: [
-                                                        _accentCyan,
-                                                        _secondaryBlue,
-                                                      ],
+                                                    child: const Icon(
+                                                      Icons.check_rounded,
+                                                      color: Colors.white,
+                                                      size: 14,
                                                     ),
                                                   ),
-                                                  child: const Icon(
-                                                    Icons.check_rounded,
-                                                    color: Colors.white,
-                                                    size: 14,
-                                                  ),
-                                                ),
-                                            ],
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                        ),
-                      ],
+                                      );
+                                    },
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -2011,7 +2236,9 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: _darkBg.withOpacity(0.95),
+        color: _isDarkMode
+            ? _darkBg.withOpacity(0.95)
+            : Colors.white.withOpacity(0.96),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(20),
           topRight: Radius.circular(20),
@@ -2019,8 +2246,9 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
         border: Border.all(color: _glassBorder, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
-            blurRadius: 20,
+            color: (_isDarkMode ? Colors.black : const Color(0xFF7FA6C8))
+                .withOpacity(_isDarkMode ? 0.3 : 0.22),
+            blurRadius: _isDarkMode ? 20 : 16,
             offset: const Offset(0, -5),
           ),
         ],
@@ -2060,7 +2288,9 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                   AppText(
                     'Ready to proceed - All selections complete',
                     style: TextStyle(
-                      color: _successGreen,
+                      color: _isDarkMode
+                          ? _successGreen
+                          : const Color(0xFF0D8F64),
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.3,
@@ -2079,7 +2309,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
               _isHovering = false;
             }),
             child: GestureDetector(
-              onTap: isEnabled ? _handleContinue : null,
+              onTap: _handleContinue,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 height: 56,
@@ -2094,15 +2324,22 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                               : [_primaryBlue, _secondaryBlue],
                         )
                       : LinearGradient(
-                          colors: [Colors.grey[700]!, Colors.grey[800]!],
+                          colors: _isDarkMode
+                              ? [Colors.grey[700]!, Colors.grey[800]!]
+                              : [
+                                  const Color(0xFFB1C8DB),
+                                  const Color(0xFF97B3CB),
+                                ],
                         ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: isEnabled
                       ? [
                           BoxShadow(
-                            color: _primaryBlue.withOpacity(
-                              _isHovering ? 0.6 : 0.3,
-                            ),
+                            color:
+                                (_isDarkMode
+                                        ? _primaryBlue
+                                        : const Color(0xFF418ACB))
+                                    .withOpacity(_isHovering ? 0.6 : 0.3),
                             blurRadius: _isHovering ? 25 : 15,
                             offset: Offset(0, _isHovering ? 8 : 4),
                             spreadRadius: _isHovering ? 2 : 0,
@@ -2114,7 +2351,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                   color: Colors.transparent,
                   borderRadius: BorderRadius.circular(16),
                   child: InkWell(
-                    onTap: isEnabled ? _handleContinue : null,
+                    onTap: _handleContinue,
                     borderRadius: BorderRadius.circular(16),
                     highlightColor: _accentCyan.withOpacity(0.2),
                     splashColor: _accentCyan.withOpacity(0.3),
@@ -2144,13 +2381,21 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.white.withOpacity(
-                                _isHovering ? 0.3 : 0.2,
-                              ),
+                              color: _isDarkMode
+                                  ? Colors.white.withOpacity(
+                                      _isHovering ? 0.3 : 0.2,
+                                    )
+                                  : Colors.white.withOpacity(
+                                      _isHovering ? 0.9 : 0.78,
+                                    ),
                               boxShadow: _isHovering
                                   ? [
                                       BoxShadow(
-                                        color: Colors.white.withOpacity(0.4),
+                                        color:
+                                            (_isDarkMode
+                                                    ? Colors.white
+                                                    : const Color(0xFF8FB7DA))
+                                                .withOpacity(0.4),
                                         blurRadius: 8,
                                       ),
                                     ]
@@ -2158,7 +2403,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                             ),
                             child: Icon(
                               Icons.arrow_forward_rounded,
-                              color: Colors.white,
+                              color: _isDarkMode ? Colors.white : _primaryBlue,
                               size: _isHovering ? 20 : 18,
                             ),
                           ),
@@ -2176,9 +2421,9 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   }
 
   @override
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: _isDarkMode ? _darkBg : _lightBg,
       resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
@@ -2189,11 +2434,48 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  _darkBg,
-                  const Color(0xFF0D1B2A),
-                  const Color(0xFF1B263B),
-                ],
+                colors: _backgroundGradient,
+              ),
+            ),
+          ),
+          Positioned(
+            top: -130,
+            left: -80,
+            child: Container(
+              width: 280,
+              height: 280,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+                  _isDarkMode ? 0.1 : 0.12,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -130,
+            right: -70,
+            child: Container(
+              width: 300,
+              height: 300,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+                  _isDarkMode ? 0.09 : 0.11,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 260,
+            right: -40,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (_isDarkMode ? _emergencyRed : const Color(0xFF8FB9E3))
+                    .withOpacity(_isDarkMode ? 0.06 : 0.1),
               ),
             ),
           ),
