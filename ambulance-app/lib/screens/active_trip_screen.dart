@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 import 'dart:convert';
 import 'package:ambulance_app/screens/trip_completion_screen.dart';
 import 'package:flutter/material.dart';
@@ -98,8 +97,35 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   static const Color _warningAmber = Color(0xFFFFAA33);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
-  static final Color _glassWhite = Colors.white.withOpacity(0.08);
-  static final Color _glassBorder = Colors.white.withOpacity(0.19);
+  static const Color _lightBg = Color(0xFFF5FAFF);
+  static const Color _lightCardBg = Color(0xFFFFFFFF);
+  static const Color _lightTextPrimary = Color(0xFF123B61);
+  static const Color _lightTextSecondary = Color(0xFF4F6F8E);
+  static const Color _lightBorder = Color(0xFFCFE0F2);
+  bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
+  Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
+  Color get _textSecondary =>
+      _isDarkMode ? Colors.white.withOpacity(0.74) : _lightTextSecondary;
+  Color get _glassWhite => _isDarkMode
+      ? Colors.white.withOpacity(0.08)
+      : Colors.white.withOpacity(0.92);
+  Color get _glassBorder => _isDarkMode
+      ? Colors.white.withOpacity(0.19)
+      : _lightBorder.withOpacity(0.95);
+  Color get _sectionCardColor =>
+      _isDarkMode ? _cardBg.withOpacity(0.56) : _lightCardBg.withOpacity(0.92);
+  Color get _inputFill =>
+      _isDarkMode ? Colors.white.withOpacity(0.05) : const Color(0xFFF7FBFF);
+  Color get _softShadow => _isDarkMode
+      ? Colors.black.withOpacity(0.22)
+      : const Color(0xFF8BAED0).withOpacity(0.2);
+  List<Color> get _pageGradient => _isDarkMode
+      ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
+      : <Color>[
+          const Color(0xFFF7FBFF),
+          const Color(0xFFEAF4FF),
+          const Color(0xFFDCEEFF),
+        ];
 
   // Status options with correct IDs
   final List<Map<String, dynamic>> _statusOptions = [
@@ -413,13 +439,20 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   String get _localizedEmergencyTypeLabel {
     final normalized = widget.emergencyType.trim().toUpperCase();
     if (!context.isHindi) {
-      return normalized;
+      switch (normalized) {
+        case 'RED':
+          return 'CRITICAL';
+        case 'GREEN':
+          return 'NORMAL';
+        default:
+          return normalized;
+      }
     }
     switch (normalized) {
       case 'RED':
-        return 'रेड';
+        return 'गंभीर';
       case 'GREEN':
-        return 'ग्रीन';
+        return 'सामान्य';
       default:
         return widget.emergencyType;
     }
@@ -476,7 +509,10 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: AppText("Failed to update status: ${e.toString()}")),
+        SnackBar(
+          content: AppText("Failed to update status: ${e.toString()}"),
+          backgroundColor: _warningAmber,
+        ),
       );
     }
   }
@@ -547,6 +583,10 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   }
 
   Widget _buildHeader() {
+    final gradientColors = _isDarkMode
+        ? <Color>[_primaryColor.withOpacity(0.2), _accentCyan.withOpacity(0.1)]
+        : <Color>[Colors.white.withOpacity(0.92), const Color(0xFFE9F4FF)];
+
     return SlideTransition(
       position: _slideAnimation,
       child: FadeTransition(
@@ -554,14 +594,17 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                _primaryColor.withOpacity(0.2),
-                _accentCyan.withOpacity(0.1),
-              ],
-            ),
+            gradient: LinearGradient(colors: gradientColors),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _glassBorder, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: _softShadow,
+                blurRadius: 22,
+                spreadRadius: 1,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -580,6 +623,15 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             _secondaryBlue.withOpacity(0.6),
                           ],
                         ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _primaryColor.withOpacity(
+                              _isDarkMode ? 0.35 : 0.24,
+                            ),
+                            blurRadius: 20,
+                            spreadRadius: 1,
+                          ),
+                        ],
                       ),
                       child: Icon(
                         widget.emergencyType == 'RED'
@@ -599,60 +651,53 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (context.isHindi)
-                      Text(
+                      AppText(
                         context.tr(widget.staffRole),
-                        locale: const Locale('hi', 'IN'),
-                        style: const TextStyle(
-                          color: Color(0xFFF2F6FC),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.0,
-                          height: 1.18,
-                          fontFamily: 'Hind',
-                          fontFamilyFallback: <String>[
-                            'Hind',
-                            'Noto Sans Devanagari',
-                            'Kohinoor Devanagari',
-                            'Lohit Devanagari',
-                            'Nirmala UI',
-                            'Mangal',
-                            'sans-serif',
-                          ],
-                          leadingDistribution:
-                              TextLeadingDistribution.proportional,
-                        ),
-                        strutStyle: const StrutStyle(
-                          fontFamily: 'Hind',
-                          fontFamilyFallback: <String>[
-                            'Hind',
-                            'Noto Sans Devanagari',
-                            'Kohinoor Devanagari',
-                            'Lohit Devanagari',
-                            'Nirmala UI',
-                            'Mangal',
-                            'sans-serif',
-                          ],
-                          height: 1.18,
-                          leading: 0.0,
-                          forceStrutHeight: false,
-                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         textHeightBehavior: const TextHeightBehavior(
                           applyHeightToFirstAscent: true,
                           applyHeightToLastDescent: true,
                           leadingDistribution:
                               TextLeadingDistribution.proportional,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        strutStyle: const StrutStyle(
+                          fontFamily: 'Mukta',
+                          fontFamilyFallback: <String>[
+                            'NotoSansDevanagari',
+                            'Hind',
+                          ],
+                          height: 1.06,
+                          leading: 0.0,
+                          forceStrutHeight: true,
+                        ),
+                        style: TextStyle(
+                          color: _isDarkMode
+                              ? const Color(0xFFD8E4F1)
+                              : _lightTextSecondary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.0,
+                          height: 1.06,
+                          fontFamily: 'Mukta',
+                          fontFamilyFallback: const <String>[
+                            'NotoSansDevanagari',
+                            'Hind',
+                          ],
+                          leadingDistribution:
+                              TextLeadingDistribution.proportional,
+                        ),
                       )
                     else
                       AppText(
                         widget.staffRole.toUpperCase(),
-                        style: const TextStyle(
-                          color: Colors.white70,
+                        style: TextStyle(
+                          color: _textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          letterSpacing: 1,
+                          letterSpacing: 1.0,
+                          height: 1.0,
+                          leadingDistribution: TextLeadingDistribution.even,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -660,8 +705,8 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                     const SizedBox(height: 4),
                     AppText(
                       widget.staffName,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: _textPrimary,
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
@@ -699,7 +744,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                         AppText(
                           _localizedEmergencyTypeLabel,
                           style: TextStyle(
-                            color: Colors.white,
+                            color: _textPrimary,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -710,10 +755,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                   const SizedBox(height: 4),
                   AppText(
                     widget.selectedAmbulance['vehicle_number'] ?? 'AMB-001',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.7),
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: _textSecondary, fontSize: 12),
                   ),
                 ],
               ),
@@ -734,12 +776,22 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                _primaryColor.withOpacity(0.15),
-                _primaryColor.withOpacity(0.05),
+                _primaryColor.withOpacity(_isDarkMode ? 0.15 : 0.1),
+                _isDarkMode
+                    ? _primaryColor.withOpacity(0.05)
+                    : _lightCardBg.withOpacity(0.92),
               ],
             ),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _primaryColor.withOpacity(0.3), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: _softShadow,
+                blurRadius: 18,
+                spreadRadius: 0.4,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Column(
             children: [
@@ -758,7 +810,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                         AppText(
                           'Active Trip',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
+                            color: _textSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -767,8 +819,8 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                         // Patient name with ellipsis
                         AppText(
                           widget.patientName,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: _textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
@@ -782,10 +834,14 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: _primaryColor.withOpacity(0.2),
+                            color: _primaryColor.withOpacity(
+                              _isDarkMode ? 0.2 : 0.12,
+                            ),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: _primaryColor.withOpacity(0.3),
+                              color: _primaryColor.withOpacity(
+                                _isDarkMode ? 0.3 : 0.2,
+                              ),
                             ),
                           ),
                           child: AppText(
@@ -819,8 +875,12 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
                               colors: [
-                                _primaryColor.withOpacity(0.3),
-                                _primaryColor.withOpacity(0.1),
+                                _primaryColor.withOpacity(
+                                  _isDarkMode ? 0.3 : 0.2,
+                                ),
+                                _primaryColor.withOpacity(
+                                  _isDarkMode ? 0.1 : 0.08,
+                                ),
                               ],
                             ),
                             border: Border.all(
@@ -855,15 +915,15 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             AppText(
                               'ETA',
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.7),
+                                color: _textSecondary,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             AppText(
                               '$_etaMinutes mins',
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: _textPrimary,
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -887,7 +947,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: _glassWhite,
+                  color: _inputFill,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: _glassBorder),
                 ),
@@ -903,8 +963,8 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                           AppText(
                             widget.selectedAmbulance['vehicle_number'] ??
                                 'DL-01-AB-5678',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: _textPrimary,
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
@@ -916,7 +976,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                           AppText(
                             'Driver: ${widget.selectedDriver['name']}',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
+                              color: _textSecondary,
                               fontSize: 12,
                             ),
                             maxLines: 1,
@@ -925,11 +985,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                         ],
                       ),
                     ),
-                    Icon(
-                      Icons.person,
-                      color: Colors.white.withOpacity(0.5),
-                      size: 20,
-                    ),
+                    Icon(Icons.person, color: _textSecondary, size: 20),
                   ],
                 ),
               ),
@@ -948,17 +1004,25 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: _cardBg.withOpacity(0.8),
+            color: _sectionCardColor,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _glassBorder, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: _softShadow,
+                blurRadius: 16,
+                spreadRadius: 0.4,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppText(
+              AppText(
                 'Navigation',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: _textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1020,7 +1084,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
               gradient: LinearGradient(colors: [color, color.withOpacity(0.7)]),
               boxShadow: [
                 BoxShadow(
-                  color: color.withOpacity(0.4),
+                  color: color.withOpacity(_isDarkMode ? 0.4 : 0.25),
                   blurRadius: 15,
                   spreadRadius: 3,
                 ),
@@ -1044,7 +1108,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
         AppText(
           label,
           style: TextStyle(
-            color: Colors.white.withOpacity(0.8),
+            color: _textSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w500,
           ),
@@ -1061,17 +1125,25 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: _cardBg.withOpacity(0.8),
+            color: _sectionCardColor,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _glassBorder, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: _softShadow,
+                blurRadius: 16,
+                spreadRadius: 0.4,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppText(
+              AppText(
                 'Patient Information',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: _textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1153,7 +1225,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
               AppText(
                 label,
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.6),
+                  color: _textSecondary,
                   fontSize: isHindi ? 13 : 12,
                   fontWeight: isHindi ? FontWeight.w500 : FontWeight.w400,
                   height: isHindi ? 1.28 : null,
@@ -1176,7 +1248,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
               AppText(
                 value,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: _textPrimary,
                   fontSize: isHindi ? 15 : 14,
                   fontWeight: FontWeight.w500,
                   height: isHindi ? 1.26 : null,
@@ -1220,9 +1292,17 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: _cardBg.withOpacity(0.8),
+            color: _sectionCardColor,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _glassBorder, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: _softShadow,
+                blurRadius: 16,
+                spreadRadius: 0.4,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1231,10 +1311,10 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const AppText(
+                  AppText(
                     'Destination',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: _textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1246,9 +1326,15 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: _primaryColor.withOpacity(0.2),
+                      color: _primaryColor.withOpacity(
+                        _isDarkMode ? 0.2 : 0.12,
+                      ),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _primaryColor.withOpacity(0.3)),
+                      border: Border.all(
+                        color: _primaryColor.withOpacity(
+                          _isDarkMode ? 0.3 : 0.2,
+                        ),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -1260,7 +1346,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             AppText(
                               'ETA: $eta min',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: _textPrimary,
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -1268,7 +1354,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             AppText(
                               '${totalKm.toStringAsFixed(1)} km',
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.8),
+                                color: _textSecondary,
                                 fontSize: 10,
                               ),
                             ),
@@ -1292,8 +1378,8 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                       children: [
                         AppText(
                           hospital?['name'] ?? 'City General Hospital',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: _textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
@@ -1308,7 +1394,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                               (hospital['departments'] as List).first
                                   .toString(),
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.8),
+                                color: _textSecondary,
                                 fontSize: 14,
                               ),
                             ),
@@ -1316,10 +1402,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                         const SizedBox(height: 4),
                         AppText(
                           hospital?['address'] ?? '123 Main Street, City',
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.6),
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: _textSecondary, fontSize: 12),
                         ),
                       ],
                     ),
@@ -1338,7 +1421,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                       AppText(
                         'Route Progress',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.7),
+                          color: _textSecondary,
                           fontSize: context.isHindi ? 13 : 12,
                           fontWeight: context.isHindi
                               ? FontWeight.w500
@@ -1360,27 +1443,24 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                   Container(
                     height: 6,
                     decoration: BoxDecoration(
-                      color: _glassWhite,
+                      color: _inputFill,
                       borderRadius: BorderRadius.circular(3),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: (percentageComplete * 100).round(),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: percentageComplete.clamp(0.0, 1.0),
                           child: Container(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [_primaryColor, _accentCyan],
                               ),
-                              borderRadius: BorderRadius.circular(3),
                             ),
                           ),
                         ),
-                        Expanded(
-                          flex: 100 - (percentageComplete * 100).round(),
-                          child: Container(),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -1389,17 +1469,11 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                     children: [
                       AppText(
                         'Traveled: ${traveledKm.toStringAsFixed(1)} km',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.6),
-                          fontSize: 10,
-                        ),
+                        style: TextStyle(color: _textSecondary, fontSize: 10),
                       ),
                       AppText(
                         'Remaining: ${remainingKm > 0 ? remainingKm.toStringAsFixed(1) : "0.0"} km',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.6),
-                          fontSize: 10,
-                        ),
+                        style: TextStyle(color: _textSecondary, fontSize: 10),
                       ),
                     ],
                   ),
@@ -1429,17 +1503,25 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: _cardBg.withOpacity(0.8),
+            color: _sectionCardColor,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _glassBorder, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: _softShadow,
+                blurRadius: 16,
+                spreadRadius: 0.4,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppText(
+              AppText(
                 'Update Trip Status',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: _textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1459,8 +1541,8 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: isCurrent
-                            ? statusColor.withOpacity(0.3)
-                            : _glassWhite,
+                            ? statusColor.withOpacity(_isDarkMode ? 0.3 : 0.14)
+                            : _inputFill,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isCurrent ? statusColor : _glassBorder,
@@ -1486,15 +1568,13 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: isCurrent
-                                    ? statusColor
-                                    : Colors.white.withOpacity(0.1),
+                                color: isCurrent ? statusColor : _glassWhite,
                               ),
                               child: Icon(
                                 status['icon'],
                                 color: isCurrent
                                     ? Colors.white
-                                    : Colors.white.withOpacity(0.5),
+                                    : _textSecondary,
                                 size: 20,
                               ),
                             ),
@@ -1510,7 +1590,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                                 AppText(
                                   status['name'],
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: _textPrimary,
                                     fontSize: isHindiTypography ? 16 : 15,
                                     fontWeight: isHindiTypography
                                         ? FontWeight.w700
@@ -1616,9 +1696,16 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                           ],
                         ),
                         borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: _successGreen.withOpacity(
+                            _isDarkMode ? 0.4 : 0.3,
+                          ),
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: _successGreen.withOpacity(0.4),
+                            color: _successGreen.withOpacity(
+                              _isDarkMode ? 0.4 : 0.28,
+                            ),
                             blurRadius: 15,
                             spreadRadius: 3,
                           ),
@@ -1673,23 +1760,45 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _darkBg,
-      // Content ko smoothly handle karne ke liye resizeToAvoidBottomInset true
+      backgroundColor: _isDarkMode ? _darkBg : _lightBg,
       resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
-          // 1. Full Screen Fixed Background
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    _darkBg,
-                    const Color(0xFF0D1B2A),
-                    const Color(0xFF1B263B),
-                  ],
+                  colors: _pageGradient,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: -120,
+            left: -80,
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+                  _isDarkMode ? 0.1 : 0.12,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -120,
+            right: -60,
+            child: Container(
+              width: 280,
+              height: 280,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+                  _isDarkMode ? 0.08 : 0.1,
                 ),
               ),
             ),
@@ -1722,46 +1831,35 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
               ),
             ),
 
-          // 3. Main Content - Full Screen ScrollView
           SafeArea(
-            child: SingleChildScrollView(
-              // Smooth scrolling ke liye physics
-              physics: const BouncingScrollPhysics(),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 24,
-                ),
-                child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.stretch, // Full width content
-                  children: [
-                    // Header section
-                    _buildHeader(),
-                    const SizedBox(height: 24),
-
-                    // Active Trip Header
-                    _buildActiveTripHeader(),
-                    const SizedBox(height: 24),
-
-                    // Destination Information
-                    _buildDestinationInfo(),
-                    const SizedBox(height: 24),
-
-                    // Patient Information
-                    _buildPatientInfo(),
-                    const SizedBox(height: 24),
-
-                    // Navigation Controls
-                    _buildNavigationControls(),
-                    const SizedBox(height: 24),
-
-                    // Status Update
-                    _buildStatusUpdate(),
-
-                    // Bottom spacing taaki content end tak clear dikhe
-                    const SizedBox(height: 40),
-                  ],
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 24,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildHeader(),
+                        const SizedBox(height: 24),
+                        _buildActiveTripHeader(),
+                        const SizedBox(height: 24),
+                        _buildDestinationInfo(),
+                        const SizedBox(height: 24),
+                        _buildPatientInfo(),
+                        const SizedBox(height: 24),
+                        _buildNavigationControls(),
+                        const SizedBox(height: 24),
+                        _buildStatusUpdate(),
+                        const SizedBox(height: 40),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

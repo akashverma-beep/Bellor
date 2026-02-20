@@ -756,11 +756,11 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
   }
 
   // Also add this snackbar helper method if not already present
-  void _showSnackBar(String message, Color color) {
+  void _showSnackBar(String message, Color _) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: AppText(message, style: const TextStyle(color: Colors.white)),
-        backgroundColor: color,
+        backgroundColor: _warningAmber,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
@@ -1030,7 +1030,19 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         const SizedBox(width: 6),
                         // ✅ FIXED: Use .toString()
                         AppText(
-                          _patientData?['severity']?.toString() ?? 'EMERGENCY',
+                          () {
+                            final severity =
+                                _patientData?['severity']?.toString().trim() ??
+                                '';
+                            final normalized = severity.toUpperCase();
+                            if (normalized == 'RED') {
+                              return context.isHindi ? 'गंभीर' : 'CRITICAL';
+                            }
+                            if (normalized == 'GREEN') {
+                              return context.isHindi ? 'सामान्य' : 'NORMAL';
+                            }
+                            return severity.isEmpty ? 'EMERGENCY' : severity;
+                          }(),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -1956,6 +1968,15 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pageGradient = isDark
+        ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
+        : <Color>[
+            const Color(0xFF2D6FAE),
+            const Color(0xFF4F90CB),
+            const Color(0xFF78B3E2),
+          ];
+
     // Show loading indicator
     if (_loadingDash) {
       return Scaffold(
@@ -1964,11 +1985,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                _darkBg,
-                const Color(0xFF0D1B2A),
-                const Color(0xFF1B263B),
-              ],
+              colors: pageGradient,
             ),
           ),
           child: Center(
@@ -1996,11 +2013,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                _darkBg,
-                const Color(0xFF0D1B2A),
-                const Color(0xFF1B263B),
-              ],
+              colors: pageGradient,
             ),
           ),
           child: Center(
@@ -2052,11 +2065,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                _darkBg,
-                const Color(0xFF0D1B2A),
-                const Color(0xFF1B263B),
-              ],
+              colors: pageGradient,
             ),
           ),
           child: Center(
@@ -2110,11 +2119,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  _darkBg,
-                  const Color(0xFF0D1B2A),
-                  const Color(0xFF1B263B),
-                ],
+                colors: pageGradient,
               ),
             ),
           ),

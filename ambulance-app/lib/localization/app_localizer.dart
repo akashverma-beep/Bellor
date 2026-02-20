@@ -80,11 +80,13 @@ class AppLocalizer {
     ),
     _PatternRule(
       RegExp(r'^(.+)\s+emergency selected$', caseSensitive: false),
-      (match, l10n) => l10n.emergencySelectedLabel(match.group(1)!),
+      (match, l10n) =>
+          l10n.emergencySelectedLabel(_translateInline(match.group(1)!, l10n)),
     ),
     _PatternRule(
       RegExp(r'^(.+)\s+emergency$', caseSensitive: false),
-      (match, l10n) => l10n.emergencyTypeLabel(match.group(1)!),
+      (match, l10n) =>
+          l10n.emergencyTypeLabel(_translateInline(match.group(1)!, l10n)),
     ),
     _PatternRule(
       RegExp(r'^(\d+)\s+required fields? missing$', caseSensitive: false),
@@ -182,6 +184,10 @@ class AppLocalizer {
         return l10n.age;
       case 'ambulance':
         return l10n.ambulance;
+      case 'red':
+        return 'गंभीर';
+      case 'green':
+        return 'सामान्य';
       case 'app needs to be restarted.':
         return l10n.appNeedsToBeRestarted;
       case 'available 24/7':
@@ -234,6 +240,8 @@ class AppLocalizer {
       case 'could not access image.':
         return l10n.couldNotAccessImage;
       case 'create green trip':
+        return l10n.createGreenTrip;
+      case 'create normal trip':
         return l10n.createGreenTrip;
       case 'ct scan':
         return l10n.ctScan;
