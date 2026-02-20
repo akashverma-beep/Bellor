@@ -691,20 +691,15 @@ export default function SuperAdminDashboard() {
       {
         title: "Quick Actions",
         items: [
-          { id: "toggle-theme", label: theme === "light" ? "Dark Mode" : "Light Mode" },
           { id: "logout", label: "Logout" },
         ],
       },
     ],
-    [theme]
+    []
   );
 
   const onSidebarSelect = useCallback(
     (id) => {
-      if (id === "toggle-theme") {
-        toggleTheme();
-        return;
-      }
       if (id === "logout") {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
@@ -716,7 +711,7 @@ export default function SuperAdminDashboard() {
       }
       if (!isCompactViewport) setIsMobileMenuOpen(false);
     },
-    [isCompactViewport, toggleTheme]
+    [isCompactViewport]
   );
 
   return (
@@ -765,6 +760,7 @@ export default function SuperAdminDashboard() {
             <DashboardHeader
               isLight={isLight}
               onMenuClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              onToggleTheme={toggleTheme}
               isMobileMenuOpen={isMobileMenuOpen}
               compactMode={isCompactViewport}
               showBrand={false}

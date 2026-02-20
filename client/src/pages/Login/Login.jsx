@@ -187,7 +187,7 @@ const Login = () => {
             : 'bg-slate-900/95 border-slate-700/50'
         }`}>
           {/* Decorative Top Bar */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 rounded-t-3xl" />
+          {/* <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 rounded-t-3xl" /> */}
 
           <div className="p-8">
             {/* Logo Section */}

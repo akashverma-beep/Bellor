@@ -26,6 +26,7 @@ import WarningIcon from '@mui/icons-material/Warning';
 import InfoIcon from '@mui/icons-material/Info';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import WorkIcon from '@mui/icons-material/Work';
+
 function InputField({
   label,
   icon: Icon,
@@ -40,12 +41,41 @@ function InputField({
   isLight,
   getFieldStatus,
 }) {
+  const iconColorMapLight = {
+    doctorId: "#6366f1",
+    name: "#2563eb",
+    mobile: "#10b981",
+    email: "#06b6d4",
+    department: "#8b5cf6",
+    address: "#ec4899",
+    specialization: "#a855f7",
+    qualification: "#f59e0b",
+    experience: "#f97316",
+    consultationFee: "#22c55e",
+    availabilityDays: "#8b5cf6",
+  };
+  const iconColorMapDark = {
+    doctorId: "#a5b4fc",
+    name: "#60a5fa",
+    mobile: "#34d399",
+    email: "#22d3ee",
+    department: "#c4b5fd",
+    address: "#f472b6",
+    specialization: "#d8b4fe",
+    qualification: "#fbbf24",
+    experience: "#fb923c",
+    consultationFee: "#86efac",
+    availabilityDays: "#c4b5fd",
+  };
+
+  const iconColor = (isLight ? iconColorMapLight : iconColorMapDark)[field];
+
   return (
     <div className="group">
       <label className={`mb-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide ${
         isLight ? 'text-slate-700' : 'text-slate-300'
       }`}>
-        {Icon && <Icon sx={{ fontSize: 14 }} />}
+        {Icon && <Icon sx={{ fontSize: 14, color: iconColor }} />}
         {label} {required && <span className="text-red-500">*</span>}
       </label>
       <div className="relative">
@@ -89,12 +119,57 @@ function InputField({
 export default function NewDoctorDashboard() {
   const navigate = useNavigate();
 
-  const [theme, setTheme] = useState(() => getStoredTheme());
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem("dashboard-theme");
+    return saved === "dark" ? "dark" : "light";
+  });
+
+  React.useLayoutEffect(() => {
+    const savedDashboardTheme = localStorage.getItem("dashboard-theme");
+    if (savedDashboardTheme === "light" || savedDashboardTheme === "dark") {
+      setTheme((prev) => (prev === savedDashboardTheme ? prev : savedDashboardTheme));
+    }
+  }, []);
 
   useEffect(() => {
-    const normalized = setStoredTheme(theme);
-    applyTheme(normalized);
+    localStorage.setItem("dashboard-theme", theme);
+    document.body.className = theme;
   }, [theme]);
+
+  useEffect(() => {
+    const savedDashboardTheme = localStorage.getItem("dashboard-theme");
+    if (savedDashboardTheme === "light" || savedDashboardTheme === "dark") {
+      setTheme((prev) => (prev === savedDashboardTheme ? prev : savedDashboardTheme));
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("dashboard-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e && e.key === "dashboard-theme" && (e.newValue === "light" || e.newValue === "dark")) {
+        setTheme((prev) => (prev === e.newValue ? prev : e.newValue));
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  useEffect(() => {
+    const updateTheme = () => {
+      const dashboardTheme = localStorage.getItem("dashboard-theme") || "dark";
+      setTheme(dashboardTheme);
+    };
+
+    updateTheme(); // Set initial theme
+    window.addEventListener("storage", updateTheme);
+
+    return () => {
+      window.removeEventListener("storage", updateTheme);
+    };
+  }, []);
 
   const [form, setForm] = useState({
     doctorId: "",
@@ -281,16 +356,7 @@ export default function NewDoctorDashboard() {
             </button>
 
             <div className="flex items-center gap-3">
-              <button
-                onClick={toggleTheme}
-                className={`p-2.5 rounded-xl border transition-colors ${
-                  isLight 
-                    ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' 
-                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                {theme === "light" ? <DarkModeIcon sx={{ fontSize: 20 }} /> : <LightModeIcon sx={{ fontSize: 20 }} />}
-              </button>
+              
             </div>
           </div>
 
@@ -628,6 +694,7 @@ export default function NewDoctorDashboard() {
           </div>
 
           {/* Quick Tips */}
+          {false && (
           <div className={`mt-6 p-4 rounded-xl border ${
             isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-700'
           }`}>
@@ -646,9 +713,9 @@ export default function NewDoctorDashboard() {
               </div>
             </div>
           </div>
+          )}
         </div>
       </div>
     </div>
   );
 }
-

@@ -1,4 +1,4 @@
-// client/src/pages/DoctorDashboard/PatientDetails.jsx
+﻿// client/src/pages/DoctorDashboard/PatientDetails.jsx
 // PatientDetails.jsx - Professional Edition (Backend ONLY, no dummy data)
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";

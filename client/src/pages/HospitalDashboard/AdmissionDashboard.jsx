@@ -145,19 +145,20 @@ export default function AdmissionDashboard() {
 
   const identityMeta = useMemo(() => {
     const t = (form.identity_type || "").toUpperCase();
+    const idIconSx = { fontSize: 14, color: theme === "light" ? "#6366f1" : "#a5b4fc" };
     const map = {
-      AADHAR: { label: "Aadhar Number", placeholder: "Enter 12-digit Aadhar number", icon: <BadgeIcon /> },
-      PAN: { label: "PAN Number", placeholder: "Enter 10-digit PAN number", icon: <AssignmentIcon /> },
+      AADHAR: { label: "Aadhar Number", placeholder: "Enter 12-digit Aadhar number", icon: <BadgeIcon sx={idIconSx} /> },
+      PAN: { label: "PAN Number", placeholder: "Enter 10-digit PAN number", icon: <AssignmentIcon sx={idIconSx} /> },
       DRIVING_LICENSE: {
         label: "Driving License Number",
         placeholder: "Enter driving license number",
-        icon: <EngineeringIcon />,
+        icon: <EngineeringIcon sx={idIconSx} />,
       },
-      VOTER_ID: { label: "Voter ID Number", placeholder: "Enter voter ID number", icon: <BadgeIcon /> },
-      PASSPORT: { label: "Passport Number", placeholder: "Enter passport number", icon: <AssignmentIcon /> },
+      VOTER_ID: { label: "Voter ID Number", placeholder: "Enter voter ID number", icon: <BadgeIcon sx={idIconSx} /> },
+      PASSPORT: { label: "Passport Number", placeholder: "Enter passport number", icon: <AssignmentIcon sx={idIconSx} /> },
     };
-    return map[t] || { label: "Identity Number", placeholder: "Enter identity number", icon: <BadgeIcon /> };
-  }, [form.identity_type]);
+    return map[t] || { label: "Identity Number", placeholder: "Enter identity number", icon: <BadgeIcon sx={idIconSx} /> };
+  }, [form.identity_type, theme]);
 
   const validate = () => {
     if (!form.name.trim()) return "Patient name is required";
@@ -196,12 +197,12 @@ export default function AdmissionDashboard() {
 
       await api.post(`/hospital/admissions/${id}`, payload);
 
-      setToast({ type: "success", msg: "âœ… Admission saved successfully!" });
+      setToast({ type: "success", msg: "✅ Admission saved successfully!" });
       setTimeout(() => navigate("/dashboard"), 1500);
     } catch (e) {
       setToast({
         type: "error",
-        msg: e?.response?.data?.message || "âŒ Save failed. Please check input and try again.",
+        msg: e?.response?.data?.message || "❌ Save failed. Please check input and try again.",
       });
       setTimeout(() => setToast(null), 3000);
     } finally {
@@ -238,7 +239,7 @@ export default function AdmissionDashboard() {
     try {
       await api.post(`/hospital/admissions/${id}/assign-doctor`, { doctorId: doctor.id });
       setAssignedDoctorId(doctor.id);
-      setToast({ type: "success", msg: `ðŸ‘¨â€âš•ï¸ Dr. ${doctor.name || "Doctor"} assigned successfully` });
+      setToast({ type: "success", msg: `👨‍⚕️ Dr. ${doctor.name || "Doctor"} assigned successfully` });
       setTimeout(() => setToast(null), 2500);
     } catch (e) {
       setDoctorError(e?.response?.data?.message || "Failed to assign doctor");
@@ -257,6 +258,11 @@ export default function AdmissionDashboard() {
   };
 
   const isLight = theme === "light";
+
+  const labelIconSx = (lightColor, darkColor) => ({
+    fontSize: 14,
+    color: isLight ? lightColor : darkColor,
+  });
 
   const severityBadgeCls = isCritical
     ? isLight
@@ -291,16 +297,7 @@ export default function AdmissionDashboard() {
             </button>
 
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-                className={`p-2.5 rounded-xl border transition-colors ${
-                  isLight
-                    ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                    : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                }`}
-              >
-                {theme === "light" ? <DarkModeIcon sx={{ fontSize: 20 }} /> : <LightModeIcon sx={{ fontSize: 20 }} />}
-              </button>
+              
             </div>
           </div>
 
@@ -491,7 +488,7 @@ export default function AdmissionDashboard() {
                       <label className={`block text-xs font-bold mb-1 flex items-center gap-1 ${
                         isLight ? 'text-slate-700' : 'text-slate-300'
                       }`}>
-                        <PersonIcon sx={{ fontSize: 14 }} />
+                        <PersonIcon sx={labelIconSx("#2563eb", "#60a5fa")} />
                         Patient Name *
                       </label>
                       <input
@@ -510,7 +507,7 @@ export default function AdmissionDashboard() {
                       <label className={`block text-xs font-bold mb-1 flex items-center gap-1 ${
                         isLight ? 'text-slate-700' : 'text-slate-300'
                       }`}>
-                        <PhoneIcon sx={{ fontSize: 14 }} />
+                        <PhoneIcon sx={labelIconSx("#10b981", "#34d399")} />
                         Relative Phone *
                       </label>
                       <input
@@ -533,7 +530,7 @@ export default function AdmissionDashboard() {
                       <label className={`block text-xs font-bold mb-1 flex items-center gap-1 ${
                         isLight ? 'text-slate-700' : 'text-slate-300'
                       }`}>
-                        <CalendarTodayIcon sx={{ fontSize: 14 }} />
+                        <CalendarTodayIcon sx={labelIconSx("#f59e0b", "#fbbf24")} />
                         Age
                       </label>
                       <input
@@ -555,7 +552,7 @@ export default function AdmissionDashboard() {
                       <label className={`block text-xs font-bold mb-1 flex items-center gap-1 ${
                         isLight ? 'text-slate-700' : 'text-slate-300'
                       }`}>
-                        <WcIcon sx={{ fontSize: 14 }} />
+                        <WcIcon sx={labelIconSx("#ec4899", "#f472b6")} />
                         Gender
                       </label>
                       <select
@@ -581,7 +578,7 @@ export default function AdmissionDashboard() {
                       <label className={`block text-xs font-bold mb-1 flex items-center gap-1 ${
                         isLight ? 'text-slate-700' : 'text-slate-300'
                       }`}>
-                        <BadgeIcon sx={{ fontSize: 14 }} />
+                        <BadgeIcon sx={labelIconSx("#6366f1", "#a5b4fc")} />
                         ID Type
                       </label>
                       <select
@@ -632,7 +629,7 @@ export default function AdmissionDashboard() {
                     <label className={`block text-xs font-bold mb-1 flex items-center gap-1 ${
                       isLight ? 'text-slate-700' : 'text-slate-300'
                     }`}>
-                      <WarningIcon sx={{ fontSize: 14 }} />
+                      <WarningIcon sx={labelIconSx("#ef4444", "#fb7185")} />
                       Symptoms
                     </label>
                     <textarea
@@ -652,7 +649,7 @@ export default function AdmissionDashboard() {
                     <label className={`block text-xs font-bold mb-1 flex items-center gap-1 ${
                       isLight ? 'text-slate-700' : 'text-slate-300'
                     }`}>
-                      <HealingIcon sx={{ fontSize: 14 }} />
+                      <HealingIcon sx={labelIconSx("#8b5cf6", "#c4b5fd")} />
                       Diagnosis
                     </label>
                     <textarea
@@ -672,7 +669,7 @@ export default function AdmissionDashboard() {
                     <label className={`block text-xs font-bold mb-1 flex items-center gap-1 ${
                       isLight ? 'text-slate-700' : 'text-slate-300'
                     }`}>
-                      <MedicationIcon sx={{ fontSize: 14 }} />
+                      <MedicationIcon sx={labelIconSx("#14b8a6", "#2dd4bf")} />
                       Treatment Summary
                     </label>
                     <textarea
@@ -689,12 +686,12 @@ export default function AdmissionDashboard() {
                   </div>
 
                   {/* Action Buttons */}
-                  <div className={`flex flex-wrap items-center justify-end gap-3 pt-4 border-t ${
+                  <div className={`grid grid-cols-2 items-center gap-3 pt-4 border-t sm:flex sm:flex-wrap sm:justify-end ${
                     isLight ? "border-slate-200" : "border-slate-700"
                   }`}>
                     <button
                       onClick={onAssignDoctor}
-                      className="flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 text-white font-semibold text-sm transition-colors hover:bg-blue-700"
+                      className="w-full sm:w-auto flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 text-white font-semibold text-sm transition-colors hover:bg-blue-700"
                     >
                       <MedicalServicesIcon sx={{ fontSize: 18 }} />
                       Assign Doctor
@@ -702,7 +699,7 @@ export default function AdmissionDashboard() {
                     
                     <button
                       onClick={back}
-                      className={`flex items-center gap-2 px-5 py-3 rounded-xl border text-sm font-semibold transition-colors ${
+                      className={`w-full sm:w-auto flex items-center gap-2 px-5 py-3 rounded-xl border text-sm font-semibold transition-colors ${
                         isLight 
                           ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50" 
                           : "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
@@ -715,7 +712,7 @@ export default function AdmissionDashboard() {
                     <button
                       onClick={saveAdmission}
                       disabled={saving}
-                      className="flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-sm transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                      className="col-span-1 w-full sm:w-auto flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-sm transition-colors hover:bg-emerald-700 disabled:opacity-50"
                     >
                       <SaveIcon sx={{ fontSize: 18 }} />
                       {saving ? "Saving..." : "Save Admission"}

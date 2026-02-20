@@ -3,7 +3,8 @@ import React, { useState } from "react";
 import ChatIcon from '@mui/icons-material/Chat';
 import TranslateIcon from '@mui/icons-material/Translate';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
-import SettingsIcon from '@mui/icons-material/Settings';
+import DarkModeIcon from '@mui/icons-material/DarkMode';
+import LightModeIcon from '@mui/icons-material/LightMode';
 import PersonIcon from '@mui/icons-material/Person';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -16,12 +17,15 @@ export default function DashboardHeader({
   onLanguageChange,
   onChatClick,
   onMenuClick,
+  onToggleTheme,
   isMobileMenuOpen = false,
   brandTitle = "Bellor",
   showBrand = true,
   compactMode = false,
 }) {
   const [showNotifications, setShowNotifications] = useState(false);
+
+  if (compactMode && isMobileMenuOpen) return null;
 
   const containerCls = isLight
     ? "border-slate-200 bg-white text-slate-900"
@@ -122,12 +126,18 @@ export default function DashboardHeader({
           )}
         </div>
 
-        {/* Settings */}
+        {/* Theme Toggle */}
         <button
           type="button"
+          onClick={() => onToggleTheme?.()}
           className={`${buttonBaseCls} hidden md:flex`}
+          aria-label={isLight ? "Enable dark mode" : "Enable light mode"}
         >
-          <SettingsIcon sx={{ fontSize: 18, lg: 20 }} />
+          {isLight ? (
+            <DarkModeIcon sx={{ fontSize: 18, lg: 20 }} />
+          ) : (
+            <LightModeIcon sx={{ fontSize: 18, lg: 20 }} />
+          )}
         </button>
 
         {/* Language Toggle */}

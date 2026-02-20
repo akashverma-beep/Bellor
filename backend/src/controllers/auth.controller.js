@@ -1,5 +1,6 @@
 const { ApiError } = require("../utils/ApiError");
 const { signToken } = require("../utils/jwt");
+const { QueryTypes } = require("sequelize");
 const {
   User,
   Hospital,
@@ -241,29 +242,150 @@ async function login(req, res, next) {
   }
 }
 
+async function loadProfileBySchema({ table, userId, selectMap }) {
+  const columns = await User.sequelize.getQueryInterface().describeTable(table);
+  const selectCols = [];
+
+  if (columns.id) selectCols.push('"id"');
+  if (columns.user_id) selectCols.push('"user_id"');
+  if (columns.hospital_id) selectCols.push('"hospital_id"');
+  if (columns.ambulance_id) selectCols.push('"ambulance_id"');
+  if (columns.email) selectCols.push('"email"');
+  if (columns.is_active) selectCols.push('"is_active"');
+  if (columns.createdAt) selectCols.push('"createdAt"');
+  if (columns.updatedAt) selectCols.push('"updatedAt"');
+  if (columns.created_at) selectCols.push('"created_at"');
+  if (columns.updated_at) selectCols.push('"updated_at"');
+
+  for (const [outKey, possibleCols] of Object.entries(selectMap || {})) {
+    const match = possibleCols.find((c) => columns[c]);
+    if (match) {
+      if (match === outKey) selectCols.push(`"${match}"`);
+      else selectCols.push(`"${match}" AS "${outKey}"`);
+    }
+  }
+
+  if (!selectCols.length) return null;
+
+  return User.sequelize.query(
+    `SELECT ${selectCols.join(", ")} FROM "${table}" WHERE "user_id" = :userId LIMIT 1`,
+    {
+      replacements: { userId },
+      type: QueryTypes.SELECT,
+      plain: true,
+    }
+  );
+}
+
 async function me(req, res) {
   const include = [
     { model: Hospital, as: "hospital", attributes: ["id", "name"], required: false },
   ];
 
-  // ✅ Optional profile includes (must match aliases in models/index.js)
-  if (Relative) {
-    include.push({ model: Relative, as: "relative_profile", required: false });
-  }
-  if (DoctorProfile) {
-    include.push({ model: DoctorProfile, as: "doctor_profile", required: false });
-  }
-  if (HospitalStaff) {
-    include.push({ model: HospitalStaff, as: "staff_profile", required: false });
-  }
-  if (AmbulanceStaff) {
-    include.push({ model: AmbulanceStaff, as: "ambulance_staff_profile", required: false });
-  }
-
   const u = await User.findByPk(req.user.id, {
     attributes: ["id", "name", "phone", "email", "role", "hospital_id"],
     include,
   });
+
+  let relativeProfile = null;
+  let doctorProfile = null;
+  let staffProfile = null;
+  let ambulanceStaffProfile = null;
+
+  if (Relative && u?.role === "RELATIVE") {
+    try {
+      const row = await loadProfileBySchema({
+        table: "relatives",
+        userId: u.id,
+        selectMap: {
+          relative_name: ["relative_name", "name"],
+          relative_mobile_no: ["relative_mobile_no", "phone"],
+          patient_name: ["patient_name"],
+          patient_mobile_no: ["patient_mobile_no"],
+          address: ["address"],
+          relation_type: ["relation_type"],
+        },
+      });
+      if (row) {
+        relativeProfile = {
+          ...row,
+          relative_name: row.relative_name || u.name || null,
+          relative_mobile_no: row.relative_mobile_no || u.phone || null,
+        };
+      }
+    } catch (_) {
+      relativeProfile = null;
+    }
+  }
+
+  if (DoctorProfile && u?.role === "DOCTOR") {
+    try {
+      const row = await loadProfileBySchema({
+        table: "doctors",
+        userId: u.id,
+        selectMap: {
+          doctor_name: ["doctor_name", "name"],
+          doctor_mobile_no: ["doctor_mobile_no", "phone"],
+          specialization: ["specialization"],
+          qualification: ["qualification"],
+          experience_years: ["experience_years", "experience"],
+          license_number: ["license_number"],
+          doctor_code: ["doctor_code"],
+          department: ["department"],
+          address: ["address"],
+          availability_days: ["availability_days"],
+          availability_from: ["availability_from"],
+          availability_to: ["availability_to"],
+          consultation_fee: ["consultation_fee"],
+        },
+      });
+      if (row) {
+        doctorProfile = {
+          ...row,
+          doctor_name: row.doctor_name || u.name || null,
+          doctor_mobile_no: row.doctor_mobile_no || u.phone || null,
+        };
+      }
+    } catch (_) {
+      doctorProfile = null;
+    }
+  }
+
+  if (HospitalStaff && u?.role === "HOSPITAL_STAFF") {
+    try {
+      staffProfile = await loadProfileBySchema({
+        table: "hospital_staff",
+        userId: u.id,
+        selectMap: {
+          name: ["name", "staff_name"],
+          phone: ["phone", "staff_mobile_no"],
+          designation: ["designation"],
+          department: ["department"],
+          shift_type: ["shift_type"],
+        },
+      });
+    } catch (_) {
+      staffProfile = null;
+    }
+  }
+
+  if (AmbulanceStaff && u?.role === "AMBULANCE_STAFF") {
+    try {
+      ambulanceStaffProfile = await loadProfileBySchema({
+        table: "ambulance_staff",
+        userId: u.id,
+        selectMap: {
+          name: ["name", "staff_name"],
+          phone: ["phone", "staff_mobile_no"],
+          designation: ["designation"],
+          license_number: ["license_number"],
+          shift_type: ["shift_type"],
+        },
+      });
+    } catch (_) {
+      ambulanceStaffProfile = null;
+    }
+  }
 
   res.json({
     success: true,
@@ -277,12 +399,13 @@ async function me(req, res) {
       hospitalName: u.hospital?.name || null,
       hospital_id: u.hospital_id || null,
 
-      relative_profile: u.relative_profile || null,
-      doctor_profile: u.doctor_profile || null,
-      staff_profile: u.staff_profile || null,
-      ambulance_staff_profile: u.ambulance_staff_profile || null,
+      relative_profile: relativeProfile,
+      doctor_profile: doctorProfile,
+      staff_profile: staffProfile,
+      ambulance_staff_profile: ambulanceStaffProfile,
     },
   });
 }
 
 module.exports = { register, login, me };
+
