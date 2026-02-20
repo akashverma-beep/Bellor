@@ -529,7 +529,7 @@ export default function Dashboard() {
     {
       title: "Severity",
       items: [
-        { id: "all", label: screenSize.isMobile ? "All" : "All Ambulances", short: "AL", icon: "Layers" },
+        { id: "all", label: screenSize.isMobile ? "All Ambulances" : "All Ambulances", short: "AL", icon: "Layers" },
         { id: "critical", label: "Critical", short: "CR", icon: "Warning" },
         { id: "normal", label: "Normal", short: "NR", icon: "Timeline" },
       ],
@@ -537,10 +537,10 @@ export default function Dashboard() {
     {
       title: "Navigation",
       items: [
-        { id: "dashboard", label: screenSize.isMobile ? "Stats" : "Analytics", short: "DB", icon: "Dashboard" },
-        { id: "arrived", label: screenSize.isMobile ? "Arrived" : "Arrived Patients", short: "AR", icon: "People" },
-        { id: "admitted", label: screenSize.isMobile ? "Admitted" : "Admitted Patients", short: "AD", icon: "Favorite" },
-        { id: "discharged", label: screenSize.isMobile ? "Discharged" : "Discharged Patients", short: "DC", icon: "CheckCircle" },
+        { id: "dashboard", label: screenSize.isMobile ? "Analytics" : "Analytics", short: "DB", icon: "Dashboard" },
+        { id: "arrived", label: screenSize.isMobile ? "Arrived Patients" : "Arrived Patients", short: "AR", icon: "People" },
+        { id: "admitted", label: screenSize.isMobile ? "Admitted Patients" : "Admitted Patients", short: "AD", icon: "Favorite" },
+        { id: "discharged", label: screenSize.isMobile ? "Discharged Patients" : "Discharged Patients", short: "DC", icon: "CheckCircle" },
       ],
     },
     {
@@ -548,7 +548,6 @@ export default function Dashboard() {
       items: [
         { id: "doctors", label: "Doctors", short: "DR", icon: "People" },
         { id: "add-doctor", label: "Add Doctor", short: "+", icon: "PersonAdd" },
-        { id: "toggle-theme", label: theme === "light" ? "Dark Mode" : "Light Mode", short: "TH", icon: "Theme" },
         { id: "logout", label: "Logout", short: "LO", icon: "Logout" },
       ],
     },
@@ -564,10 +563,9 @@ export default function Dashboard() {
     else if (id === "normal") { setViewMode("INCOMING"); setTab("NORMAL"); }
     else if (id === "doctors") { setViewMode("DOCTORS"); setTab("ALL"); loadDoctors(); }
     else if (id === "add-doctor") { onAddDoctor(); }
-    else if (id === "toggle-theme") { toggleTheme(); }
     else if (id === "logout") { logout(); }
 
-    if (!screenSize.isMobile) setIsMobileMenuOpen(false);
+    if (screenSize.isMobile) setIsMobileMenuOpen(false);
   };
 
   const onChatClick = () => {
@@ -676,12 +674,12 @@ export default function Dashboard() {
         {/* Sidebar */}
         <div className={`
           fixed lg:relative inset-y-0 left-0 z-30 transform transition-transform duration-300 ease-in-out
+          w-[88vw] max-w-[360px] sm:w-[72vw] sm:max-w-[340px] md:w-[58vw] md:max-w-[320px] lg:w-auto lg:max-w-none
           ${
             screenSize.isMobile
               ? (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full")
               : (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")
           }
-          ${screenSize.isMobile && isMobileMenuOpen ? "w-64" : ""}
         `}>
           <Sidebar
             title={screenSize.isMobile ? hospitalName.substring(0, 15) + (hospitalName.length > 15 ? '...' : '') : hospitalName}
@@ -721,6 +719,7 @@ export default function Dashboard() {
               onLanguageChange={onLanguageChange}
               onChatClick={onChatClick}
               onMenuClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onToggleTheme={toggleTheme}
               isMobileMenuOpen={isMobileMenuOpen}
               compactMode={screenSize.isMobile}
             />
@@ -1617,11 +1616,11 @@ export default function Dashboard() {
             } overflow-y-auto rounded-lg sm:rounded-xl border shadow-lg ${
               openItemIsCritical
                 ? isLight
-                  ? "bg-gradient-to-br from-red-100/60 to-rose-100/40 border-red-200"
-                  : "bg-gradient-to-br from-red-900/35 to-rose-900/25 border-red-700"
+                  ? "bg-gradient-to-br from-red-100 to-rose-100 border-red-200"
+                  : "bg-gradient-to-br from-red-900 to-rose-900 border-red-700"
                 : isLight
-                  ? "bg-gradient-to-br from-emerald-100/60 to-green-100/40 border-emerald-200"
-                  : "bg-gradient-to-br from-emerald-900/35 to-green-900/25 border-emerald-700"
+                  ? "bg-gradient-to-br from-emerald-100 to-green-100 border-emerald-200"
+                  : "bg-gradient-to-br from-emerald-900 to-green-900 border-emerald-700"
             }`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1629,11 +1628,11 @@ export default function Dashboard() {
             <div className={`sticky top-0 flex items-center justify-between gap-4 border-b p-3 sm:p-4 backdrop-blur-sm z-10 ${
               openItemIsCritical
                 ? isLight
-                  ? "bg-red-100/70 border-red-200"
-                  : "bg-red-900/40 border-red-700"
+                  ? "bg-red-100 border-red-200"
+                  : "bg-red-900 border-red-700"
                 : isLight
-                  ? "bg-emerald-100/70 border-emerald-200"
-                  : "bg-emerald-900/40 border-emerald-700"
+                  ? "bg-emerald-100 border-emerald-200"
+                  : "bg-emerald-900 border-emerald-700"
             }`}>
               <div>
                 <h2 className="text-base sm:text-xl font-semibold text-black">
@@ -1685,11 +1684,11 @@ export default function Dashboard() {
                   <div key={idx} className={`rounded-lg border p-2 sm:p-3 ${
                     openItemIsCritical
                       ? isLight
-                        ? "bg-red-50/70 border-red-200"
-                        : "bg-red-900/25 border-red-700"
+                        ? "bg-red-50 border-red-200"
+                        : "bg-red-900 border-red-700"
                       : isLight
-                        ? "bg-emerald-50/70 border-emerald-200"
-                        : "bg-emerald-900/25 border-emerald-700"
+                        ? "bg-emerald-50 border-emerald-200"
+                        : "bg-emerald-900 border-emerald-700"
                   }`}>
                     <div className="flex items-center gap-1 mb-1">
                       <span className="text-black">

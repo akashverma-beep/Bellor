@@ -40,12 +40,41 @@ function InputField({
   isLight,
   getFieldStatus,
 }) {
+  const iconColorMapLight = {
+    doctorId: "#6366f1",
+    name: "#2563eb",
+    mobile: "#10b981",
+    email: "#06b6d4",
+    department: "#8b5cf6",
+    address: "#ec4899",
+    specialization: "#a855f7",
+    qualification: "#f59e0b",
+    experience: "#f97316",
+    consultationFee: "#22c55e",
+    availabilityDays: "#8b5cf6",
+  };
+  const iconColorMapDark = {
+    doctorId: "#a5b4fc",
+    name: "#60a5fa",
+    mobile: "#34d399",
+    email: "#22d3ee",
+    department: "#c4b5fd",
+    address: "#f472b6",
+    specialization: "#d8b4fe",
+    qualification: "#fbbf24",
+    experience: "#fb923c",
+    consultationFee: "#86efac",
+    availabilityDays: "#c4b5fd",
+  };
+
+  const iconColor = (isLight ? iconColorMapLight : iconColorMapDark)[field];
+
   return (
     <div className="group">
       <label className={`mb-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide ${
         isLight ? 'text-slate-700' : 'text-slate-300'
       }`}>
-        {Icon && <Icon sx={{ fontSize: 14 }} />}
+        {Icon && <Icon sx={{ fontSize: 14, color: iconColor }} />}
         {label} {required && <span className="text-red-500">*</span>}
       </label>
       <div className="relative">
@@ -664,6 +693,7 @@ export default function NewDoctorDashboard() {
           </div>
 
           {/* Quick Tips */}
+          {false && (
           <div className={`mt-6 p-4 rounded-xl border ${
             isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-700'
           }`}>
@@ -682,6 +712,7 @@ export default function NewDoctorDashboard() {
               </div>
             </div>
           </div>
+          )}
         </div>
       </div>
     </div>

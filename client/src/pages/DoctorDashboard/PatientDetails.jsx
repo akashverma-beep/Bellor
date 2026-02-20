@@ -1,8 +1,9 @@
 ﻿// client/src/pages/DoctorDashboard/PatientDetails.jsx
-// PatientDetails.jsx - Updated to match DoctorDashboard styling
+// PatientDetails.jsx - Professional Edition (Backend ONLY, no dummy data)
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 
 // Material UI Icons
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
@@ -23,11 +24,9 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import UploadIcon from "@mui/icons-material/Upload";
 import SaveIcon from "@mui/icons-material/Save";
 import AddIcon from "@mui/icons-material/Add";
+import SyncIcon from "@mui/icons-material/Sync";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import BloodtypeIcon from "@mui/icons-material/Bloodtype";
-import PersonIcon from "@mui/icons-material/Person";
-import LocalShippingIcon from "@mui/icons-material/LocalShipping";
-import LocationOnIcon from "@mui/icons-material/LocationOn";
 
 export default function PatientDetails() {
   const navigate = useNavigate();
@@ -36,17 +35,17 @@ export default function PatientDetails() {
   const fileInputRef = useRef(null);
 
   // theme
-  const [theme, setTheme] = useState(() => localStorage.getItem("dashboard-theme") || "light");
+  const [theme, setTheme] = useState(() => getStoredTheme());
   const [isPageLoaded, setIsPageLoaded] = useState(false);
 
   // UI state
-  const [activeTab, setActiveTab] = useState("vitals");
+  const [activeTab, setActiveTab] = useState("vitals"); // vitals | diagnosis | prescription | reports
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState("");
 
-  // patient from navigation (optional)
+  // patient from navigation (optional) - will be replaced by backend load
   const passedPatient = location?.state?.patient || null;
 
   // backend state
@@ -55,7 +54,7 @@ export default function PatientDetails() {
   const [prescription, setPrescription] = useState([]);
   const [reports, setReports] = useState([]);
 
-  // Medicine Picker
+  // Medicine Picker (inside this page)
   const [showMedPicker, setShowMedPicker] = useState(false);
   const [medQ, setMedQ] = useState("");
   const [medItems, setMedItems] = useState([]);
@@ -106,10 +105,15 @@ export default function PatientDetails() {
   });
 
   useEffect(() => {
-    const t = localStorage.getItem("dashboard-theme") || "light";
+    const t = getStoredTheme();
     setTheme(t);
+    applyTheme(t);
     setIsPageLoaded(true);
   }, []);
+
+  useEffect(() => {
+    setStoredTheme(theme);
+  }, [theme]);
 
   const back = () => navigate("/doctor-dashboard");
 
@@ -118,11 +122,19 @@ export default function PatientDetails() {
     setTimeout(() => setSaveSuccess(false), 1600);
   };
 
+  // ✅ Load everything from backend
   const load = async () => {
     try {
       setError("");
       setLoading(true);
 
+      // Expected response shape:
+      // {
+      //   patient: {...},
+      //   vitals: [... newest first ...],
+      //   medicines: [...],
+      //   reports: [...]
+      // }
       const res = await api.get(`/doctor/patients/${id}/details`);
 
       const p = res?.data?.patient;
@@ -145,6 +157,7 @@ export default function PatientDetails() {
       setPrescription(meds);
       setReports(reps);
 
+      // Prefill vitals/diagnosis from latest vitals if present, else from patient
       const latest = vitalsArr?.[0] || null;
       if (latest) {
         const bp =
@@ -242,10 +255,11 @@ export default function PatientDetails() {
   };
 
   const saveDiagnosisToBackend = async () => {
+    // Keep consistent with existing backend: store diagnosis/notes via vitals endpoint
     await saveVitalsToBackend();
   };
 
-  // ---- Medicine Picker ----
+  // ---- Medicine Picker (Backend medicines master) ----
   const openMedPicker = () => {
     setShowMedPicker(true);
     setMedQ("");
@@ -312,15 +326,20 @@ export default function PatientDetails() {
       setError("");
       setMedSaving(true);
 
+      // Send both camelCase + snake_case for maximum backend compatibility
       await api.post(`/doctor/patients/${id}/medicine`, {
         medicineId: medSelected.id,
         medicine_id: medSelected.id,
+
+        // snapshot fields (optional)
         brandName: medSelected.brand_name,
         genericName: medSelected.generic_name,
         composition: medSelected.composition,
         form: medSelected.form,
         strength: medSelected.strength,
         route: medSelected.route,
+
+        // prescription
         dose: medDose,
         frequency: medFrequency,
         durationDays: Number(medDurationDays || 0),
@@ -390,13 +409,17 @@ export default function PatientDetails() {
     { id: "reports", label: "Reports", icon: <DescriptionIcon /> },
   ];
 
-  const tabActiveClassesCritical = "bg-gradient-to-r from-red-500/10 to-orange-500/10 text-red-500 border-b-2 border-red-500";
-  const tabActiveClassesNormal = "bg-gradient-to-r from-blue-500/10 to-purple-500/10 text-blue-500 border-b-2 border-blue-500";
+  // ✅ Tailwind-safe (no dynamic class strings)
+  const tabActiveClassesCritical =
+    "bg-gradient-to-r from-red-500/10 to-orange-500/10 text-red-500 border-b-2 border-red-500";
+  const tabActiveClassesNormal =
+    "bg-gradient-to-r from-blue-500/10 to-purple-500/10 text-blue-500 border-b-2 border-blue-500";
   const tabInactiveLight = "text-slate-600 hover:bg-slate-50";
   const tabInactiveDark = "text-slate-400 hover:bg-slate-800";
 
   const tabBtnClass = (tabId) => {
-    const base = "flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold transition-all duration-300";
+    const base =
+      "flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold transition-all duration-300";
     if (activeTab === tabId)
       return `${base} ${isCritical ? tabActiveClassesCritical : tabActiveClassesNormal}`;
     return `${base} ${isLight ? tabInactiveLight : tabInactiveDark}`;
@@ -422,18 +445,14 @@ export default function PatientDetails() {
           isLight ? "bg-slate-50 text-slate-700" : "bg-slate-950 text-slate-200"
         }`}
       >
-        <div className={`max-w-lg w-full rounded-xl border shadow-sm ${
-          isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
-        } p-6`}>
-          <div className={`text-lg font-bold mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>
-            Patient not found
-          </div>
-          <div className={`text-sm mb-4 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+        <div className="max-w-lg w-full rounded-2xl border p-6 bg-white/80">
+          <div className="text-lg font-bold mb-2">Patient not found</div>
+          <div className="text-sm mb-4">
             {error || "No patient data returned from backend."}
           </div>
           <button
             onClick={back}
-            className="px-4 py-2 rounded-lg bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 transition-colors"
+            className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold"
           >
             Back to Dashboard
           </button>
@@ -443,57 +462,77 @@ export default function PatientDetails() {
   }
 
   return (
-    <div className={`relative min-h-screen ${isLight ? "bg-slate-50" : "bg-slate-950"}`}>
+    <div
+      className={`relative min-h-screen overflow-hidden ${
+        isLight
+          ? "bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100"
+          : "bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950"
+      }`}
+    >
+      {/* Animated Background */}
+      <div className="fixed inset-0 overflow-hidden">
+        <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob" />
+        <div className="absolute top-0 -right-4 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000" />
+        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000" />
+      </div>
+
       {/* Main Content */}
-      <div className="relative z-10 min-h-screen p-4 lg:p-6">
+      <div
+        className={`relative z-10 min-h-screen p-4 lg:p-6 transition-opacity duration-700 ${
+          isPageLoaded ? "opacity-100" : "opacity-0"
+        }`}
+      >
         <div className="mx-auto max-w-[1400px]">
           {/* Back Button */}
           <button
             onClick={back}
-            className={`group mb-4 flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:shadow-sm ${
+            className={`group mb-4 flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-all duration-300 hover:-translate-x-1 hover:shadow-lg ${
               isLight
-                ? "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                : "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
+                ? "border-slate-200 bg-white/90 text-slate-700 hover:bg-white"
+                : "border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800"
             }`}
           >
-            <ArrowBackIcon sx={{ fontSize: 18 }} />
+            <ArrowBackIcon sx={{ fontSize: 18 }} className="group-hover:-translate-x-1 transition-transform" />
             Back to Dashboard
           </button>
 
-          {error && (
+          {error ? (
             <div
-              className={`mb-4 rounded-lg border px-4 py-3 text-sm ${
+              className={`mb-4 rounded-xl border px-4 py-3 text-sm font-bold ${
                 isLight ? "bg-red-50 border-red-200 text-red-600" : "bg-red-900/20 border-red-800 text-red-300"
               }`}
             >
               {error}
             </div>
-          )}
+          ) : null}
 
-          {/* Patient Header Card */}
+          {/* Patient Header */}
           <div
-            className={`mb-6 rounded-xl border shadow-sm overflow-hidden ${
-              isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
+            className={`mb-6 rounded-2xl border shadow-2xl backdrop-blur-xl overflow-hidden ${
+              isLight ? "bg-white/95 border-slate-200" : "bg-slate-900/95 border-slate-700"
             }`}
           >
             <div className={`p-6 border-b ${isLight ? "border-slate-200" : "border-slate-700"}`}>
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div
-                    className={`w-16 h-16 rounded-xl flex items-center justify-center text-2xl font-bold ${
-                      isCritical
-                        ? "bg-gradient-to-r from-red-500 to-orange-500"
-                        : "bg-gradient-to-r from-emerald-500 to-green-500"
-                    } text-white`}
-                  >
-                    👤
+                  <div className="relative group">
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-md" />
+                    <div
+                      className={`relative w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-bold ${
+                        isCritical
+                          ? "bg-gradient-to-r from-red-500 to-orange-500"
+                          : "bg-gradient-to-r from-emerald-500 to-green-500"
+                      } text-white`}
+                    >
+                      👤
+                    </div>
                   </div>
 
                   <div>
-                    <h1 className={`text-2xl lg:text-3xl font-bold flex items-center gap-2 ${
-                      isLight ? "text-slate-900" : "text-white"
-                    }`}>
-                      {patient.name}
+                    <h1 className="text-2xl lg:text-3xl font-bold flex items-center gap-2">
+                      <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                        {patient.name}
+                      </span>
                       {isCritical ? (
                         <WarningIcon sx={{ fontSize: 20, color: "#ef4444" }} />
                       ) : (
@@ -505,10 +544,10 @@ export default function PatientDetails() {
 
                 <div className="flex flex-wrap gap-2">
                   <span
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                    className={`px-4 py-2 rounded-xl text-xs font-bold ${
                       isCritical
-                        ? "bg-red-100 text-red-700"
-                        : "bg-emerald-100 text-emerald-700"
+                        ? "bg-gradient-to-r from-red-500 to-orange-500 text-white"
+                        : "bg-gradient-to-r from-emerald-500 to-green-500 text-white"
                     }`}
                   >
                     {patient.status || "STABLE"}
@@ -516,56 +555,51 @@ export default function PatientDetails() {
                 </div>
               </div>
 
-              {/* Info Grid - Matching DoctorDashboard style */}
+              {/* Info Grid */}
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-6">
-                <div className={`p-3 rounded-lg border ${isLight ? "bg-slate-50 border-slate-200" : "bg-slate-800/50 border-slate-700"}`}>
+                <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
                   <div className="flex items-center gap-2 mb-1">
-                    <CalendarTodayIcon sx={{ fontSize: 14, color: isLight ? "#64748b" : "#94a3b8" }} />
+                    <CalendarTodayIcon sx={{ fontSize: 14, color: "#3b82f6" }} />
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Age</span>
                   </div>
-                  <span className={`text-sm font-medium ${isLight ? "text-slate-900" : "text-white"}`}>
-                    {patient.age ?? "—"} years
-                  </span>
+                  <span className="text-sm font-bold">{patient.age ?? "—"} years</span>
                 </div>
 
-                <div className={`p-3 rounded-lg border ${isLight ? "bg-slate-50 border-slate-200" : "bg-slate-800/50 border-slate-700"}`}>
+                <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
                   <div className="flex items-center gap-2 mb-1">
-                    <WcIcon sx={{ fontSize: 14, color: isLight ? "#64748b" : "#94a3b8" }} />
+                    <WcIcon sx={{ fontSize: 14, color: "#8b5cf6" }} />
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Gender</span>
                   </div>
-                  <span className={`text-sm font-medium ${isLight ? "text-slate-900" : "text-white"}`}>
-                    {patient.gender ?? "—"}
-                  </span>
+                  <span className="text-sm font-bold">{patient.gender ?? "—"}</span>
                 </div>
 
-                <div className={`p-3 rounded-lg border ${isLight ? "bg-slate-50 border-slate-200" : "bg-slate-800/50 border-slate-700"}`}>
+                <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
                   <div className="flex items-center gap-2 mb-1">
-                    <BedIcon sx={{ fontSize: 14, color: isLight ? "#64748b" : "#94a3b8" }} />
+                    <BedIcon sx={{ fontSize: 14, color: "#10b981" }} />
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Ward - Bed</span>
                   </div>
-                  <span className={`text-sm font-medium ${isLight ? "text-slate-900" : "text-white"}`}>
+                  <span className="text-sm font-bold">
                     {patient.ward || "—"} • {patient.bed || "—"}
                   </span>
                 </div>
 
-                <div className={`p-3 rounded-lg border ${isLight ? "bg-slate-50 border-slate-200" : "bg-slate-800/50 border-slate-700"}`}>
+                <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
                   <div className="flex items-center gap-2 mb-1">
-                    <AccessTimeIcon sx={{ fontSize: 14, color: isLight ? "#64748b" : "#94a3b8" }} />
+                    <AccessTimeIcon sx={{ fontSize: 14, color: "#f97316" }} />
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Admission</span>
                   </div>
-                  <span className={`text-sm font-medium ${isLight ? "text-slate-900" : "text-white"}`}>
-                    {patient.admissionTime || (patient.createdAt ? new Date(patient.createdAt).toLocaleString() : "—")}
+                  <span className="text-sm font-bold">
+                    {patient.admissionTime ||
+                      (patient.createdAt ? new Date(patient.createdAt).toLocaleString() : "—")}
                   </span>
                 </div>
 
-                <div className={`p-3 rounded-lg border ${isLight ? "bg-slate-50 border-slate-200" : "bg-slate-800/50 border-slate-700"}`}>
+                <div className={`p-3 rounded-xl ${isLight ? "bg-slate-50" : "bg-slate-800/50"}`}>
                   <div className="flex items-center gap-2 mb-1">
-                    <LocalHospitalIcon sx={{ fontSize: 14, color: isLight ? "#64748b" : "#94a3b8" }} />
+                    <LocalHospitalIcon sx={{ fontSize: 14, color: "#ef4444" }} />
                     <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Doctor</span>
                   </div>
-                  <span className={`text-sm font-medium ${isLight ? "text-slate-900" : "text-white"}`}>
-                    {patient.doctor || patient.doctorName || "—"}
-                  </span>
+                  <span className="text-sm font-bold">{patient.doctor || patient.doctorName || "—"}</span>
                 </div>
               </div>
             </div>
@@ -584,12 +618,10 @@ export default function PatientDetails() {
             <div className="p-6">
               {/* Vitals Tab */}
               {activeTab === "vitals" && (
-                <div className="space-y-6">
+                <div className="space-y-6 animate-fadeIn">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div>
-                      <label className={`block text-xs font-medium mb-2 flex items-center gap-1 ${
-                        isLight ? "text-slate-600" : "text-slate-400"
-                      }`}>
+                    <div className="group">
+                      <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <MonitorHeartIcon sx={{ fontSize: 14 }} />
                         Blood Pressure (mmHg)
                       </label>
@@ -597,18 +629,14 @@ export default function PatientDetails() {
                         value={vitals.bp}
                         onChange={(e) => setVitals({ ...vitals, bp: e.target.value })}
                         placeholder="120/80"
-                        className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors ${
-                          isLight
-                            ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                            : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 ${
+                          isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                         }`}
                       />
                     </div>
 
-                    <div>
-                      <label className={`block text-xs font-medium mb-2 flex items-center gap-1 ${
-                        isLight ? "text-slate-600" : "text-slate-400"
-                      }`}>
+                    <div className="group">
+                      <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <FavoriteIcon sx={{ fontSize: 14 }} />
                         Pulse Rate (bpm)
                       </label>
@@ -616,18 +644,14 @@ export default function PatientDetails() {
                         value={vitals.pulse}
                         onChange={(e) => setVitals({ ...vitals, pulse: e.target.value })}
                         placeholder="72"
-                        className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors ${
-                          isLight
-                            ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                            : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 ${
+                          isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                         }`}
                       />
                     </div>
 
-                    <div>
-                      <label className={`block text-xs font-medium mb-2 flex items-center gap-1 ${
-                        isLight ? "text-slate-600" : "text-slate-400"
-                      }`}>
+                    <div className="group">
+                      <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <AirIcon sx={{ fontSize: 14 }} />
                         SpO₂ (%)
                       </label>
@@ -635,18 +659,14 @@ export default function PatientDetails() {
                         value={vitals.spo2}
                         onChange={(e) => setVitals({ ...vitals, spo2: e.target.value })}
                         placeholder="98"
-                        className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors ${
-                          isLight
-                            ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                            : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 ${
+                          isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                         }`}
                       />
                     </div>
 
-                    <div>
-                      <label className={`block text-xs font-medium mb-2 flex items-center gap-1 ${
-                        isLight ? "text-slate-600" : "text-slate-400"
-                      }`}>
+                    <div className="group">
+                      <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <ThermostatIcon sx={{ fontSize: 14 }} />
                         Temperature (°C)
                       </label>
@@ -654,18 +674,14 @@ export default function PatientDetails() {
                         value={vitals.temp}
                         onChange={(e) => setVitals({ ...vitals, temp: e.target.value })}
                         placeholder="37.0"
-                        className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors ${
-                          isLight
-                            ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                            : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 ${
+                          isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                         }`}
                       />
                     </div>
 
-                    <div>
-                      <label className={`block text-xs font-medium mb-2 flex items-center gap-1 ${
-                        isLight ? "text-slate-600" : "text-slate-400"
-                      }`}>
+                    <div className="group">
+                      <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <OpacityIcon sx={{ fontSize: 14 }} />
                         Respiratory Rate (/min)
                       </label>
@@ -673,18 +689,14 @@ export default function PatientDetails() {
                         value={vitals.respiratory}
                         onChange={(e) => setVitals({ ...vitals, respiratory: e.target.value })}
                         placeholder="16"
-                        className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors ${
-                          isLight
-                            ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                            : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 ${
+                          isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                         }`}
                       />
                     </div>
 
-                    <div>
-                      <label className={`block text-xs font-medium mb-2 flex items-center gap-1 ${
-                        isLight ? "text-slate-600" : "text-slate-400"
-                      }`}>
+                    <div className="group">
+                      <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <BloodtypeIcon sx={{ fontSize: 14 }} />
                         Blood Glucose (mg/dL)
                       </label>
@@ -692,18 +704,14 @@ export default function PatientDetails() {
                         value={vitals.bloodGlucose}
                         onChange={(e) => setVitals({ ...vitals, bloodGlucose: e.target.value })}
                         placeholder="100"
-                        className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors ${
-                          isLight
-                            ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                            : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 ${
+                          isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                         }`}
                       />
                     </div>
 
-                    <div className="md:col-span-2 lg:col-span-3">
-                      <label className={`block text-xs font-medium mb-2 flex items-center gap-1 ${
-                        isLight ? "text-slate-600" : "text-slate-400"
-                      }`}>
+                    <div className="group md:col-span-2 lg:col-span-3">
+                      <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <HealingIcon sx={{ fontSize: 14 }} />
                         Diagnosis
                       </label>
@@ -711,18 +719,14 @@ export default function PatientDetails() {
                         value={vitals.diagnosis}
                         onChange={(e) => setVitals({ ...vitals, diagnosis: e.target.value })}
                         placeholder="Diagnosis"
-                        className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors ${
-                          isLight
-                            ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                            : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 ${
+                          isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                         }`}
                       />
                     </div>
 
-                    <div className="md:col-span-2 lg:col-span-3">
-                      <label className={`block text-xs font-medium mb-2 flex items-center gap-1 ${
-                        isLight ? "text-slate-600" : "text-slate-400"
-                      }`}>
+                    <div className="group md:col-span-2 lg:col-span-3">
+                      <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                         <DescriptionIcon sx={{ fontSize: 14 }} />
                         Notes
                       </label>
@@ -731,10 +735,8 @@ export default function PatientDetails() {
                         onChange={(e) => setVitals({ ...vitals, notes: e.target.value })}
                         rows={4}
                         placeholder="Notes"
-                        className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors resize-none ${
-                          isLight
-                            ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                            : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 resize-none ${
+                          isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                         }`}
                       />
                     </div>
@@ -743,10 +745,8 @@ export default function PatientDetails() {
                   <button
                     onClick={saveVitalsToBackend}
                     disabled={saving}
-                    className={`flex items-center justify-center gap-2 w-full lg:w-auto px-6 py-2.5 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
-                      isCritical
-                        ? "bg-red-500 hover:bg-red-600"
-                        : "bg-blue-500 hover:bg-blue-600"
+                    className={`flex items-center justify-center gap-2 w-full lg:w-auto px-8 py-3 rounded-xl font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed ${
+                      isCritical ? "bg-gradient-to-r from-red-500 to-orange-500 hover:shadow-red-500/30" : "bg-gradient-to-r from-blue-500 to-purple-500 hover:shadow-blue-500/30"
                     }`}
                   >
                     <SaveIcon sx={{ fontSize: 18 }} />
@@ -829,18 +829,14 @@ export default function PatientDetails() {
                     <input
                       value={diagnosis.chiefComplaint}
                       onChange={(e) => setDiagnosis({ ...diagnosis, chiefComplaint: e.target.value })}
-                      className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors ${
-                        isLight
-                          ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                          : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 ${
+                        isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                       }`}
                     />
                   </div>
 
-                  <div>
-                    <label className={`block text-xs font-medium mb-2 flex items-center gap-1 ${
-                      isLight ? "text-slate-600" : "text-slate-400"
-                    }`}>
+                  <div className="group">
+                    <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                       <LocalHospitalIcon sx={{ fontSize: 14 }} />
                       Provisional Diagnosis
                     </label>
@@ -848,18 +844,14 @@ export default function PatientDetails() {
                       value={diagnosis.provisionalDiagnosis}
                       onChange={(e) => setDiagnosis({ ...diagnosis, provisionalDiagnosis: e.target.value })}
                       placeholder="Optional"
-                      className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors ${
-                        isLight
-                          ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                          : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 ${
+                        isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                       }`}
                     />
                   </div>
 
-                  <div>
-                    <label className={`block text-xs font-medium mb-2 flex items-center gap-1 ${
-                      isLight ? "text-slate-600" : "text-slate-400"
-                    }`}>
+                  <div className="group">
+                    <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                       <DescriptionIcon sx={{ fontSize: 14 }} />
                       Investigations
                     </label>
@@ -867,18 +859,14 @@ export default function PatientDetails() {
                       value={diagnosis.investigations}
                       onChange={(e) => setDiagnosis({ ...diagnosis, investigations: e.target.value })}
                       placeholder="Optional"
-                      className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors ${
-                        isLight
-                          ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                          : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 ${
+                        isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                       }`}
                     />
                   </div>
 
-                  <div>
-                    <label className={`block text-xs font-medium mb-2 flex items-center gap-1 ${
-                      isLight ? "text-slate-600" : "text-slate-400"
-                    }`}>
+                  <div className="group">
+                    <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
                       <HealingIcon sx={{ fontSize: 14 }} />
                       Clinical Notes
                     </label>
@@ -886,10 +874,8 @@ export default function PatientDetails() {
                       value={diagnosis.notes}
                       onChange={(e) => setDiagnosis({ ...diagnosis, notes: e.target.value })}
                       rows={6}
-                      className={`w-full rounded-lg border px-4 py-2 text-sm outline-none transition-colors resize-none ${
-                        isLight
-                          ? "bg-white border-slate-200 text-slate-900 focus:border-slate-300"
-                          : "bg-slate-800 border-slate-700 text-white focus:border-slate-500"
+                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 focus:ring-2 resize-none ${
+                        isLight ? "bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20" : "bg-slate-800/50 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white"
                       }`}
                     />
                   </div>
@@ -897,10 +883,8 @@ export default function PatientDetails() {
                   <button
                     onClick={saveDiagnosisToBackend}
                     disabled={saving}
-                    className={`flex items-center justify-center gap-2 w-full lg:w-auto px-6 py-2.5 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
-                      isCritical
-                        ? "bg-red-500 hover:bg-red-600"
-                        : "bg-blue-500 hover:bg-blue-600"
+                    className={`flex items-center justify-center gap-2 w-full lg:w-auto px-8 py-3 rounded-xl font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed ${
+                      isCritical ? "bg-gradient-to-r from-red-500 to-orange-500 hover:shadow-red-500/30" : "bg-gradient-to-r from-blue-500 to-purple-500 hover:shadow-blue-500/30"
                     }`}
                   >
                     <SaveIcon sx={{ fontSize: 18 }} />
@@ -951,16 +935,14 @@ export default function PatientDetails() {
 
               {/* Prescription Tab */}
               {activeTab === "prescription" && (
-                <div className="space-y-4">
+                <div className="space-y-4 animate-fadeIn">
                   <div className="flex justify-between items-center mb-4">
-                    <h3 className={`text-sm font-medium ${isLight ? "text-slate-900" : "text-white"}`}>
-                      Current Prescriptions
-                    </h3>
+                    <h3 className="text-sm font-bold">Current Prescriptions</h3>
 
                     <button
                       onClick={openMedPicker}
                       type="button"
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500 text-white hover:bg-blue-600 transition-colors"
+                      className="flex items-center gap-1 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-bold transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
                     >
                       <AddIcon sx={{ fontSize: 16 }} />
                       Add Medicine
@@ -972,9 +954,7 @@ export default function PatientDetails() {
                     {activeMeds.map((med, idx) => (
                       <div
                         key={med.id || idx}
-                        className={`p-4 rounded-lg border ${
-                          isLight ? "bg-slate-50 border-slate-200" : "bg-slate-800/50 border-slate-700"
-                        }`}
+                        className={`p-4 rounded-xl border ${isLight ? "bg-slate-50 border-slate-200" : "bg-slate-800/50 border-slate-700"}`}
                       >
                         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                           <div className="min-w-0">
@@ -982,15 +962,15 @@ export default function PatientDetails() {
                               <p className="text-sm font-bold truncate">{med.name || med.brand_name || med.generic_name || "—"}</p>
                               {med.status ? (
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                                     String(med.status).toUpperCase() === "STOPPED"
-                                      ? "bg-red-100 text-red-700"
-                                      : "bg-emerald-100 text-emerald-700"
+                                      ? "bg-red-500/20 text-red-500"
+                                      : "bg-emerald-500/20 text-emerald-500"
                                   }`}
                                 >
                                   {String(med.status).toUpperCase()}
                                 </span>
-                              )}
+                              ) : null}
                             </div>
                             <p className={`text-xs mt-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
                               {med.dose ? `Dose: ${med.dose}` : "Dose: —"}
@@ -1003,11 +983,11 @@ export default function PatientDetails() {
                           </div>
 
                           <div className="flex items-center gap-2">
-                            {med.id && String(med.status || "").toUpperCase() !== "STOPPED" && (
+                            {med.id && String(med.status || "").toUpperCase() !== "STOPPED" ? (
                               <button
                                 onClick={() => stopMedicine(med.id)}
                                 disabled={saving}
-                                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-red-100 text-red-700 hover:bg-red-200 transition-colors disabled:opacity-60"
+                                className="px-3 py-2 rounded-lg bg-red-500/20 text-red-500 hover:bg-red-500/30 transition-colors text-sm font-bold disabled:opacity-60"
                               >
                                 Stop
                               </button>
@@ -1028,11 +1008,11 @@ export default function PatientDetails() {
                       </div>
                     ))}
 
-                    {prescription.length === 0 && (
+                    {prescription.length === 0 ? (
                       <div className={`text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}>
                         No medicines prescribed yet.
                       </div>
-                    )}
+                    ) : null}
                   </div>
 
                   {/* Recent stopped within prescriptions */}
@@ -1071,17 +1051,15 @@ export default function PatientDetails() {
 
               {/* Reports Tab */}
               {activeTab === "reports" && (
-                <div className="space-y-4">
+                <div className="space-y-4 animate-fadeIn">
                   <div className="flex justify-between items-center mb-4">
-                    <h3 className={`text-sm font-medium ${isLight ? "text-slate-900" : "text-white"}`}>
-                      Patient Reports
-                    </h3>
+                    <h3 className="text-sm font-bold">Patient Reports</h3>
 
                     <button
                       onClick={uploadReport}
                       disabled={saving}
                       type="button"
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500 text-white hover:bg-blue-600 transition-colors disabled:opacity-60"
+                      className="flex items-center gap-1 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-purple-500 text-white text-xs font-bold transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-60"
                     >
                       <UploadIcon sx={{ fontSize: 16 }} />
                       {saving ? "Uploading..." : "Upload Report"}
@@ -1109,34 +1087,26 @@ export default function PatientDetails() {
                           onClick={(e) => {
                             if (!href) e.preventDefault();
                           }}
-                          className={`flex items-center justify-between p-4 rounded-lg border transition-colors ${
-                            isLight
-                              ? "bg-slate-50 border-slate-200 hover:bg-white"
-                              : "bg-slate-800/50 border-slate-700 hover:bg-slate-800"
+                          className={`flex items-center justify-between p-4 rounded-xl border transition ${
+                            isLight ? "bg-slate-50 border-slate-200 hover:bg-white" : "bg-slate-800/50 border-slate-700 hover:bg-slate-800"
                           }`}
                         >
                           <div className="flex items-center gap-3">
                             <DescriptionIcon sx={{ fontSize: 20, color: "#3b82f6" }} />
                             <div>
-                              <p className={`text-sm font-medium ${isLight ? "text-slate-900" : "text-white"}`}>
-                                {title}
-                              </p>
-                              <p className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>
-                                {dt}
-                              </p>
+                              <p className="text-sm font-bold">{title}</p>
+                              <p className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>{dt}</p>
                             </div>
                           </div>
-                          <span className="px-2 py-1 rounded-lg text-xs font-medium bg-emerald-100 text-emerald-700">
+                          <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-500">
                             View
                           </span>
                         </a>
                       );
                     })}
-                    {reports.length === 0 && (
-                      <div className={`text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}>
-                        No reports yet.
-                      </div>
-                    )}
+                    {reports.length === 0 ? (
+                      <div className={`text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}>No reports yet.</div>
+                    ) : null}
                   </div>
 
                   <input ref={fileInputRef} type="file" accept="application/pdf,image/*" className="hidden" onChange={onFileSelected} />
@@ -1146,9 +1116,7 @@ export default function PatientDetails() {
           </div>
 
           {/* Last Updated */}
-          <div className={`mt-4 flex items-center justify-end gap-2 text-xs ${
-            isLight ? "text-slate-500" : "text-slate-400"
-          }`}>
+          <div className={`mt-4 flex items-center justify-end gap-2 text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>
             <AccessTimeIcon sx={{ fontSize: 12 }} />
             Last updated:{" "}
             {vitalsHistory?.[0]?.recorded_at || vitalsHistory?.[0]?.createdAt
@@ -1158,18 +1126,18 @@ export default function PatientDetails() {
         </div>
       </div>
 
-      {/* Medicine Picker Modal */}
+      {/* Medicine Picker Modal (within PatientDetails.jsx) */}
       {showMedPicker && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-black/50"
             onClick={closeMedPicker}
             role="button"
             tabIndex={0}
           />
 
           <div
-            className={`relative w-full max-w-5xl rounded-xl border shadow-lg overflow-hidden ${
+            className={`relative w-full max-w-5xl rounded-2xl border shadow-2xl overflow-hidden ${
               isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
             }`}
           >
@@ -1274,19 +1242,17 @@ export default function PatientDetails() {
                       );
                     })}
 
-                    {!medLoading && medItems.length === 0 && (
+                    {!medLoading && medItems.length === 0 ? (
                       <div className={`text-sm p-3 ${isLight ? "text-slate-600" : "text-slate-400"}`}>
                         No medicines found.
                       </div>
-                    )}
+                    ) : null}
                   </div>
                   </div>
                 )}
 
                 {/* Details + Prescription Fields */}
-                <div className={`rounded-lg border p-4 ${
-                  isLight ? "border-slate-200" : "border-slate-700"
-                }`}>
+                <div className={`rounded-2xl border p-4 ${isLight ? "border-slate-200" : "border-slate-700"}`}>
                   {!medSelected ? (
                     <div className={`text-sm ${isLight ? "text-slate-600" : "text-slate-400"}`}>
                       Select a medicine to see details.
@@ -1398,6 +1364,29 @@ export default function PatientDetails() {
           </div>
         </div>
       )}
+
+      {/* Animations */}
+      <style>{`
+        @keyframes blob {
+          0% { transform: translate(0px, 0px) scale(1); }
+          33% { transform: translate(30px, -50px) scale(1.1); }
+          66% { transform: translate(-20px, 20px) scale(0.9); }
+          100% { transform: translate(0px, 0px) scale(1); }
+        }
+
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-blob { animation: blob 7s infinite; }
+        .animation-delay-2000 { animation-delay: 2s; }
+        .animation-delay-4000 { animation-delay: 4s; }
+        .animate-fadeIn { animation: fadeIn 0.5s ease-out; }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .animate-spin-slow { animation: spin 3s linear infinite; }
+      `}</style>
     </div>
   );
 }

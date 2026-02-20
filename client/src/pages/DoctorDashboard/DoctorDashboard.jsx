@@ -475,7 +475,6 @@ export default function DoctorDashboard() {
     {
       title: "QUICK ACTIONS",
       items: [
-        { id: "toggle-theme", label: theme === "light" ? "Dark Mode" : "Light Mode", short: "TH", icon: getIconComponent("Theme") },
         { id: "logout", label: "Logout", short: "LO", icon: getIconComponent("Logout") },
       ],
     },
@@ -486,7 +485,6 @@ export default function DoctorDashboard() {
     else if (id === "CRITICAL") setViewMode("CRITICAL");
     else if (id === "NORMAL") setViewMode("NORMAL");
     else if (id === "ANALYTICS") setViewMode("ANALYTICS");
-    else if (id === "toggle-theme") toggleTheme();
     else if (id === "logout") logout();
     
     if (!isCompactViewport) setIsMobileMenuOpen(false);
@@ -579,6 +577,7 @@ export default function DoctorDashboard() {
               onLanguageChange={onLanguageChange}
               onChatClick={onChatClick}
               onMenuClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onToggleTheme={toggleTheme}
               isMobileMenuOpen={isMobileMenuOpen}
               compactMode={isCompactViewport}
               logoSrc={himg1}
@@ -1084,11 +1083,11 @@ export default function DoctorDashboard() {
             className={`max-h-[90vh] w-full lg:w-[min(800px,96vw)] overflow-y-auto rounded-xl border shadow-lg ${
               selectedPatient.status === "CRITICAL" || selectedPatient.severity === "CRITICAL"
                 ? isLight
-                  ? "bg-gradient-to-br from-red-100/60 to-rose-100/40 border-red-200"
-                  : "bg-gradient-to-br from-red-900/35 to-rose-900/25 border-red-700"
+                  ? "bg-gradient-to-br from-red-100 to-rose-100 border-red-200"
+                  : "bg-gradient-to-br from-red-900 to-rose-900 border-red-700"
                 : isLight
-                  ? "bg-gradient-to-br from-emerald-100/60 to-green-100/40 border-emerald-200"
-                  : "bg-gradient-to-br from-emerald-900/35 to-green-900/25 border-emerald-700"
+                  ? "bg-gradient-to-br from-emerald-100 to-green-100 border-emerald-200"
+                  : "bg-gradient-to-br from-emerald-900 to-green-900 border-emerald-700"
             }`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1096,11 +1095,11 @@ export default function DoctorDashboard() {
             <div className={`sticky top-0 flex items-center justify-between gap-4 border-b p-4 backdrop-blur-sm z-10 ${
               selectedPatient.status === "CRITICAL" || selectedPatient.severity === "CRITICAL"
                 ? isLight
-                  ? "bg-red-100/70 border-red-200"
-                  : "bg-red-900/40 border-red-700"
+                  ? "bg-red-100 border-red-200"
+                  : "bg-red-900 border-red-700"
                 : isLight
-                  ? "bg-emerald-100/70 border-emerald-200"
-                  : "bg-emerald-900/40 border-emerald-700"
+                  ? "bg-emerald-100 border-emerald-200"
+                  : "bg-emerald-900 border-emerald-700"
             }`}>
               <div>
                 <h2 className="text-xl font-semibold text-black">
