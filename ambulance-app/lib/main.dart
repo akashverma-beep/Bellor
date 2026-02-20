@@ -1,6 +1,6 @@
 import 'package:ambulance_app/localization/language_controller.dart';
 import 'package:ambulance_app/localization/language_scope.dart';
-import 'package:ambulance_app/screens/home_screen.dart';
+import 'package:ambulance_app/screens/splash_screen.dart';
 import 'package:ambulance_app/theme/theme_controller.dart';
 import 'package:ambulance_app/theme/theme_scope.dart';
 import 'package:ambulance_app/l10n/app_localizations.dart';
@@ -20,7 +20,7 @@ Future<void> main() async {
 }
 
 class BellorApp extends StatelessWidget {
-  const BellorApp({
+  BellorApp({
     super.key,
     required this.languageController,
     required this.themeController,
@@ -39,6 +39,8 @@ class BellorApp extends StatelessWidget {
 
   final LanguageController languageController;
   final ThemeController themeController;
+  late final ThemeData _lightTheme = _buildTheme(Brightness.light);
+  late final ThemeData _darkTheme = _buildTheme(Brightness.dark);
 
   Color? _solidTextColor(Color? color, {required bool isHindi}) {
     if (!isHindi || color == null || color.a >= 0.999) {
@@ -251,9 +253,11 @@ class BellorApp extends StatelessWidget {
           builder: (context, _) {
             return MaterialApp(
               title: 'BELLOR Emergency System',
-              theme: _buildTheme(Brightness.light),
-              darkTheme: _buildTheme(Brightness.dark),
+              theme: _lightTheme,
+              darkTheme: _darkTheme,
               themeMode: themeController.themeMode,
+              themeAnimationDuration: const Duration(milliseconds: 220),
+              themeAnimationCurve: Curves.easeOutCubic,
               locale: languageController.locale,
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: const [
@@ -263,7 +267,7 @@ class BellorApp extends StatelessWidget {
                 GlobalCupertinoLocalizations.delegate,
               ],
               debugShowCheckedModeBanner: false,
-              home: const HomeScreen(),
+              home: const SplashScreen(),
             );
           },
         ),
