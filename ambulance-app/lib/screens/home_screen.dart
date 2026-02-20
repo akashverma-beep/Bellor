@@ -492,7 +492,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 Switch(
                   value: _isDarkTheme,
-                  activeThumbColor: Colors.white,
+                  activeColor: Colors.white,
                   activeTrackColor: _primaryBlue,
                   inactiveThumbColor: Colors.white,
                   inactiveTrackColor: const Color(0xFFB6CBDD),
