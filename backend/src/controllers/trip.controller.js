@@ -11,9 +11,11 @@ const {
 } = require("../models");
 const { sendSms, sendWhatsapp, voiceCall } = require("../utils/notify");
 const { env } = require("../config/env");
+const crypto = require("crypto");
 
 // ✅ Use switchable Places (GOOGLE/OSM/AUTO + cache + limiter)
 const { nearbyHospitals: placesNearby } = require("../services/places.service");
+const { scoreHospitalCandidate } = require("../utils/hospitalRanking");
 
 // ✅ UUID validator (for safety if client sends placeId in selectedHospitalId by mistake)
 const { isUUID } = require("validator");
@@ -31,56 +33,49 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-function isMultiSpecialtyName(name = "") {
-  const n = String(name).toLowerCase();
-  return (
-    n.includes("multi") ||
-    n.includes("multispecial") ||
-    n.includes("multi-special") ||
-    n.includes("super specialty") ||
-    n.includes("superspecial") ||
-    n.includes("medical college") ||
-    n.includes("institute") ||
-    n.includes("research") ||
-    n.includes("care hospital")
-  );
+function externalPlaceId(place) {
+  const rawPlaceId = String(place?.placeId || "").trim();
+  if (rawPlaceId) return rawPlaceId.slice(0, 150);
+
+  const name = String(place?.name || "").trim().toLowerCase();
+  const lat = Number(place?.lat);
+  const lng = Number(place?.lng);
+
+  if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return null;
+  }
+
+  const source = String(place?.source || "EXT").trim().toUpperCase();
+  const seed = `${source}|${name}|${lat.toFixed(6)}|${lng.toFixed(6)}`;
+  const hash = crypto.createHash("sha1").update(seed).digest("hex");
+  return `ext:${hash}`;
 }
 
-// lower score = better
-function scoreHospital({ distanceKm, rating, userRatingCount, name }) {
-  const r = Number(rating || 0);
-  const c = Number(userRatingCount || 0);
-  const d = Number(distanceKm || 999);
-
-  const bonus = isMultiSpecialtyName(name) ? -0.6 : 0; // multispeciality boost
-  const reviewBoost = Math.log10(c + 1); // 0..~5
-
-  return d * 0.7 - r * 1.2 - reviewBoost * 0.35 + bonus;
-}
-
-async function upsertGoogleHospital(place) {
-  // place normalized: { placeId,name,address,lat,lng,rating,userRatingCount }
-  if (!place?.placeId) return null;
+async function upsertExternalHospital(place) {
+  const placeId = externalPlaceId(place);
+  if (!placeId) return null;
 
   const existing = await Hospital.findOne({
-    where: { google_place_id: place.placeId },
+    where: { google_place_id: placeId },
   });
   if (existing) return existing;
 
-  const created = await Hospital.create({
-    name: place.name || "Google Hospital",
+  const lat = Number(place?.lat);
+  const lng = Number(place?.lng);
+
+  return Hospital.create({
+    name: place.name || "External Hospital",
     phone: null,
-    latitude: place.lat ?? null,
-    longitude: place.lng ?? null,
+    latitude: Number.isFinite(lat) ? lat : null,
+    longitude: Number.isFinite(lng) ? lng : null,
     is_registered: false,
+    // Current DB enum supports only DB/GOOGLE.
     source: "GOOGLE",
-    google_place_id: place.placeId,
+    google_place_id: placeId,
     rating: place.rating ?? null,
     user_rating_count: place.userRatingCount ?? null,
     address: place.address ?? null,
   });
-
-  return created;
 }
 
 // ✅ IMPORTANT: match your DB enum values
@@ -155,13 +150,20 @@ async function createTrip(req, res, next) {
         hospital = await Hospital.findByPk(selectedHospitalId);
         if (!hospital)
           throw new ApiError(404, "Selected hospital not found (DB id)");
-      } else if (selectedHospital?.placeId) {
-        hospital = await upsertGoogleHospital(selectedHospital);
+      } else if (
+        selectedHospital?.placeId ||
+        (
+          selectedHospital?.name &&
+          selectedHospital?.lat != null &&
+          selectedHospital?.lng != null
+        )
+      ) {
+        hospital = await upsertExternalHospital(selectedHospital);
         if (!hospital) throw new ApiError(400, "selectedHospital invalid");
       } else {
         throw new ApiError(
           400,
-          "selectedHospitalId or selectedHospital(placeId) required for GREEN"
+          "selectedHospitalId or selectedHospital(placeId/lat/lng) required for GREEN"
         );
       }
     }
@@ -177,23 +179,25 @@ async function createTrip(req, res, next) {
         .filter((x) => x.lat != null && x.lng != null)
         .map((x) => {
           const distanceKm = haversineKm(lat, lng, Number(x.lat), Number(x.lng));
-          const score = scoreHospital({
+          const recommendedScore = scoreHospitalCandidate({
             distanceKm,
             rating: x.rating,
             userRatingCount: x.userRatingCount,
             name: x.name,
           });
-          return { ...x, distanceKm, score };
+          return { ...x, distanceKm, recommendedScore };
         })
-        .sort((a, b) => a.score - b.score);
+        .sort(
+          (a, b) => a.recommendedScore - b.recommendedScore || a.distanceKm - b.distanceKm
+        );
 
       const best = candidates[0];
       if (!best) throw new ApiError(404, "No hospitals found nearby");
 
       if (best.id) {
         hospital = await Hospital.findByPk(best.id);
-      } else if (best.placeId) {
-        hospital = await upsertGoogleHospital(best);
+      } else {
+        hospital = await upsertExternalHospital(best);
       }
 
       if (!hospital) throw new ApiError(404, "Unable to select hospital");
@@ -516,7 +520,138 @@ async function pushGps(req, res, next) {
       latitude: Number(lat),
       longitude: Number(lng),
     });
+
+    // ✅ realtime emit (hospital + trip room)
+    const io = req.app?.get?.("io");
+    if (io) {
+      io.to(`trip:${id}`).emit("trip:location", {
+        tripId: id,
+        lat: Number(lat),
+        lng: Number(lng),
+        ts: new Date().toISOString(),
+      });
+      // if you want hospital room too, need hospital_id:
+      const trip = await EmergencyTrip.findByPk(id, { attributes: ["hospital_id"] });
+      if (trip?.hospital_id) {
+        io.to(`hospital:${trip.hospital_id}`).emit("trip:location", {
+          tripId: id,
+          lat: Number(lat),
+          lng: Number(lng),
+          ts: new Date().toISOString(),
+        });
+      }
+    }
+
     res.json({ success: true });
+  } catch (e) {
+    next(e);
+  }
+}
+
+// ✅ GET /api/trips/:id/share-payload
+async function getSharePayload(req, res, next) {
+
+  function levelLabel(level) {
+    const v = String(level || "").toUpperCase();
+    if (v === "RED") return "Critical";
+    if (v === "GREEN") return "Normal";
+    return level || "-";
+  }
+
+  function safe(v) {
+    if (v == null) return "-";
+    const s = String(v).trim();
+    return s.length ? s : "-";
+  }
+
+  try {
+    const { id } = req.params;
+
+    const trip = await EmergencyTrip.findByPk(id, {
+      include: [
+        { model: Hospital, as: "hospital", required: false },
+        { model: Patient, as: "patient", required: false },
+        { model: Ambulance, as: "ambulance", required: false },
+        { model: Driver, as: "driver", required: false },
+        { model: User, as: "staff", required: false },
+      ],
+    });
+
+    if (!trip) throw new ApiError(404, "Trip not found");
+
+    const hospital = trip.hospital || null;
+    const patient = trip.patient || null;
+    const ambulance = trip.ambulance || null;
+    const driver = trip.driver || null;
+    const staff = trip.staff || null;
+
+    const levelText = levelLabel(trip.emergency_level);
+
+    const hospitalName = safe(hospital?.name);
+    const hospitalPhone = safe(hospital?.phone);
+    const hospitalAddress = safe(hospital?.address);
+
+    const patientName = safe(patient?.name);
+    const relativePhone = safe(patient?.relative_phone);
+
+    const ambulanceNo = safe(ambulance?.vehicle_number || ambulance?.vehicle_no);
+
+    const driverName = safe(driver?.name);
+    const driverPhone = safe(driver?.phone);
+
+    const staffName = safe(staff?.name);
+    const staffPhone = safe(staff?.phone);
+
+    // const base = process.env.TRACK_BASE_URL || "";
+    // const trackingUrl = `${base}/track/${trip.id}`;
+
+    // ✅ Hospital coordinates
+const hLat = Number(hospital?.latitude ?? hospital?.lat);
+const hLng = Number(hospital?.longitude ?? hospital?.lng);
+const hasCoords = Number.isFinite(hLat) && Number.isFinite(hLng);
+
+const googleNavUrl = hasCoords
+  ? `https://www.google.com/maps/dir/?api=1&destination=${hLat},${hLng}&travelmode=driving`
+  : null;
+
+const base = process.env.TRACK_BASE_URL || "";
+const trackingUrl = `${base}/track/${trip.id}`;
+
+const msg = `🚑 *Bellor Emergency Update*
+
+━━━━━━━━━━━━━━━━━━
+
+⚠️ *Emergency Level:* ${levelText}
+
+*Patient Details*
+👤 Name: ${patientName}
+📞 Relative Contact: ${relativePhone}
+
+*Hospital Details*
+🏥 ${hospitalName}
+📍 Address: ${hospitalAddress}
+☎️ Hospital Phone: ${hospitalPhone}
+
+*Ambulance Team*
+🚑 Vehicle No: ${ambulanceNo}
+👨‍✈️ Driver: ${driverName} (${driverPhone})
+👩‍⚕️ Medical Staff: ${staffName} (${staffPhone})
+
+━━━━━━━━━━━━━━━━━━
+
+📡 *Track Live Ambulance Location*
+${trackingUrl}
+
+${googleNavUrl ? `🧭 *Open in Google Maps*\n${googleNavUrl}\n\n` : ""}━━━━━━━━━━━━━━━━━━
+
+✅ Please keep this message for coordination and updates.`;
+
+    return res.json({
+      success: true,
+      message: msg,
+      hospitalPhone: hospital?.phone || null,
+    });
+
   } catch (e) {
     next(e);
   }
@@ -528,4 +663,5 @@ module.exports = {
   updateTripStatus,
   completeTrip,
   getTripById,
+  getSharePayload,
 };

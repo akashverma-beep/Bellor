@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // Import services and config
 import '../services/auth_api.dart';
@@ -211,6 +212,65 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     });
   }
 
+  double _asDouble(dynamic value, {double fallback = 0}) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? "") ?? fallback;
+  }
+
+  int _asInt(dynamic value, {int fallback = 0}) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? "") ?? fallback;
+  }
+
+  int _etaMinutesFromDistance(double distanceKm) {
+    const avgCitySpeedKmh = 28.0;
+    final eta = ((distanceKm / avgCitySpeedKmh) * 60).ceil();
+    if (eta < 2) return 2;
+    return eta;
+  }
+
+  Future<void> _navigateToHospital(Map<String, dynamic> hospital) async {
+    final lat = _asDouble(hospital["lat"], fallback: double.nan);
+    final lng = _asDouble(hospital["lng"], fallback: double.nan);
+    if (!lat.isFinite || !lng.isFinite) {
+      _showSnackBar("Hospital location not available", _warningAmber);
+      return;
+    }
+
+    final gmapsUri = Uri.parse("google.navigation:q=$lat,$lng&mode=d");
+    final fallbackUri = Uri.parse(
+      "https://www.google.com/maps/dir/?api=1&destination=$lat,$lng",
+    );
+
+    if (await canLaunchUrl(gmapsUri)) {
+      await launchUrl(gmapsUri, mode: LaunchMode.externalApplication);
+      return;
+    }
+
+    if (await canLaunchUrl(fallbackUri)) {
+      await launchUrl(fallbackUri, mode: LaunchMode.externalApplication);
+      return;
+    }
+
+    _showSnackBar("Could not open maps", _warningAmber);
+  }
+
+  Future<void> _callHospital(Map<String, dynamic> hospital) async {
+    final phoneRaw = (hospital["phone"] ?? "").toString().trim();
+    if (phoneRaw.isEmpty) {
+      _showSnackBar("Hospital phone not available", _warningAmber);
+      return;
+    }
+
+    final telUri = Uri.parse("tel:$phoneRaw");
+    if (!await canLaunchUrl(telUri)) {
+      _showSnackBar("Could not open dialer", _warningAmber);
+      return;
+    }
+
+    await launchUrl(telUri, mode: LaunchMode.externalApplication);
+  }
+
   Future<void> _loadNearbyHospitals() async {
     setState(() {
       _isLoading = true;
@@ -260,81 +320,124 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
 
       final items = (data["items"] as List).cast<Map<String, dynamic>>();
 
-      // Directly use backend data without hardcoded mapping
-      final mapped = items.map((item) {
-        final distanceKm = (item["distanceKm"] ?? item["distance"] ?? 0)
-            .toDouble();
+      // Directly use backend data and keep ranking metadata.
+      final mapped =
+          items.map((item) {
+            final distanceKm = _asDouble(
+              item["distanceKm"] ?? item["distance"],
+            );
+            final stableId =
+                (item["hospitalId"] ?? item["id"] ?? item["placeId"] ?? "")
+                    .toString();
 
-        final stableId =
-            (item["hospitalId"] ?? item["id"] ?? item["placeId"] ?? "")
-                .toString();
+            final hospitalType =
+                item["hospitalType"]?.toString() ??
+                item["type"]?.toString() ??
+                "Private";
 
-        // Determine hospital type from backend or use default
-        String hospitalType =
-            item["hospitalType"]?.toString() ??
-            item["type"]?.toString() ??
-            "Private";
+            final hasAyushman =
+                item["hasAyushman"] ?? item["acceptsAyushman"] ?? false;
 
-        // Check Ayushman status from backend
-        bool hasAyushman =
-            item["hasAyushman"] ?? item["acceptsAyushman"] ?? false;
+            final departments = (item["departments"] is List)
+                ? (item["departments"] as List)
+                      .map((dept) => dept.toString())
+                      .toList()
+                : <String>[];
 
-        // Use backend fields directly for departments and equipment
-        List<String> departments = [];
-        if (item["departments"] is List) {
-          departments = (item["departments"] as List)
-              .map((dept) => dept.toString())
-              .toList();
+            final equipment = (item["equipment"] is List)
+                ? (item["equipment"] as List)
+                      .map((eq) => eq.toString())
+                      .toList()
+                : <String>[];
+
+            Color hospitalColor = _primaryBlue;
+            IconData icon = Icons.local_hospital;
+            if (hospitalType.toLowerCase().contains("government")) {
+              hospitalColor = const Color(0xFF0066CC);
+              icon = Icons.local_hospital;
+            } else {
+              hospitalColor = const Color(0xFF00CC88);
+              icon = Icons.medical_services;
+            }
+
+            return {
+              "id": stableId.isNotEmpty
+                  ? stableId
+                  : "${item["name"]}_${item["lat"]}_${item["lng"]}",
+              "name": item["name"] ?? "Unknown Hospital",
+              "address":
+                  item["address"] ??
+                  item["formatted_address"] ??
+                  item["vicinity"] ??
+                  "Location not available",
+              "lat": item["lat"],
+              "lng": item["lng"],
+              "distance": distanceKm,
+              "phone": item["phone"]?.toString(),
+              "openNow": item["openNow"],
+              "businessStatus": item["businessStatus"]?.toString(),
+              "rating": _asDouble(item["rating"]),
+              "userRatingCount": _asInt(
+                item["userRatingCount"] ?? item["user_rating_count"],
+              ),
+              "source": (item["source"] ?? "OSM").toString(),
+              "recommendedScore": _asDouble(
+                item["recommendedScore"],
+                fallback: 999,
+              ),
+              "recommended": item["recommended"] == true,
+              "hospitalId": item["hospitalId"]?.toString(),
+              "placeId": item["placeId"]?.toString(),
+              "type": hospitalType,
+              "hasAyushman": hasAyushman,
+              "departments": departments,
+              "equipment": equipment,
+              "icon": icon,
+              "color": hospitalColor,
+              "rawData": item,
+            };
+          }).toList()..sort((a, b) {
+            final aRecommended = a["recommended"] == true ? 0 : 1;
+            final bRecommended = b["recommended"] == true ? 0 : 1;
+            if (aRecommended != bRecommended) {
+              return aRecommended - bRecommended;
+            }
+
+            final aScore = _asDouble(a["recommendedScore"], fallback: 999);
+            final bScore = _asDouble(b["recommendedScore"], fallback: 999);
+            if (aScore != bScore) return aScore.compareTo(bScore);
+
+            final aDistance = _asDouble(a["distance"], fallback: 999);
+            final bDistance = _asDouble(b["distance"], fallback: 999);
+            return aDistance.compareTo(bDistance);
+          });
+
+      final shouldAutoSelectBest =
+          widget.emergencyType.trim().toUpperCase() == "RED";
+      Map<String, dynamic>? nextSelectedHospital = _selectedHospital;
+      if (mapped.isNotEmpty) {
+        if (shouldAutoSelectBest && nextSelectedHospital == null) {
+          nextSelectedHospital = mapped.first;
+        } else if (nextSelectedHospital != null) {
+          final selectedId = nextSelectedHospital["id"]?.toString();
+          Map<String, dynamic>? matched;
+          for (final hospital in mapped) {
+            if (hospital["id"]?.toString() == selectedId) {
+              matched = hospital;
+              break;
+            }
+          }
+          nextSelectedHospital =
+              matched ?? (shouldAutoSelectBest ? mapped.first : null);
         }
-
-        List<String> equipment = [];
-        if (item["equipment"] is List) {
-          equipment = (item["equipment"] as List)
-              .map((eq) => eq.toString())
-              .toList();
-        }
-
-        // Determine color based on type from backend
-        Color hospitalColor = _primaryBlue;
-        IconData icon = Icons.local_hospital;
-
-        if (hospitalType.toLowerCase().contains("government")) {
-          hospitalColor = const Color(0xFF0066CC);
-          icon = Icons.local_hospital;
-        } else {
-          hospitalColor = const Color(0xFF00CC88);
-          icon = Icons.medical_services;
-        }
-
-        return {
-          "id": stableId.isNotEmpty
-              ? stableId
-              : "${item["name"]}_${item["lat"]}_${item["lng"]}",
-          "name": item["name"] ?? "Unknown Hospital",
-          "address":
-              item["address"] ??
-              item["formatted_address"] ??
-              item["vicinity"] ??
-              "Location not available",
-          "lat": item["lat"],
-          "lng": item["lng"],
-          "distance": distanceKm,
-          "rating": (item["rating"] ?? 0).toDouble(),
-          "hospitalId": item["hospitalId"]?.toString(),
-          "placeId": item["placeId"]?.toString(),
-          "type": hospitalType, // Backend से लिया हुआ type
-          "hasAyushman": hasAyushman, // Backend से लिया हुआ Ayushman status
-          "departments": departments,
-          "equipment": equipment,
-          "icon": icon,
-          "color": hospitalColor,
-          "rawData": item,
-        };
-      }).toList();
+      } else {
+        nextSelectedHospital = null;
+      }
 
       setState(() {
         _allHospitals = mapped;
         _filteredHospitals = List.from(_allHospitals);
+        _selectedHospital = nextSelectedHospital;
         _isLoading = false;
       });
     } catch (e) {
@@ -374,66 +477,81 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
           data["success"] == true) {
         final items = (data["items"] as List).cast<Map<String, dynamic>>();
 
-        // Directly use backend data
-        // In _searchRemote method - मैपिंग लॉजिक में भी यही बदलाव:
-        final mapped = items.map((item) {
-          final distanceKm = (item["distanceKm"] ?? item["distance"] ?? 0)
-              .toDouble();
+        // Directly use backend data and keep ranking metadata.
+        final mapped =
+            items.map((item) {
+              final distanceKm = _asDouble(
+                item["distanceKm"] ?? item["distance"],
+              );
+              final stableId =
+                  (item["hospitalId"] ?? item["id"] ?? item["placeId"] ?? "")
+                      .toString();
 
-          final stableId =
-              (item["hospitalId"] ?? item["id"] ?? item["placeId"] ?? "")
-                  .toString();
+              final hospitalType =
+                  item["hospitalType"]?.toString() ??
+                  item["type"]?.toString() ??
+                  "Private";
 
-          // Determine hospital type from backend
-          String hospitalType =
-              item["hospitalType"]?.toString() ??
-              item["type"]?.toString() ??
-              "Private";
+              final hasAyushman =
+                  item["hasAyushman"] ?? item["acceptsAyushman"] ?? false;
 
-          // Check Ayushman status from backend
-          bool hasAyushman =
-              item["hasAyushman"] ?? item["acceptsAyushman"] ?? false;
+              final departments = (item["departments"] is List)
+                  ? (item["departments"] as List)
+                        .map((dept) => dept.toString())
+                        .toList()
+                  : <String>[];
 
-          // Use backend fields directly
-          List<String> departments = [];
-          if (item["departments"] is List) {
-            departments = (item["departments"] as List)
-                .map((dept) => dept.toString())
-                .toList();
-          }
+              final equipment = (item["equipment"] is List)
+                  ? (item["equipment"] as List)
+                        .map((eq) => eq.toString())
+                        .toList()
+                  : <String>[];
 
-          List<String> equipment = [];
-          if (item["equipment"] is List) {
-            equipment = (item["equipment"] as List)
-                .map((eq) => eq.toString())
-                .toList();
-          }
+              return {
+                "id": stableId.isNotEmpty
+                    ? stableId
+                    : "${item["name"]}_${item["lat"]}_${item["lng"]}",
+                "name": item["name"] ?? "Unknown Hospital",
+                "address":
+                    item["address"] ??
+                    item["formatted_address"] ??
+                    item["vicinity"] ??
+                    "Location not available",
+                "lat": item["lat"],
+                "lng": item["lng"],
+                "distance": distanceKm,
+                "phone": item["phone"]?.toString(),
+                "openNow": item["openNow"],
+                "businessStatus": item["businessStatus"]?.toString(),
+                "rating": _asDouble(item["rating"]),
+                "userRatingCount": _asInt(
+                  item["userRatingCount"] ?? item["user_rating_count"],
+                ),
+                "source": (item["source"] ?? "OSM").toString(),
+                "recommendedScore": _asDouble(
+                  item["recommendedScore"],
+                  fallback: 999,
+                ),
+                "recommended": item["recommended"] == true,
+                "hospitalId": item["hospitalId"]?.toString(),
+                "placeId": item["placeId"]?.toString(),
+                "type": hospitalType,
+                "hasAyushman": hasAyushman,
+                "departments": departments,
+                "equipment": equipment,
+                "icon": Icons.local_hospital,
+                "color": _primaryBlue,
+                "rawData": item,
+              };
+            }).toList()..sort((a, b) {
+              final aScore = _asDouble(a["recommendedScore"], fallback: 999);
+              final bScore = _asDouble(b["recommendedScore"], fallback: 999);
+              if (aScore != bScore) return aScore.compareTo(bScore);
 
-          return {
-            "id": stableId.isNotEmpty
-                ? stableId
-                : "${item["name"]}_${item["lat"]}_${item["lng"]}",
-            "name": item["name"] ?? "Unknown Hospital",
-            "address":
-                item["address"] ??
-                item["formatted_address"] ??
-                item["vicinity"] ??
-                "Location not available",
-            "lat": item["lat"],
-            "lng": item["lng"],
-            "distance": distanceKm,
-            "rating": (item["rating"] ?? 0).toDouble(),
-            "hospitalId": item["hospitalId"]?.toString(),
-            "placeId": item["placeId"]?.toString(),
-            "type": hospitalType, // Backend से लिया हुआ
-            "hasAyushman": hasAyushman, // Backend से लिया हुआ
-            "departments": departments,
-            "equipment": equipment,
-            "icon": Icons.local_hospital,
-            "color": _primaryBlue,
-            "rawData": item,
-          };
-        }).toList();
+              final aDistance = _asDouble(a["distance"], fallback: 999);
+              final bDistance = _asDouble(b["distance"], fallback: 999);
+              return aDistance.compareTo(bDistance);
+            });
 
         setState(() {
           _allHospitals = mapped;
@@ -1064,6 +1182,30 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     bool isSelected = _selectedHospital?['id'] == hospital['id'];
     final showSelectionError =
         _showHospitalSelectionError && _selectedHospital == null;
+    final isRecommended = hospital['recommended'] == true;
+    final distanceKm = _asDouble(hospital['distance']);
+    final etaMinutes = _etaMinutesFromDistance(distanceKm);
+    final bool? openNow = hospital['openNow'] is bool
+        ? hospital['openNow'] as bool
+        : null;
+    final openLabel = openNow == null
+        ? 'Status N/A'
+        : (openNow ? 'Open now' : 'Closed');
+    final openColor = openNow == null
+        ? _textSecondary
+        : (openNow ? _successGreen : _warningAmber);
+    final hasPhone = (hospital['phone'] ?? '').toString().trim().isNotEmpty;
+    final departments = ((hospital['departments'] as List?) ?? const [])
+        .map((dept) => dept.toString().trim())
+        .where((dept) => dept.isNotEmpty)
+        .toList();
+    final equipment = ((hospital['equipment'] as List?) ?? const [])
+        .map((eq) => eq.toString().trim())
+        .where((eq) => eq.isNotEmpty)
+        .toList();
+    final showDepartments = departments.isNotEmpty;
+    final showEquipment = equipment.isNotEmpty;
+    final showServiceInfo = showDepartments || showEquipment;
     IconData icon = hospital['icon'] as IconData;
     Color cardColor = hospital['color'] as Color;
 
@@ -1131,6 +1273,47 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
             ),
             child: Stack(
               children: [
+                if (isRecommended)
+                  Positioned(
+                    top: 12,
+                    left: 74,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _successGreen.withOpacity(
+                          _isDarkMode ? 0.25 : 0.12,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: _successGreen.withOpacity(
+                            _isDarkMode ? 0.4 : 0.25,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.workspace_premium,
+                            size: 12,
+                            color: _successGreen,
+                          ),
+                          const SizedBox(width: 4),
+                          AppText(
+                            'Recommended',
+                            style: TextStyle(
+                              color: _successGreen,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 if (isSelected)
                   Positioned(
                     top: 12,
@@ -1153,7 +1336,12 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   ),
 
                 Padding(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    isRecommended ? 38 : 20,
+                    20,
+                    20,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1182,7 +1370,23 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                   ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
+                                if (isRecommended &&
+                                    widget.emergencyType.trim().toUpperCase() ==
+                                        'RED')
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: AppText(
+                                      'Best match for critical transfer',
+                                      style: TextStyle(
+                                        color: _successGreen,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
                                 const SizedBox(height: 4),
                                 Row(
                                   children: [
@@ -1258,14 +1462,27 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                         children: [
                                           Icon(
                                             Icons.star,
-                                            color: _warningAmber,
+                                            color:
+                                                (hospital['rating'] is num &&
+                                                    (hospital['rating'] as num)
+                                                            .toDouble() >
+                                                        0)
+                                                ? _warningAmber
+                                                : _textSecondary.withOpacity(
+                                                    0.45,
+                                                  ),
                                             size: 12,
                                           ),
                                           const SizedBox(width: 3),
                                           AppText(
-                                            hospital['rating'].toStringAsFixed(
-                                              1,
-                                            ),
+                                            (hospital['rating'] is num &&
+                                                    (hospital['rating'] as num)
+                                                            .toDouble() >
+                                                        0)
+                                                ? (hospital['rating'] as num)
+                                                      .toDouble()
+                                                      .toStringAsFixed(1)
+                                                : 'N/A',
                                             style: TextStyle(
                                               color: _textPrimary,
                                               fontSize: 11,
@@ -1328,7 +1545,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                 ),
                                 const SizedBox(width: 4),
                                 AppText(
-                                  '${hospital['distance'].toStringAsFixed(1)} km',
+                                  '${distanceKm.toStringAsFixed(1)} km',
                                   style: TextStyle(
                                     color: _primaryBlue,
                                     fontSize: 12,
@@ -1341,173 +1558,310 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         ],
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
 
-                      // Departments
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Row(
                         children: [
-                          AppText(
-                            'Departments:',
-                            strutStyle: useHindiTypography
-                                ? const StrutStyle(
-                                    fontFamily: 'Hind',
-                                    height: 1.38,
-                                    leading: 0.1,
-                                    forceStrutHeight: false,
-                                  )
-                                : null,
-                            style: TextStyle(
-                              color: useHindiTypography
-                                  ? _textPrimary
-                                  : _textSecondary,
-                              fontSize: useHindiTypography ? 13 : 12,
-                              fontWeight: useHindiTypography
-                                  ? FontWeight.w600
-                                  : null,
-                              fontFamily: useHindiTypography ? 'Hind' : null,
-                              letterSpacing: useHindiTypography ? 0.0 : null,
-                              height: useHindiTypography ? 1.38 : null,
-                              leadingDistribution: useHindiTypography
-                                  ? TextLeadingDistribution.proportional
-                                  : null,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: (hospital['departments'] as List<dynamic>)
-                                .take(3)
-                                .map(
-                                  (dept) => Container(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 150,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _inputFill,
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: _glassBorder),
-                                    ),
-                                    child: AppText(
-                                      dept.toString(),
-                                      style: TextStyle(
-                                        color: _textSecondary,
-                                        fontSize: 10,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      maxLines: 1,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                          if ((hospital['departments'] as List).length > 3)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: AppText(
-                                '+${(hospital['departments'] as List).length - 3} more',
-                                style: TextStyle(
-                                  color: _isDarkMode
-                                      ? _accentCyan
-                                      : _primaryBlue,
-                                  fontSize: 10,
+                            decoration: BoxDecoration(
+                              color: openColor.withOpacity(
+                                _isDarkMode ? 0.2 : 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: openColor.withOpacity(
+                                  _isDarkMode ? 0.35 : 0.25,
                                 ),
                               ),
                             ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.schedule,
+                                  size: 12,
+                                  color: openColor,
+                                ),
+                                const SizedBox(width: 4),
+                                AppText(
+                                  openLabel,
+                                  style: TextStyle(
+                                    color: openColor,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _accentCyan.withOpacity(
+                                _isDarkMode ? 0.2 : 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: _accentCyan.withOpacity(
+                                  _isDarkMode ? 0.35 : 0.25,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.timelapse,
+                                  size: 12,
+                                  color: _accentCyan,
+                                ),
+                                const SizedBox(width: 4),
+                                AppText(
+                                  'ETA ~${etaMinutes}m',
+                                  style: TextStyle(
+                                    color: _accentCyan,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Spacer(),
+                          InkWell(
+                            onTap: hasPhone
+                                ? () => _callHospital(hospital)
+                                : null,
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: hasPhone
+                                    ? _successGreen.withOpacity(
+                                        _isDarkMode ? 0.2 : 0.12,
+                                      )
+                                    : _inputFill,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: hasPhone
+                                      ? _successGreen.withOpacity(
+                                          _isDarkMode ? 0.35 : 0.25,
+                                        )
+                                      : _glassBorder,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.call,
+                                size: 14,
+                                color: hasPhone
+                                    ? _successGreen
+                                    : _textSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          InkWell(
+                            onTap: () => _navigateToHospital(hospital),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: _primaryBlue.withOpacity(
+                                  _isDarkMode ? 0.2 : 0.12,
+                                ),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: _primaryBlue.withOpacity(
+                                    _isDarkMode ? 0.35 : 0.25,
+                                  ),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.navigation,
+                                size: 14,
+                                color: _primaryBlue,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
 
-                      const SizedBox(height: 16),
+                      if (showServiceInfo) ...[const SizedBox(height: 16)],
 
-                      // Equipment
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppText(
-                            'Equipment:',
-                            strutStyle: useHindiTypography
-                                ? const StrutStyle(
-                                    fontFamily: 'Hind',
-                                    height: 1.38,
-                                    leading: 0.1,
-                                    forceStrutHeight: false,
-                                  )
-                                : null,
-                            style: TextStyle(
-                              color: useHindiTypography
-                                  ? _textPrimary
-                                  : _textSecondary,
-                              fontSize: useHindiTypography ? 13 : 12,
-                              fontWeight: useHindiTypography
-                                  ? FontWeight.w600
+                      if (showDepartments)
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(
+                              'Departments:',
+                              strutStyle: useHindiTypography
+                                  ? const StrutStyle(
+                                      fontFamily: 'Hind',
+                                      height: 1.38,
+                                      leading: 0.1,
+                                      forceStrutHeight: false,
+                                    )
                                   : null,
-                              fontFamily: useHindiTypography ? 'Hind' : null,
-                              letterSpacing: useHindiTypography ? 0.0 : null,
-                              height: useHindiTypography ? 1.38 : null,
-                              leadingDistribution: useHindiTypography
-                                  ? TextLeadingDistribution.proportional
-                                  : null,
+                              style: TextStyle(
+                                color: useHindiTypography
+                                    ? _textPrimary
+                                    : _textSecondary,
+                                fontSize: useHindiTypography ? 13 : 12,
+                                fontWeight: useHindiTypography
+                                    ? FontWeight.w600
+                                    : null,
+                                fontFamily: useHindiTypography ? 'Hind' : null,
+                                letterSpacing: useHindiTypography ? 0.0 : null,
+                                height: useHindiTypography ? 1.38 : null,
+                                leadingDistribution: useHindiTypography
+                                    ? TextLeadingDistribution.proportional
+                                    : null,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: (hospital['equipment'] as List<dynamic>)
-                                .take(4)
-                                .map(
-                                  (eq) => Container(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 120,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _successGreen.withOpacity(
-                                        _isDarkMode ? 0.1 : 0.12,
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: departments
+                                  .take(3)
+                                  .map(
+                                    (dept) => Container(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 150,
                                       ),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _inputFill,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: _glassBorder),
+                                      ),
+                                      child: AppText(
+                                        dept,
+                                        style: TextStyle(
+                                          color: _textSecondary,
+                                          fontSize: 10,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        maxLines: 1,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                            if (departments.length > 3)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: AppText(
+                                  '+${departments.length - 3} more',
+                                  style: TextStyle(
+                                    color: _isDarkMode
+                                        ? _accentCyan
+                                        : _primaryBlue,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+
+                      if (showDepartments && showEquipment)
+                        const SizedBox(height: 16),
+
+                      if (showEquipment)
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(
+                              'Equipment:',
+                              strutStyle: useHindiTypography
+                                  ? const StrutStyle(
+                                      fontFamily: 'Hind',
+                                      height: 1.38,
+                                      leading: 0.1,
+                                      forceStrutHeight: false,
+                                    )
+                                  : null,
+                              style: TextStyle(
+                                color: useHindiTypography
+                                    ? _textPrimary
+                                    : _textSecondary,
+                                fontSize: useHindiTypography ? 13 : 12,
+                                fontWeight: useHindiTypography
+                                    ? FontWeight.w600
+                                    : null,
+                                fontFamily: useHindiTypography ? 'Hind' : null,
+                                letterSpacing: useHindiTypography ? 0.0 : null,
+                                height: useHindiTypography ? 1.38 : null,
+                                leadingDistribution: useHindiTypography
+                                    ? TextLeadingDistribution.proportional
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: equipment
+                                  .take(4)
+                                  .map(
+                                    (eq) => Container(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 120,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
                                         color: _successGreen.withOpacity(
-                                          _isDarkMode ? 0.2 : 0.24,
+                                          _isDarkMode ? 0.1 : 0.12,
+                                        ),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: _successGreen.withOpacity(
+                                            _isDarkMode ? 0.2 : 0.24,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    child: AppText(
-                                      eq.toString(),
-                                      style: TextStyle(
-                                        color: _successGreen,
-                                        fontSize: 10,
-                                        overflow: TextOverflow.ellipsis,
+                                      child: AppText(
+                                        eq,
+                                        style: TextStyle(
+                                          color: _successGreen,
+                                          fontSize: 10,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        maxLines: 1,
                                       ),
-                                      maxLines: 1,
                                     ),
+                                  )
+                                  .toList(),
+                            ),
+                            if (equipment.length > 4)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: AppText(
+                                  '+${equipment.length - 4} more',
+                                  style: TextStyle(
+                                    color: _isDarkMode
+                                        ? _accentCyan
+                                        : _primaryBlue,
+                                    fontSize: 10,
                                   ),
-                                )
-                                .toList(),
-                          ),
-                          if ((hospital['equipment'] as List).length > 4)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: AppText(
-                                '+${(hospital['equipment'] as List).length - 4} more',
-                                style: TextStyle(
-                                  color: _isDarkMode
-                                      ? _accentCyan
-                                      : _primaryBlue,
-                                  fontSize: 10,
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
+                          ],
+                        ),
                     ],
                   ),
                 ),

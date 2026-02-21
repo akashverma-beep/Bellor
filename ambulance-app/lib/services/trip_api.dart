@@ -109,4 +109,37 @@ class TripApi {
 
     throw Exception(data["message"] ?? "Resolve hospital failed");
   }
+
+    static Future<void> pushGps({
+    required String tripId,
+    required double lat,
+    required double lng,
+  }) async {
+    final uri = Uri.parse("${ApiConstants.baseUrl}/api/trips/$tripId/gps");
+    final headers = await AuthApi.authHeaders();
+    headers["Content-Type"] = "application/json";
+
+    final res = await http.post(
+      uri,
+      headers: headers,
+      body: jsonEncode({"lat": lat, "lng": lng}),
+    );
+
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception("GPS push failed: ${res.body}");
+    }
+  }
+
+  static Future<Map<String, dynamic>> getSharePayload(String tripId) async {
+    final uri = Uri.parse("${ApiConstants.baseUrl}/api/trips/$tripId/share-payload");
+    final headers = await AuthApi.authHeaders();
+    final res = await http.get(uri, headers: headers);
+
+    final data = jsonDecode(res.body);
+    if (res.statusCode >= 200 && res.statusCode < 300 && data["success"] == true) {
+      return data as Map<String, dynamic>;
+    }
+    throw Exception(data["message"] ?? "Share payload failed");
+  }
+
 }

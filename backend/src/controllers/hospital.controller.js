@@ -16,6 +16,7 @@ const {
   nearbyHospitals: placesNearby,
   searchHospitals: placesSearch,
 } = require("../services/places.service");
+const { scoreHospitalCandidate, rankHospitals } = require("../utils/hospitalRanking");
 
 function haversineKm(lat1, lon1, lat2, lon2) {
   const toRad = (d) => (d * Math.PI) / 180;
@@ -243,7 +244,9 @@ async function nearbyHospitalsDB(req, res, next) {
     const lng = Number(req.query.lng);
     const radiusKm = Number(req.query.radiusKm || 10);
 
-    if (!lat || !lng) throw new ApiError(400, "lat,lng required");
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      throw new ApiError(400, "lat,lng required");
+    }
 
     const hospitals = await Hospital.findAll({
       attributes: [
@@ -283,19 +286,35 @@ async function placesNearbyController(req, res, next) {
     const lng = Number(req.query.lng);
     const radiusM = Number(req.query.radiusM || 15000);
 
-    if (!lat || !lng) throw new ApiError(400, "lat,lng required");
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      throw new ApiError(400, "lat,lng required");
+    }
 
     const items = await placesNearby({ lat, lng, radiusM });
 
-    const withDistance = (items || [])
+    const scored = (items || [])
       .filter((p) => p.lat != null && p.lng != null)
-      .map((p) => ({
-        ...p,
-        distanceKm: haversineKm(lat, lng, Number(p.lat), Number(p.lng)),
-      }))
-      .sort((a, b) => a.distanceKm - b.distanceKm);
+      .map((p) => {
+        const distanceKm = haversineKm(lat, lng, Number(p.lat), Number(p.lng));
+        return {
+          ...p,
+          distanceKm,
+          recommendedScore: scoreHospitalCandidate({
+            distanceKm,
+            rating: p.rating,
+            userRatingCount: p.userRatingCount,
+            name: p.name,
+          }),
+        };
+      })
+      .slice(0, 100);
 
-    return res.json({ success: true, items: withDistance });
+    const ranked = rankHospitals(scored).map((p, idx) => ({
+      ...p,
+      recommended: idx === 0,
+    }));
+
+    return res.json({ success: true, items: ranked });
   } catch (e) {
     next(e);
   }
@@ -308,7 +327,9 @@ async function placesSearchController(req, res, next) {
     const lng = Number(req.query.lng);
 
     if (!q) throw new ApiError(400, "q required");
-    if (!lat || !lng) throw new ApiError(400, "lat,lng required");
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      throw new ApiError(400, "lat,lng required");
+    }
 
     const items = await placesSearch({ q, lat, lng });
 

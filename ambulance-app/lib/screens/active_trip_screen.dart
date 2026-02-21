@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:ambulance_app/screens/trip_completion_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -9,9 +10,12 @@ import '../services/socket_service.dart';
 import '../services/auth_api.dart';
 import '../config/api_constants.dart';
 import '../services/trip_api.dart';
+import 'navigation_simulation_screen.dart';
 
 import 'package:ambulance_app/localization/language_scope.dart';
 import 'package:ambulance_app/widgets/app_text.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ActiveTripScreen extends StatefulWidget {
   final String emergencyType;
@@ -60,7 +64,6 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
   late Animation<double> _pulseAnimation;
-  late Animation<double> _etaCountdown;
 
   // Trip states
   String _currentStatus = 'Patient Onboard';
@@ -74,19 +77,22 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   Map<String, dynamic>? _hospital;
 
   // Timer for ETA countdown
-  Timer? _etaTimer;
   Timer? _elapsedTimer;
+  DateTime? _lastGpsPushedAt;
+  bool _isLiveUpdatesPaused = false;
 
   IO.Socket? _socket;
   StreamSubscription<Position>? _posSub;
 
-  // ✅ FIXED: Add progress tracking variables
+  // Progress tracking variables
   double? _startDistanceMeters;
   double _remainingMeters = 0;
-  double? _bestRemainingMeters; // ✅ minimum remaining seen (monotonic)
-  double _progress = 0.0; // ✅ stored progress
-  Position? _lastPos; // ✅ last GPS
-  DateTime? _lastCalcAt; // ✅ throttle
+  double? _bestRemainingMeters; // minimum remaining seen (monotonic)
+  double _progress = 0.0; // stored progress
+  double? _lastLat; // last GPS latitude
+  double? _lastLng; // last GPS longitude
+  DateTime? _lastCalcAt; // throttle
+  double _smoothedSpeedMps = 8.0;
 
   // Theme Colors
   static const Color _primaryBlue = Color(0xFF0066CC);
@@ -155,6 +161,63 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     },
   ];
 
+  double? _toDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    final s = value?.toString().trim() ?? "";
+    if (s.isEmpty) return null;
+    return double.tryParse(s);
+  }
+
+  double _parseDistanceKm(dynamic value, {double fallback = 8.5}) {
+    if (value is num) return value.toDouble();
+    final raw = value?.toString().trim() ?? "";
+    if (raw.isEmpty) return fallback;
+
+    final direct = double.tryParse(raw);
+    if (direct != null) return direct;
+
+    final match = RegExp(r"[-+]?[0-9]*\.?[0-9]+").firstMatch(raw);
+    if (match == null) return fallback;
+    return double.tryParse(match.group(0) ?? "") ?? fallback;
+  }
+
+  int _estimateEtaFromDistanceKm(double distanceKm) {
+    const fallbackSpeedMps = 8.0;
+    final meters = (distanceKm * 1000).clamp(0, 1000000);
+    if (meters <= 80) return 0;
+    final etaSec = meters / fallbackSpeedMps;
+    return (etaSec / 60).ceil().clamp(1, 999);
+  }
+
+  String? _sanitizeDialNumber(dynamic raw) {
+    final input = raw?.toString().trim() ?? "";
+    if (input.isEmpty || input.toLowerCase() == "null") return null;
+
+    final hasPlus = input.startsWith("+");
+    final digits = input.replaceAll(RegExp(r"[^0-9]"), "");
+    if (digits.length < 8) return null;
+
+    return hasPlus ? "+$digits" : digits;
+  }
+
+  String? _resolveCallNumber() {
+    final candidates = <dynamic>[
+      _hospital?["phone"],
+      _hospital?["contactPhone"],
+      widget.selectedHospital?["phone"],
+      widget.selectedHospital?["rawData"]?["formatted_phone_number"],
+      widget.selectedHospital?["rawData"]?["international_phone_number"],
+      widget.relativeMobile,
+      widget.patientPhone,
+    ];
+
+    for (final candidate in candidates) {
+      final number = _sanitizeDialNumber(candidate);
+      if (number != null) return number;
+    }
+    return null;
+  }
+
   Future<void> _loadTrip() async {
     try {
       final data = await TripApi.getTripById(widget.tripId);
@@ -163,52 +226,55 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
       final h = trip["hospital"];
       if (!mounted) return;
 
-      // Calculate initial distance
-      double totalDist = 8.5; // default
-      if (h["distance"] != null) {
-        if (h["distance"] is double) {
-          totalDist = h["distance"];
-        } else if (h["distance"] is int) {
-          totalDist = (h["distance"] as int).toDouble();
-        } else if (h["distance"] is String) {
-          totalDist = double.tryParse(h["distance"]) ?? 8.5;
-        }
-      }
+      final totalDist = _parseDistanceKm(h["distance"], fallback: 8.5);
+
+      final resolvedLat = _toDouble(h["latitude"]) ?? _toDouble(h["lat"]);
+      final resolvedLng = _toDouble(h["longitude"]) ?? _toDouble(h["lng"]);
 
       setState(() {
         _hospital = {
           "id": h["id"],
           "name": h["name"],
           "address": h["address"] ?? "",
-          "lat": double.tryParse("${h["latitude"]}") ?? h["lat"],
-          "lng": double.tryParse("${h["longitude"]}") ?? h["lng"],
+          "phone": h["phone"] ?? "",
+          "lat": resolvedLat,
+          "lng": resolvedLng,
           "distance": totalDist,
         };
         // Initialize progress tracking
+        _startDistanceMeters = null;
         _remainingMeters = totalDist * 1000;
-        _bestRemainingMeters = _remainingMeters;
+        _bestRemainingMeters = null;
+        _lastLat = null;
+        _lastLng = null;
+        _etaMinutes = _estimateEtaFromDistanceKm(totalDist);
       });
     } catch (_) {
       // Fallback to selectedHospital if DB load fails
       if (mounted) {
-        double totalDist = 8.5;
-        if (widget.selectedHospital?['distance'] != null) {
-          if (widget.selectedHospital!['distance'] is double) {
-            totalDist = widget.selectedHospital!['distance'];
-          } else if (widget.selectedHospital!['distance'] is int) {
-            totalDist = (widget.selectedHospital!['distance'] as int)
-                .toDouble();
-          } else if (widget.selectedHospital!['distance'] is String) {
-            totalDist =
-                double.tryParse(widget.selectedHospital!['distance']) ?? 8.5;
-          }
-        }
+        final totalDist = _parseDistanceKm(
+          widget.selectedHospital?['distance'],
+          fallback: 8.5,
+        );
 
         setState(() {
-          _hospital = widget.selectedHospital;
+          _hospital = {
+            ...?widget.selectedHospital,
+            "lat":
+                _toDouble(widget.selectedHospital?["lat"]) ??
+                _toDouble(widget.selectedHospital?["latitude"]),
+            "lng":
+                _toDouble(widget.selectedHospital?["lng"]) ??
+                _toDouble(widget.selectedHospital?["longitude"]),
+            "distance": totalDist,
+          };
           // Initialize progress tracking
+          _startDistanceMeters = null;
           _remainingMeters = totalDist * 1000;
-          _bestRemainingMeters = _remainingMeters;
+          _bestRemainingMeters = null;
+          _lastLat = null;
+          _lastLng = null;
+          _etaMinutes = _estimateEtaFromDistanceKm(totalDist);
         });
       }
     }
@@ -229,6 +295,14 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
       _socket!.emit("join:relative", {"phone": widget.relativeMobile});
     });
 
+    _socket!.off("trip:location");
+    _socket!.on("trip:location", (payload) {
+      final lat = _toDouble(payload?["lat"]);
+      final lng = _toDouble(payload?["lng"]);
+      if (lat == null || lng == null) return;
+      _calculateProgressAndETA(lat: lat, lng: lng, speedMps: 0);
+    });
+
     await Geolocator.requestPermission();
 
     _posSub?.cancel();
@@ -245,80 +319,98 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
             "lat": pos.latitude,
             "lng": pos.longitude,
           });
+          final now = DateTime.now();
+          if (_lastGpsPushedAt == null ||
+              now.difference(_lastGpsPushedAt!).inSeconds >= 3) {
+            _lastGpsPushedAt = now;
+            TripApi.pushGps(
+              tripId: widget.tripId,
+              lat: pos.latitude,
+              lng: pos.longitude,
+            ).catchError((_) {});
+          }
 
-          // ✅ FIXED: Stationary lock + smoothing + monotonic progress
-          _calculateProgressAndETA(pos);
+          // Stable progress + ETA update
+          _calculateProgressAndETA(
+            lat: pos.latitude,
+            lng: pos.longitude,
+            speedMps: pos.speed,
+          );
         });
   }
 
-  // ✅ FIXED: New function with stationary lock and monotonic progress
-  void _calculateProgressAndETA(Position pos) {
-    final now = DateTime.now();
+  // Stable ETA + monotonic progress from live GPS.
+  void _calculateProgressAndETA({
+    required double lat,
+    required double lng,
+    required double speedMps,
+  }) {
+    if (_isLiveUpdatesPaused) return;
 
-    // ✅ throttle (avoid too many tiny updates)
-    if (_lastCalcAt != null && now.difference(_lastCalcAt!).inSeconds < 2) {
+    final now = DateTime.now();
+    final previousCalcAt = _lastCalcAt;
+    final deltaSeconds = previousCalcAt == null
+        ? 0.0
+        : now.difference(previousCalcAt).inMilliseconds / 1000.0;
+
+    if (previousCalcAt != null &&
+        now.difference(previousCalcAt).inSeconds < 2) {
       return;
     }
     _lastCalcAt = now;
 
     final h = _hospital ?? widget.selectedHospital;
-    final lat2 = (h?["lat"] as num?)?.toDouble();
-    final lng2 = (h?["lng"] as num?)?.toDouble();
+    final lat2 = _toDouble(h?["lat"]) ?? _toDouble(h?["latitude"]);
+    final lng2 = _toDouble(h?["lng"]) ?? _toDouble(h?["longitude"]);
     if (lat2 == null || lng2 == null) return;
 
-    // Calculate current distance to hospital
-    final distM = Geolocator.distanceBetween(
-      pos.latitude,
-      pos.longitude,
-      lat2,
-      lng2,
-    );
+    final distM = Geolocator.distanceBetween(lat, lng, lat2, lng2);
 
-    // ✅ ignore jitter if user not moving
-    final movedMeters = (_lastPos == null)
+    final movedMeters = (_lastLat == null || _lastLng == null)
         ? 0.0
-        : Geolocator.distanceBetween(
-            _lastPos!.latitude,
-            _lastPos!.longitude,
-            pos.latitude,
-            pos.longitude,
-          );
+        : Geolocator.distanceBetween(_lastLat!, _lastLng!, lat, lng);
 
-    final isStationary = (pos.speed < 0.5) && (movedMeters < 15); // ✅ tune: 15m
-    _lastPos = pos;
+    final isStationary = (speedMps < 0.5) && (movedMeters < 12);
+    _lastLat = lat;
+    _lastLng = lng;
 
-    // ✅ Set start distance once (first stable reading)
     _startDistanceMeters ??= distM;
-
-    // ✅ If stationary: do NOT update progress/remaining (freezes UI)
-    if (isStationary) {
-      return;
-    }
-
-    // ✅ Monotonic remaining: only allow remaining to decrease (prevents jitter back/forth)
     _bestRemainingMeters ??= distM;
     if (distM < _bestRemainingMeters!) {
       _bestRemainingMeters = distM;
     }
 
-    // ✅ use bestRemaining for UI
     _remainingMeters = _bestRemainingMeters!;
 
-    // ✅ progress from distance
     final total = _startDistanceMeters ?? 0;
     final p = (total <= 0)
         ? 0.0
         : (1 - (_remainingMeters / total)).clamp(0.0, 1.0);
 
-    // ✅ ETA based on remaining distance + real speed (fallback only if moving)
-    final speed = (pos.speed > 1.0) ? pos.speed : 8.0; // ~28km/h fallback
-    final etaSec = _remainingMeters / speed;
-    final etaMin = (etaSec / 60).ceil();
+    int nextEta = _etaMinutes;
+    if (_remainingMeters <= 80) {
+      nextEta = 0;
+    } else if (!isStationary) {
+      final gpsSpeed = speedMps > 1.0 ? speedMps : 0.0;
+      final derivedSpeed = deltaSeconds > 0
+          ? (movedMeters / deltaSeconds)
+          : 0.0;
+      final candidateSpeed = max(gpsSpeed, derivedSpeed);
+      final boundedSpeed = candidateSpeed <= 0
+          ? 8.0
+          : candidateSpeed.clamp(4.0, 22.0).toDouble();
+
+      _smoothedSpeedMps = ((_smoothedSpeedMps * 0.7) + (boundedSpeed * 0.3))
+          .clamp(4.0, 22.0);
+
+      final etaSec = _remainingMeters / _smoothedSpeedMps;
+      nextEta = (etaSec / 60).ceil().clamp(1, 999);
+    }
 
     if (!mounted) return;
     setState(() {
-      _progress = p; // ✅ store stable progress
-      _etaMinutes = etaMin.clamp(0, 999);
+      _progress = p;
+      _etaMinutes = nextEta;
     });
   }
 
@@ -365,11 +457,6 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
           CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
         );
 
-    _etaCountdown = Tween<double>(
-      begin: 1.0,
-      end: 0.0,
-    ).animate(CurvedAnimation(parent: _etaController, curve: Curves.linear));
-
     // Start animations
     Future.delayed(const Duration(milliseconds: 300), () {
       _fadeController.forward();
@@ -377,8 +464,6 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
       _etaController.forward();
     });
 
-    // Start ETA timer
-    _startEtaTimer();
     _startElapsedTimer();
 
     // Load trip data from DB
@@ -401,28 +486,14 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     _slideController.dispose();
     _pulseController.dispose();
     _etaController.dispose();
-    _etaTimer?.cancel();
     _elapsedTimer?.cancel();
     _posSub?.cancel();
     SocketService.disconnect();
     super.dispose();
   }
 
-  void _startEtaTimer() {
-    _etaTimer = Timer.periodic(const Duration(seconds: 60), (timer) {
-      if (mounted) {
-        setState(() {
-          if (_etaMinutes > 0) {
-            _etaMinutes--;
-          } else {
-            timer.cancel();
-          }
-        });
-      }
-    });
-  }
-
   void _startElapsedTimer() {
+    _elapsedTimer?.cancel();
     _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (mounted) {
         setState(() {
@@ -430,6 +501,28 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
         });
       }
     });
+  }
+
+  void _pauseLiveUpdatesForNavigation() {
+    if (_isLiveUpdatesPaused) return;
+    _isLiveUpdatesPaused = true;
+    _elapsedTimer?.cancel();
+    _pulseController.stop();
+    _etaController.stop();
+    _posSub?.pause();
+  }
+
+  void _resumeLiveUpdatesAfterNavigation() {
+    if (!_isLiveUpdatesPaused || !mounted) return;
+    _isLiveUpdatesPaused = false;
+    _startElapsedTimer();
+    if (!_pulseController.isAnimating) {
+      _pulseController.repeat(reverse: true);
+    }
+    if (!_etaController.isAnimating && !_etaController.isCompleted) {
+      _etaController.forward();
+    }
+    _posSub?.resume();
   }
 
   Color get _primaryColor {
@@ -450,9 +543,9 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     }
     switch (normalized) {
       case 'RED':
-        return 'गंभीर';
+        return 'CRITICAL';
       case 'GREEN':
-        return 'सामान्य';
+        return 'NORMAL';
       default:
         return widget.emergencyType;
     }
@@ -499,8 +592,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
         // If reached hospital, update ETA to 0 and progress to 100%
         if (newStatus == 'Reached Hospital') {
           _etaMinutes = 0;
-          _etaTimer?.cancel();
-          // ✅ FIXED: Set progress to 100% when reached hospital
+          // Set progress to 100% when reached hospital
           _progress = 1.0;
           _remainingMeters = 0;
           _bestRemainingMeters = 0;
@@ -517,43 +609,140 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     }
   }
 
-  void _handleNavigation() async {
-    setState(() {
-      _isNavigating = true;
-    });
+  Future<void> _handleNavigation() async {
+    if (_isNavigating) return;
 
-    // Simulate navigation opening
-    await Future.delayed(const Duration(milliseconds: 1000));
+    final h = _hospital ?? widget.selectedHospital;
+    final lat = _toDouble(h?["lat"]) ?? _toDouble(h?["latitude"]);
+    final lng = _toDouble(h?["lng"]) ?? _toDouble(h?["longitude"]);
 
-    setState(() {
-      _isNavigating = false;
-    });
+    if (lat == null || lng == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText("Hospital location not available"),
+          backgroundColor: _warningAmber,
+        ),
+      );
+      return;
+    }
+
+    // Get current ambulance GPS
+    Position? pos;
+    try {
+      pos = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+    } catch (_) {}
+    if (!mounted) return;
+
+    final currentPos = pos;
+    if (currentPos == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText("Unable to get current location"),
+          backgroundColor: _warningAmber,
+        ),
+      );
+      return;
+    }
+
+    final distanceToHospitalM = Geolocator.distanceBetween(
+      currentPos.latitude,
+      currentPos.longitude,
+      lat,
+      lng,
+    );
+    if (distanceToHospitalM <= 100) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: AppText("Ambulance is already very close to hospital"),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isNavigating = true);
+    _pauseLiveUpdatesForNavigation();
+
+    if (!mounted) return;
+
+    try {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => NavigationSimulationScreen(
+            tripId: widget.tripId,
+            hospitalLat: lat,
+            hospitalLng: lng,
+            startLat: currentPos.latitude,
+            startLng: currentPos.longitude,
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        _resumeLiveUpdatesAfterNavigation();
+        setState(() => _isNavigating = false);
+      }
+    }
   }
 
   void _handleShareLink() async {
-    setState(() {
-      _isSharingLink = true;
-    });
+    if (_isSharingLink) return;
 
-    // Simulate sharing
-    await Future.delayed(const Duration(milliseconds: 1500));
+    setState(() => _isSharingLink = true);
 
-    setState(() {
-      _isSharingLink = false;
-    });
+    try {
+      final data = await TripApi.getSharePayload(widget.tripId);
+      final msg = (data["message"] ?? "").toString();
+
+      if (msg.trim().isEmpty) {
+        throw Exception("Empty share message");
+      }
+
+      await Share.share(msg);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText("Share failed: ${e.toString()}"),
+          backgroundColor: _warningAmber,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSharingLink = false);
+    }
   }
 
   void _handleCall() async {
-    setState(() {
-      _isCalling = true;
-    });
+    if (_isCalling) return;
 
-    // Simulate calling
-    await Future.delayed(const Duration(milliseconds: 2000));
+    setState(() => _isCalling = true);
 
-    setState(() {
-      _isCalling = false;
-    });
+    try {
+      final phone = _resolveCallNumber();
+      if (phone == null) {
+        throw Exception("No valid phone number available");
+      }
+
+      final uri = Uri(scheme: "tel", path: phone);
+      if (!await canLaunchUrl(uri)) {
+        throw Exception("Dialer is not available on this device");
+      }
+
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok) throw Exception("Could not open dialer");
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText("Call failed: ${e.toString()}"),
+          backgroundColor: _warningAmber,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isCalling = false);
+    }
   }
 
   void _completeTrip() {
@@ -845,7 +1034,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             ),
                           ),
                           child: AppText(
-                            '$_localizedEmergencyTypeLabel ${context.isHindi ? 'आपातकाल' : 'Emergency'}',
+                            '$_localizedEmergencyTypeLabel Emergency',
                             style: TextStyle(
                               color: _primaryColor,
                               fontSize: 12,
@@ -1278,7 +1467,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     // Use hospital data loaded from DB or fallback to selectedHospital
     final hospital = _hospital ?? widget.selectedHospital;
 
-    // ✅ FIXED: Calculate distances using progress tracking variables
+    // Calculate distances using progress tracking variables
     final totalKm = ((_startDistanceMeters ?? 0) / 1000.0);
     final remainingKm = (_remainingMeters / 1000.0);
     final traveledKm = (totalKm - remainingKm).clamp(0.0, totalKm);
