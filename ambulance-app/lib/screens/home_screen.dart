@@ -89,6 +89,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String get _pdfView => 'View';
   String get _calendarText => 'No events scheduled today';
 
+  String _text({required String en, required String hi}) => _isHindi ? hi : en;
+
   // Service Items for carousel
   final List<ServiceItem> _serviceItems = [
     ServiceItem(
@@ -398,44 +400,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildSettingsScreen() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return DefaultTextStyle.merge(
+      style: _homeHindiTextDefaults(),
+      child: Stack(
         children: [
-          AppText(
-            'Appearance Settings',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: _textPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
-          AppText(
-            'Choose your preferred app mode',
-            style: TextStyle(
-              fontSize: 14,
-              color: _textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: _surfaceCard.withOpacity(_isDarkTheme ? 0.7 : 0.95),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _softBorder),
-              boxShadow: [
-                BoxShadow(
-                  color: _shadowColor.withOpacity(0.4),
-                  blurRadius: 12,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Row(
+          _buildBackground(),
+          SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   width: 46,
@@ -505,74 +479,597 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _buildThemeQuickButton(
-                  icon: Icons.dark_mode_rounded,
-                  label: 'Dark',
-                  isSelected: _isDarkTheme,
-                  onTap: () => context.appTheme.setThemeMode(ThemeMode.dark),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildThemeQuickButton(
-                  icon: Icons.light_mode_rounded,
-                  label: 'Light',
-                  isSelected: !_isDarkTheme,
-                  onTap: () => context.appTheme.setThemeMode(ThemeMode.light),
-                ),
-              ),
-            ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSettingsHeader() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _headerGradient,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: _shadowColor.withOpacity(_isDarkTheme ? 0.42 : 0.3),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText(
+            _text(en: 'Setting', hi: 'सेटिंग'),
+            style: const TextStyle(
+              fontSize: 28,
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildThemeQuickButton({
-    required IconData icon,
+  List<_SettingsSectionData> get _settingsSections => <_SettingsSectionData>[
+    _SettingsSectionData(
+      titleEn: 'APPEARANCE',
+      titleHi: 'दिखावट',
+      items: const <_SettingsItemData>[
+        _SettingsItemData(
+          icon: Icons.palette_outlined,
+          titleEn: 'Mode',
+          titleHi: 'मोड',
+          action: _SettingsItemAction.openModeOptions,
+        ),
+        _SettingsItemData(
+          icon: Icons.translate_rounded,
+          titleEn: 'Language',
+          titleHi: 'भाषा',
+          action: _SettingsItemAction.openLanguageOptions,
+        ),
+      ],
+    ),
+    _SettingsSectionData(
+      titleEn: 'HELP',
+      titleHi: 'सहायता',
+      items: const <_SettingsItemData>[
+        _SettingsItemData(
+          icon: Icons.info_outline_rounded,
+          titleEn: 'About App',
+          titleHi: 'ऐप के बारे में',
+        ),
+        _SettingsItemData(
+          icon: Icons.quiz_outlined,
+          titleEn: 'FAQ',
+          titleHi: 'सामान्य प्रश्न',
+        ),
+        _SettingsItemData(
+          icon: Icons.chat_bubble_outline_rounded,
+          titleEn: 'Chatbot',
+          titleHi: 'चैटबॉट',
+        ),
+        _SettingsItemData(
+          icon: Icons.ondemand_video_outlined,
+          titleEn: 'Videos',
+          titleHi: 'वीडियो',
+        ),
+        _SettingsItemData(
+          icon: Icons.description_outlined,
+          titleEn: 'Important Documents',
+          titleHi: 'महत्वपूर्ण दस्तावेज',
+        ),
+        _SettingsItemData(
+          icon: Icons.menu_book_outlined,
+          titleEn: 'App Guide',
+          titleHi: 'ऐप गाइड',
+        ),
+      ],
+    ),
+    _SettingsSectionData(
+      titleEn: 'COMMUNICATION',
+      titleHi: 'संपर्क',
+      items: const <_SettingsItemData>[
+        _SettingsItemData(
+          icon: Icons.rate_review_outlined,
+          titleEn: 'Feedback',
+          titleHi: 'फीडबैक',
+        ),
+        _SettingsItemData(
+          icon: Icons.call_outlined,
+          titleEn: 'Contact',
+          titleHi: 'संपर्क',
+        ),
+      ],
+    ),
+    _SettingsSectionData(
+      titleEn: 'FOLLOW US',
+      titleHi: 'हमें फॉलो करें',
+      items: const <_SettingsItemData>[
+        _SettingsItemData(
+          icon: Icons.facebook_rounded,
+          titleEn: 'Bellor on Facebook',
+          titleHi: 'फेसबुक पर Bellor',
+          iconColor: Color(0xFF1877F2),
+        ),
+        _SettingsItemData(
+          icon: Icons.flutter_dash_rounded,
+          titleEn: 'Bellor on X',
+          titleHi: 'X पर Bellor',
+          iconColor: Color(0xFF1F2937),
+        ),
+        _SettingsItemData(
+          icon: Icons.ondemand_video_rounded,
+          titleEn: 'Bellor Channel on YouTube',
+          titleHi: 'YouTube पर Bellor चैनल',
+          iconColor: Color(0xFFFF0033),
+        ),
+        _SettingsItemData(
+          icon: Icons.camera_alt_outlined,
+          titleEn: 'Bellor on Instagram',
+          titleHi: 'Instagram पर Bellor',
+          iconColor: Color(0xFFE1306C),
+        ),
+        _SettingsItemData(
+          icon: Icons.work_outline_rounded,
+          titleEn: 'Bellor on LinkedIn',
+          titleHi: 'LinkedIn पर Bellor',
+          iconColor: Color(0xFF0A66C2),
+        ),
+      ],
+    ),
+    _SettingsSectionData(
+      titleEn: 'GENERAL',
+      titleHi: 'सामान्य',
+      items: const <_SettingsItemData>[
+        _SettingsItemData(
+          icon: Icons.verified_user_outlined,
+          titleEn: 'Resident Consent',
+          titleHi: 'उपयोगकर्ता सहमति',
+        ),
+        _SettingsItemData(
+          icon: Icons.shield_outlined,
+          titleEn: 'Usage Guidelines',
+          titleHi: 'उपयोग दिशा-निर्देश',
+        ),
+        _SettingsItemData(
+          icon: Icons.task_alt_outlined,
+          titleEn: 'Terms & Conditions',
+          titleHi: 'नियम और शर्तें',
+        ),
+        _SettingsItemData(
+          icon: Icons.privacy_tip_outlined,
+          titleEn: 'Privacy Policy',
+          titleHi: 'गोपनीयता नीति',
+        ),
+        _SettingsItemData(
+          icon: Icons.share_outlined,
+          titleEn: 'Share App',
+          titleHi: 'ऐप साझा करें',
+        ),
+        _SettingsItemData(
+          icon: Icons.settings_outlined,
+          titleEn: 'Settings',
+          titleHi: 'सेटिंग्स',
+          action: _SettingsItemAction.openAppearance,
+        ),
+      ],
+    ),
+  ];
+
+  Widget _buildSettingsSectionCard(_SettingsSectionData section) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: _surfaceCard.withOpacity(_isDarkTheme ? 0.64 : 0.96),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _softBorder),
+        boxShadow: _isDarkTheme
+            ? null
+            : [
+                BoxShadow(
+                  color: _cardShadowColor.withOpacity(0.9),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: AppText(
+              _text(en: section.titleEn, hi: section.titleHi),
+              style: TextStyle(
+                fontSize: 14,
+                color: _textSecondary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: _isHindi ? 0.0 : 1.0,
+              ),
+            ),
+          ),
+          ...List<Widget>.generate(section.items.length, (index) {
+            final item = section.items[index];
+            return Column(
+              children: [
+                _buildSettingsItemTile(item),
+                if (index != section.items.length - 1)
+                  Divider(
+                    height: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: _softBorder.withOpacity(_isDarkTheme ? 0.4 : 0.85),
+                  ),
+              ],
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSettingsItemTile(_SettingsItemData item) {
+    final Color iconColor =
+        item.iconColor ?? (_isDarkTheme ? _accentCyan : _primaryBlue);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _onSettingsItemTap(item),
+        splashFactory: InkRipple.splashFactory,
+        overlayColor: _settingsTapOverlay,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          child: Row(
+            children: [
+              Icon(item.icon, size: 22, color: iconColor),
+              const SizedBox(width: 14),
+              Expanded(
+                child: AppText(
+                  _text(en: item.titleEn, hi: item.titleHi),
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: _textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: _textSecondary.withOpacity(0.8),
+                size: 24,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _onSettingsItemTap(_SettingsItemData item) {
+    switch (item.action) {
+      case _SettingsItemAction.openModeOptions:
+        _openModeOptionsSheet();
+        break;
+      case _SettingsItemAction.openLanguageOptions:
+        _openLanguageOptionsSheet();
+        break;
+      case _SettingsItemAction.openAppearance:
+        _showSettingsMessage(
+          _text(
+            en: 'Appearance settings are available at the top of this page.',
+            hi: 'दिखावट सेटिंग इसी पेज के ऊपर उपलब्ध है।',
+          ),
+        );
+        break;
+      case _SettingsItemAction.comingSoon:
+        _showSettingsMessage(
+          _text(
+            en: '${item.titleEn} will be available soon.',
+            hi: '${item.titleHi} जल्द उपलब्ध होगा।',
+          ),
+        );
+        break;
+    }
+  }
+
+  void _openModeOptionsSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            decoration: BoxDecoration(
+              color: _surfaceCard.withOpacity(_isDarkTheme ? 0.98 : 1.0),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _softBorder),
+              boxShadow: [
+                BoxShadow(
+                  color: _shadowColor.withOpacity(0.35),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.palette_outlined,
+                        color: _primaryBlue,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      AppText(
+                        _text(en: 'Mode', hi: 'मोड'),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: _textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(height: 1, color: _softBorder),
+                _buildBottomSheetOption(
+                  label: _text(en: 'Light Mode', hi: 'लाइट मोड'),
+                  isSelected: !_isDarkTheme,
+                  onTap: () {
+                    _applyModeSelection(
+                      sheetContext: sheetContext,
+                      mode: ThemeMode.light,
+                      message: _text(
+                        en: 'Light mode enabled',
+                        hi: 'लाइट मोड चालू किया गया',
+                      ),
+                    );
+                  },
+                ),
+                _buildBottomSheetOption(
+                  label: _text(en: 'Dark Mode', hi: 'डार्क मोड'),
+                  isSelected: _isDarkTheme,
+                  onTap: () {
+                    _applyModeSelection(
+                      sheetContext: sheetContext,
+                      mode: ThemeMode.dark,
+                      message: _text(
+                        en: 'Dark mode enabled',
+                        hi: 'डार्क मोड चालू किया गया',
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _applyModeSelection({
+    required BuildContext sheetContext,
+    required ThemeMode mode,
+    required String message,
+  }) async {
+    Navigator.of(sheetContext).pop();
+
+    // Let bottom-sheet closing animation finish before heavy theme rebuild.
+    await Future<void>.delayed(const Duration(milliseconds: 220));
+    if (!mounted) {
+      return;
+    }
+
+    final bool modeChanged = context.appTheme.themeMode != mode;
+    if (modeChanged) {
+      await context.appTheme.setThemeMode(mode);
+      // Keep snackbar animation separated from theme transition.
+      await Future<void>.delayed(const Duration(milliseconds: 140));
+    }
+
+    if (!mounted) {
+      return;
+    }
+    _showSettingsMessage(message, duration: const Duration(milliseconds: 800));
+  }
+
+  void _openLanguageOptionsSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            decoration: BoxDecoration(
+              color: _surfaceCard.withOpacity(_isDarkTheme ? 0.98 : 1.0),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _softBorder),
+              boxShadow: [
+                BoxShadow(
+                  color: _shadowColor.withOpacity(0.35),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.translate_rounded,
+                        color: _primaryBlue,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      AppText(
+                        _text(en: 'Language', hi: 'भाषा'),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: _textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(height: 1, color: _softBorder),
+                _buildBottomSheetOption(
+                  label: 'English',
+                  isSelected: !_isHindi,
+                  onTap: () {
+                    _applyLanguageSelection(
+                      sheetContext: sheetContext,
+                      locale: const Locale('en'),
+                    );
+                  },
+                ),
+                _buildBottomSheetOption(
+                  label: 'हिंदी',
+                  isSelected: _isHindi,
+                  onTap: () {
+                    _applyLanguageSelection(
+                      sheetContext: sheetContext,
+                      locale: const Locale('hi'),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _applyLanguageSelection({
+    required BuildContext sheetContext,
+    required Locale locale,
+  }) async {
+    Navigator.of(sheetContext).pop();
+
+    // Match mode flow: close sheet first, then apply language update.
+    await Future<void>.delayed(const Duration(milliseconds: 220));
+    if (!mounted) {
+      return;
+    }
+
+    final bool languageChanged =
+        _languageController.locale.languageCode != locale.languageCode;
+    if (languageChanged) {
+      await _languageController.setLanguage(locale);
+      await Future<void>.delayed(const Duration(milliseconds: 140));
+    }
+
+    if (!mounted) {
+      return;
+    }
+    _showSettingsMessage(
+      locale.languageCode == 'hi'
+          ? _text(
+              en: 'Language switched to Hindi',
+              hi: 'भाषा हिंदी में बदल दी गई',
+            )
+          : _text(
+              en: 'Language switched to English',
+              hi: 'भाषा English में बदल दी गई',
+            ),
+      duration: const Duration(milliseconds: 800),
+    );
+  }
+
+  Widget _buildBottomSheetOption({
     required String label,
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? _primaryBlue.withOpacity(_isDarkTheme ? 0.23 : 0.15)
-              : _surfaceCard.withOpacity(_isDarkTheme ? 0.62 : 0.9),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? _primaryBlue.withOpacity(0.7) : _softBorder,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 18,
-              color: isSelected ? _primaryBlue : _textSecondary,
-            ),
-            const SizedBox(width: 8),
-            AppText(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: isSelected ? _primaryBlue : _textPrimary,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        splashFactory: InkRipple.splashFactory,
+        overlayColor: _settingsTapOverlay,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: AppText(
+                  label,
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: _textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-            ),
-          ],
+              Icon(
+                isSelected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                color: isSelected ? _primaryBlue : _textSecondary,
+                size: 20,
+              ),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  void _showSettingsMessage(
+    String message, {
+    Duration duration = const Duration(seconds: 2),
+  }) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: AppText(message),
+          behavior: SnackBarBehavior.floating,
+          duration: duration,
+        ),
+      );
+  }
+
+  WidgetStateProperty<Color?> get _settingsTapOverlay {
+    return WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.pressed)) {
+        return _isDarkTheme
+            ? _primaryBlue.withValues(alpha: 0.2)
+            : _primaryBlue.withValues(alpha: 0.1);
+      }
+      if (states.contains(WidgetState.hovered) ||
+          states.contains(WidgetState.focused)) {
+        return _isDarkTheme
+            ? _primaryBlue.withValues(alpha: 0.14)
+            : _primaryBlue.withValues(alpha: 0.08);
+      }
+      return Colors.transparent;
+    });
   }
 
   Widget _buildBottomNavigationBar() {
@@ -1522,4 +2019,39 @@ class ServiceItem {
   final Color color;
 
   ServiceItem({required this.title, required this.icon, required this.color});
+}
+
+enum _SettingsItemAction {
+  comingSoon,
+  openAppearance,
+  openModeOptions,
+  openLanguageOptions,
+}
+
+class _SettingsSectionData {
+  const _SettingsSectionData({
+    required this.titleEn,
+    required this.titleHi,
+    required this.items,
+  });
+
+  final String titleEn;
+  final String titleHi;
+  final List<_SettingsItemData> items;
+}
+
+class _SettingsItemData {
+  const _SettingsItemData({
+    required this.icon,
+    required this.titleEn,
+    required this.titleHi,
+    this.iconColor,
+    this.action = _SettingsItemAction.comingSoon,
+  });
+
+  final IconData icon;
+  final String titleEn;
+  final String titleHi;
+  final Color? iconColor;
+  final _SettingsItemAction action;
 }
