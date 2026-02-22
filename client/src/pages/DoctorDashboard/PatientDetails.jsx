@@ -403,10 +403,10 @@ export default function PatientDetails() {
 
   // ---- Tabs ----
   const tabs = [
-    { id: "vitals", label: "Vitals", icon: <MonitorHeartIcon /> },
-    { id: "diagnosis", label: "Diagnosis", icon: <HealingIcon /> },
-    { id: "prescription", label: "Prescription", icon: <MedicationIcon /> },
-    { id: "reports", label: "Reports", icon: <DescriptionIcon /> },
+    { id: "vitals", label: "Vitals", icon: <MonitorHeartIcon />, iconColor: isLight ? "#2563eb" : "#60a5fa" },
+    { id: "diagnosis", label: "Diagnosis", icon: <HealingIcon />, iconColor: isLight ? "#7c3aed" : "#a78bfa" },
+    { id: "prescription", label: "Prescription", icon: <MedicationIcon />, iconColor: isLight ? "#059669" : "#34d399" },
+    { id: "reports", label: "Reports", icon: <DescriptionIcon />, iconColor: isLight ? "#f59e0b" : "#fbbf24" },
   ];
 
   // ✅ Tailwind-safe (no dynamic class strings)
@@ -608,7 +608,7 @@ export default function PatientDetails() {
             <div className={`flex border-b ${isLight ? "border-slate-200" : "border-slate-700"}`}>
               {tabs.map((tab) => (
                 <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={tabBtnClass(tab.id)}>
-                  {React.cloneElement(tab.icon, { sx: { fontSize: 18 } })}
+                  {React.cloneElement(tab.icon, { sx: { fontSize: 18, color: tab.iconColor } })}
                   <span className="hidden sm:inline">{tab.label}</span>
                 </button>
               ))}
@@ -622,7 +622,7 @@ export default function PatientDetails() {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <MonitorHeartIcon sx={{ fontSize: 14 }} />
+                        <MonitorHeartIcon sx={{ fontSize: 14, color: isLight ? "#e11d48" : "#fb7185" }} />
                         Blood Pressure (mmHg)
                       </label>
                       <input
@@ -637,7 +637,7 @@ export default function PatientDetails() {
 
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <FavoriteIcon sx={{ fontSize: 14 }} />
+                        <FavoriteIcon sx={{ fontSize: 14, color: isLight ? "#db2777" : "#f472b6" }} />
                         Pulse Rate (bpm)
                       </label>
                       <input
@@ -652,7 +652,7 @@ export default function PatientDetails() {
 
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <AirIcon sx={{ fontSize: 14 }} />
+                        <AirIcon sx={{ fontSize: 14, color: isLight ? "#0284c7" : "#38bdf8" }} />
                         SpO₂ (%)
                       </label>
                       <input
@@ -667,7 +667,7 @@ export default function PatientDetails() {
 
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <ThermostatIcon sx={{ fontSize: 14 }} />
+                        <ThermostatIcon sx={{ fontSize: 14, color: isLight ? "#f59e0b" : "#fbbf24" }} />
                         Temperature (°C)
                       </label>
                       <input
@@ -682,7 +682,7 @@ export default function PatientDetails() {
 
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <OpacityIcon sx={{ fontSize: 14 }} />
+                        <OpacityIcon sx={{ fontSize: 14, color: isLight ? "#7c3aed" : "#a78bfa" }} />
                         Respiratory Rate (/min)
                       </label>
                       <input
@@ -697,7 +697,7 @@ export default function PatientDetails() {
 
                     <div className="group">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <BloodtypeIcon sx={{ fontSize: 14 }} />
+                        <BloodtypeIcon sx={{ fontSize: 14, color: isLight ? "#0f766e" : "#2dd4bf" }} />
                         Blood Glucose (mg/dL)
                       </label>
                       <input
@@ -712,7 +712,7 @@ export default function PatientDetails() {
 
                     <div className="group md:col-span-2 lg:col-span-3">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <HealingIcon sx={{ fontSize: 14 }} />
+                        <HealingIcon sx={{ fontSize: 14, color: isLight ? "#059669" : "#34d399" }} />
                         Diagnosis
                       </label>
                       <input
@@ -727,7 +727,7 @@ export default function PatientDetails() {
 
                     <div className="group md:col-span-2 lg:col-span-3">
                       <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                        <DescriptionIcon sx={{ fontSize: 14 }} />
+                        <DescriptionIcon sx={{ fontSize: 14, color: isLight ? "#475569" : "#cbd5e1" }} />
                         Notes
                       </label>
                       <textarea
@@ -823,7 +823,7 @@ export default function PatientDetails() {
                 <div className="space-y-6 animate-fadeIn">
                   <div className="group">
                     <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                      <HealingIcon sx={{ fontSize: 14 }} />
+                      <HealingIcon sx={{ fontSize: 14, color: isLight ? "#7c3aed" : "#a78bfa" }} />
                       Chief Complaint
                     </label>
                     <input
@@ -837,7 +837,7 @@ export default function PatientDetails() {
 
                   <div className="group">
                     <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                      <LocalHospitalIcon sx={{ fontSize: 14 }} />
+                      <LocalHospitalIcon sx={{ fontSize: 14, color: isLight ? "#059669" : "#34d399" }} />
                       Provisional Diagnosis
                     </label>
                     <input
@@ -852,7 +852,7 @@ export default function PatientDetails() {
 
                   <div className="group">
                     <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                      <DescriptionIcon sx={{ fontSize: 14 }} />
+                      <DescriptionIcon sx={{ fontSize: 14, color: isLight ? "#0284c7" : "#38bdf8" }} />
                       Investigations
                     </label>
                     <input
@@ -867,7 +867,7 @@ export default function PatientDetails() {
 
                   <div className="group">
                     <label className={`block text-xs font-bold mb-2 flex items-center gap-1 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-                      <HealingIcon sx={{ fontSize: 14 }} />
+                      <HealingIcon sx={{ fontSize: 14, color: isLight ? "#7c3aed" : "#a78bfa" }} />
                       Clinical Notes
                     </label>
                     <textarea

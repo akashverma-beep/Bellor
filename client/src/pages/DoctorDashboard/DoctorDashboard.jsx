@@ -14,6 +14,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import LogoutIcon from '@mui/icons-material/Logout';
+import PersonIcon from '@mui/icons-material/Person';
 import SearchIcon from '@mui/icons-material/Search';
 import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
@@ -470,12 +471,7 @@ export default function DoctorDashboard() {
         { id: "CRITICAL", label: "Critical", short: "CR", icon: getIconComponent("Warning") },
         { id: "NORMAL", label: "Normal", short: "NR", icon: getIconComponent("Timeline") },
         { id: "ANALYTICS", label: "Analytics", short: "AN", icon: getIconComponent("Assessment") },
-      ],
-    },
-    {
-      title: "QUICK ACTIONS",
-      items: [
-        { id: "logout", label: "Logout", short: "LO", icon: getIconComponent("Logout") },
+        { id: "logout", label: "Log out", short: "LO", icon: getIconComponent("Logout") },
       ],
     },
   ];
@@ -580,6 +576,14 @@ export default function DoctorDashboard() {
               onToggleTheme={toggleTheme}
               isMobileMenuOpen={isMobileMenuOpen}
               compactMode={isCompactViewport}
+              accountMenuItems={[
+                {
+                  id: "profile",
+                  label: "My Profile",
+                  icon: <PersonIcon sx={{ fontSize: 18 }} />,
+                  onClick: () => alert("My Profile is coming soon."),
+                },
+              ]}
               logoSrc={himg1}
             />
           </div>
@@ -1141,14 +1145,14 @@ export default function DoctorDashboard() {
               {/* Info Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 {[
-                  { label: "Age / Gender", value: `${selectedPatient.age ?? '—'} / ${selectedPatient.gender || '—'}`, icon: <WcIcon /> },
-                  { label: "Blood Pressure", value: latestVitals?.bp_systolic && latestVitals?.bp_diastolic ? `${latestVitals.bp_systolic}/${latestVitals.bp_diastolic}` : "—", icon: <MonitorHeartIcon /> },
-                  { label: "SpO₂", value: latestVitals?.spo2 ?? selectedPatient.spo2 ?? '—', icon: <AirIcon /> },
-                  { label: "Pulse", value: latestVitals?.pulse ?? '—', icon: <FavoriteIcon /> },
-                  { label: "Temperature", value: latestVitals?.temperature_c ?? '—', icon: <ThermostatIcon /> },
-                  { label: "Resp. Rate", value: latestVitals?.respiratory_rate ?? '—', icon: <OpacityIcon /> },
-                  { label: "Last Updated", value: selectedPatient.lastUpdated || '—', icon: <AccessTimeIcon /> },
-                  { label: "Diagnosis", value: selectedPatient.diagnosis || selectedPatient.note || '—', icon: <LocalHospitalIcon /> },
+                  { label: "Age / Gender", value: `${selectedPatient.age ?? '—'} / ${selectedPatient.gender || '—'}`, icon: <WcIcon />, iconColor: isLight ? "#0f766e" : "#2dd4bf" },
+                  { label: "Blood Pressure", value: latestVitals?.bp_systolic && latestVitals?.bp_diastolic ? `${latestVitals.bp_systolic}/${latestVitals.bp_diastolic}` : "—", icon: <MonitorHeartIcon />, iconColor: isLight ? "#e11d48" : "#fb7185" },
+                  { label: "SpO₂", value: latestVitals?.spo2 ?? selectedPatient.spo2 ?? '—', icon: <AirIcon />, iconColor: isLight ? "#0284c7" : "#38bdf8" },
+                  { label: "Pulse", value: latestVitals?.pulse ?? '—', icon: <FavoriteIcon />, iconColor: isLight ? "#db2777" : "#f472b6" },
+                  { label: "Temperature", value: latestVitals?.temperature_c ?? '—', icon: <ThermostatIcon />, iconColor: isLight ? "#f59e0b" : "#fbbf24" },
+                  { label: "Resp. Rate", value: latestVitals?.respiratory_rate ?? '—', icon: <OpacityIcon />, iconColor: isLight ? "#7c3aed" : "#a78bfa" },
+                  { label: "Last Updated", value: selectedPatient.lastUpdated || '—', icon: <AccessTimeIcon />, iconColor: isLight ? "#475569" : "#cbd5e1" },
+                  { label: "Diagnosis", value: selectedPatient.diagnosis || selectedPatient.note || '—', icon: <LocalHospitalIcon />, iconColor: isLight ? "#059669" : "#34d399" },
                 ].map((item, idx) => (
                   <div key={idx} className={`rounded-lg border p-3 ${
                     selectedPatient.status === "CRITICAL" || selectedPatient.severity === "CRITICAL"
@@ -1161,7 +1165,7 @@ export default function DoctorDashboard() {
                   }`}>
                     <div className="flex items-center gap-1 mb-1">
                       <span className="text-black">
-                        {React.cloneElement(item.icon, { sx: { fontSize: 14 } })}
+                        {React.cloneElement(item.icon, { sx: { fontSize: 14, color: item.iconColor } })}
                       </span>
                       <span className="text-xs font-medium text-black">
                         {item.label}

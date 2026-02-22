@@ -548,7 +548,7 @@ export default function Dashboard() {
       items: [
         { id: "doctors", label: "Doctors", short: "DR", icon: "People" },
         { id: "add-doctor", label: "Add Doctor", short: "+", icon: "PersonAdd" },
-        { id: "logout", label: "Logout", short: "LO", icon: "Logout" },
+        { id: "logout", label: "Log out", short: "LO", icon: "Logout" },
       ],
     },
   ];
@@ -722,6 +722,14 @@ export default function Dashboard() {
               onToggleTheme={toggleTheme}
               isMobileMenuOpen={isMobileMenuOpen}
               compactMode={screenSize.isMobile}
+              accountMenuItems={[
+                {
+                  id: "profile",
+                  label: "My Profile",
+                  icon: <PersonIcon sx={{ fontSize: 18 }} />,
+                  onClick: () => window.alert("My Profile is coming soon."),
+                },
+              ]}
             />
           </div>
 
