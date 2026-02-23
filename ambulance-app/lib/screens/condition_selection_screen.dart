@@ -40,7 +40,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   late Animation<double> _pulseAnimation;
   late AnimationController _pulseController;
 
-  // ✅ NEW: Flags for GREEN flow
+  // âœ… NEW: Flags for GREEN flow
   bool _showPatientForm = false;
   Map<String, dynamic>? _greenSelectedHospital;
 
@@ -125,7 +125,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   static const Color _accentCyan = Color(0xFF00D4FF);
   static const Color _emergencyRed = Color(0xFFFF3366);
   static const Color _successGreen = Color(0xFF00CC88);
-  static const Color _warningAmber = Color(0xFFFFAA33);
+  static const Color _warningAmber = Color(0xFFFF3366);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
   static const Color _lightBg = Color(0xFFF5FAFF);
@@ -184,13 +184,13 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   void initState() {
     super.initState();
 
-    // ✅ Initialize filtered conditions
+    // âœ… Initialize filtered conditions
     _filteredConditions = _currentConditions;
 
-    // ✅ GREEN second step (hospital already selected from EmergencyLevelScreen)
+    // âœ… GREEN second step (hospital already selected from EmergencyLevelScreen)
     if (widget.emergencyType == "GREEN" && widget.selectedHospital != null) {
       _greenSelectedHospital = widget.selectedHospital;
-      _showPatientForm = true; // ✅ Directly show patient form for second step
+      _showPatientForm = true; // âœ… Directly show patient form for second step
 
       // Optional: condition prefill from hospital if available
       final cid =
@@ -301,9 +301,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     }
     switch (normalized) {
       case 'RED':
-        return 'गंभीर';
+        return 'à¤—à¤‚à¤­à¥€à¤°';
       case 'GREEN':
-        return 'सामान्य';
+        return 'à¤¸à¤¾à¤®à¤¾à¤¨à¥à¤¯';
       default:
         return widget.emergencyType;
     }
@@ -321,7 +321,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     final isPhoneValid = _relativePhoneController.text.trim().length >= 10;
     final isConditionValid = _selectedCondition != null;
 
-    // ✅ RED: Always require patient + condition
+    // âœ… RED: Always require patient + condition
     if (widget.emergencyType == "RED") {
       setState(() {
         _isContinueVisible = isNameValid && isPhoneValid && isConditionValid;
@@ -329,7 +329,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       return;
     }
 
-    // ✅ GREEN: Depends on flow step
+    // âœ… GREEN: Depends on flow step
     if (widget.emergencyType == "GREEN") {
       // if (!_showPatientForm) {
       //   // Step 1: Only condition needed (hospital not selected yet)
@@ -364,7 +364,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       orElse: () => _currentConditions.first,
     );
 
-    // ✅ Prepare patient data
+    // âœ… Prepare patient data
     final patientData = {
       'patientName': _patientNameController.text.trim(),
       'relativePhone': _relativePhoneController.text.trim(),
@@ -374,21 +374,21 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       'symptoms': _symptomsController.text.trim(),
     };
 
-    // ✅ RED flow: trip immediately create (backend auto hospital select)
+    // âœ… RED flow: trip immediately create (backend auto hospital select)
     if (widget.emergencyType == 'RED') {
       await _createTripAndNavigate(selected, patientData, null);
       return;
     }
 
-    // ✅ GREEN flow
+    // âœ… GREEN flow
     if (widget.emergencyType == 'GREEN') {
       if (!_showPatientForm) {
-        // ✅ Step 1: Only condition selected, go to hospital selection
+        // âœ… Step 1: Only condition selected, go to hospital selection
         setState(() => _isLoading = false);
         _navigateToHospitalSelection(selected, patientData);
         return;
       } else {
-        // ✅ Step 2: Hospital already selected, create trip
+        // âœ… Step 2: Hospital already selected, create trip
         await _createTripAndNavigate(
           selected,
           patientData,
@@ -407,7 +407,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     Map<String, dynamic>? selectedHospital,
   ) async {
     try {
-      // ✅ Location permission check
+      // âœ… Location permission check
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
@@ -422,14 +422,14 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         return;
       }
 
-      // ✅ Get current GPS
+      // âœ… Get current GPS
       final pos = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );
 
-      // ✅ Resolve hospital ID for GREEN
-      String? hospitalId; // ✅ only UUID
-      Map<String, dynamic>? selectedHospitalPayload; // ✅ for OSM/Google
+      // âœ… Resolve hospital ID for GREEN
+      String? hospitalId; // âœ… only UUID
+      Map<String, dynamic>? selectedHospitalPayload; // âœ… for OSM/Google
 
       if (selectedHospital != null) {
         final rawId =
@@ -457,7 +457,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         }
       }
 
-      // ✅ Call backend: create trip
+      // âœ… Call backend: create trip
       final pd = patientData;
 
       final res = await TripApi.createTrip(
@@ -561,7 +561,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     );
 
     if (result != null) {
-      // ✅ Hospital selected, update state and show patient form
+      // âœ… Hospital selected, update state and show patient form
       setState(() {
         _greenSelectedHospital = result;
         _showPatientForm = true;
@@ -1020,7 +1020,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                             const SizedBox(height: 16),
                             _buildTextField(
                               controller: _ageController,
-                              label: context.isHindi ? 'आयु' : 'Age',
+                              label: context.isHindi ? 'à¤†à¤¯à¥' : 'Age',
                               hintText: context.tr('Age in years'),
                               icon: Icons.cake_outlined,
                               keyboardType: TextInputType.number,
@@ -1045,7 +1045,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                             Expanded(
                               child: _buildTextField(
                                 controller: _ageController,
-                                label: context.isHindi ? 'आयु' : 'Age',
+                                label: context.isHindi ? 'à¤†à¤¯à¥' : 'Age',
                                 hintText: context.tr('Age in years'),
                                 icon: Icons.cake_outlined,
                                 keyboardType: TextInputType.number,
@@ -1064,7 +1064,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppText(
-                        context.isHindi ? 'लिंग' : 'Gender',
+                        context.isHindi ? 'à¤²à¤¿à¤‚à¤—' : 'Gender',
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.8),
                           fontSize: 14,
@@ -1089,7 +1089,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   // Symptoms/Notes
                   _buildTextField(
                     controller: _symptomsController,
-                    label: context.isHindi ? 'लक्षण/नोट्स' : 'Symptoms/Notes',
+                    label: context.isHindi
+                        ? 'à¤²à¤•à¥à¤·à¤£/à¤¨à¥‹à¤Ÿà¥à¤¸'
+                        : 'Symptoms/Notes',
                     hintText: context.tr('Brief description of symptoms'),
                     icon: Icons.notes_outlined,
                     maxLines: 2,

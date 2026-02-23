@@ -100,7 +100,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   static const Color _secondaryBlue = Color(0xFF0099FF);
   static const Color _accentCyan = Color(0xFF00D4FF);
   static const Color _successGreen = Color(0xFF00CC88);
-  static const Color _warningAmber = Color(0xFFFFAA33);
+  static const Color _warningAmber = Color(0xFFFF3366);
   static const Color _validationRed = Color(0xFFD32F2F);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
@@ -758,9 +758,9 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     }
     switch (normalized) {
       case 'GREEN':
-        return 'सामान्य';
+        return 'à¤¸à¤¾à¤®à¤¾à¤¨à¥à¤¯';
       case 'RED':
-        return 'गंभीर';
+        return 'à¤—à¤‚à¤­à¥€à¤°';
       default:
         return emergencyType;
     }

@@ -49,7 +49,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
   static const Color _accentCyan = Color(0xFF00D4FF);
   static const Color _emergencyRed = Color(0xFFFF3366);
   static const Color _successGreen = Color(0xFF00CC88);
-  static const Color _warningAmber = Color(0xFFFFAA33);
+  static const Color _warningAmber = Color(0xFFFF3366);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
   static const Color _lightBg = Color(0xFFF5FAFF);
@@ -474,8 +474,8 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
             : 'Trip Summary';
         final emergencyLabel = isHindi
             ? (widget.emergencyType.toUpperCase() == 'RED'
-                  ? 'गंभीर'
-                  : 'सामान्य')
+                  ? 'à¤—à¤‚à¤­à¥€à¤°'
+                  : 'à¤¸à¤¾à¤®à¤¾à¤¨à¥à¤¯')
             : (widget.emergencyType.toUpperCase() == 'RED'
                   ? 'CRITICAL'
                   : 'NORMAL');
