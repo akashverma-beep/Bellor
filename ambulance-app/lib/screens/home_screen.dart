@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ambulance_app/screens/ambulance_login_screen.dart';
+import 'package:ambulance_app/screens/ambulance_selection_screen.dar.dart';
+import 'package:ambulance_app/services/auth_api.dart';
+import 'package:ambulance_app/services/session.dart';
 
 import 'package:ambulance_app/localization/language_controller.dart';
 import 'package:ambulance_app/localization/language_scope.dart';
@@ -16,7 +19,8 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   // Language state
   late LanguageController _languageController;
 
@@ -34,9 +38,15 @@ class _HomeScreenState extends State<HomeScreen> {
   late Timer _timer;
   Timer? _supportEmailTimer;
   Timer? _helplineTimer;
+  late final AnimationController _dashboardMotionController;
 
   // Bottom Navigation state
   int _selectedIndex = 0;
+  bool _isLoggedIn = false;
+  String _loggedInUserName = '';
+  String _loggedInRole = '';
+  String _loggedInUserId = '';
+  String _loggedInUserPhone = '';
 
   // BELLOR Theme Colors
   static const Color _primaryBlue = Color(0xFF0066CC);
@@ -119,6 +129,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _dashboardMotionController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 7),
+    )..repeat();
+    _loadLoginState();
     _currentSupportEmailPage = _supportEmailInitialLoop;
     _supportEmailPageController = PageController(
       initialPage: _supportEmailInitialLoop,
@@ -140,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _pageController.dispose();
     _supportEmailPageController.dispose();
     _helplinePageController.dispose();
+    _dashboardMotionController.dispose();
     _timer.cancel();
     _supportEmailTimer?.cancel();
     _helplineTimer?.cancel();
@@ -216,6 +232,29 @@ class _HomeScreenState extends State<HomeScreen> {
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
+    });
+  }
+
+  bool get _isAmbulanceStaffLoggedIn =>
+      _isLoggedIn && _loggedInRole == 'AMBULANCE_STAFF';
+
+  Future<void> _loadLoginState() async {
+    final token = await AuthApi.getToken();
+    final role = await AuthApi.getRole();
+    final userName = await AuthApi.getUserName();
+    final userId = await AuthApi.getUserId();
+    final userPhone = await AuthApi.getUserPhone();
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _isLoggedIn = token != null && token.isNotEmpty;
+      _loggedInRole = role ?? '';
+      _loggedInUserName = userName ?? '';
+      _loggedInUserId = userId ?? '';
+      _loggedInUserPhone = userPhone ?? '';
     });
   }
 
@@ -337,20 +376,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_selectedIndex == 3) {
       return _buildSettingsScreen();
     }
+    if (_selectedIndex == 2) {
+      return _buildAccountScreen();
+    }
 
-    final bool isInfoTab = _selectedIndex == 1;
-    final bool isAccountTab = _selectedIndex == 2;
-    final IconData placeholderIcon = isInfoTab
-        ? Icons.info_rounded
-        : (isAccountTab ? Icons.person_rounded : Icons.settings_rounded);
-    final String placeholderTitle = isInfoTab
-        ? 'Info Screen'
-        : (isAccountTab ? 'Account Screen' : 'Settings Screen');
-    final String placeholderSubtitle = isInfoTab
-        ? 'Info screen will be available soon'
-        : (isAccountTab
-              ? 'This screen will be available soon'
-              : 'Settings will be available soon');
+    final IconData placeholderIcon = Icons.info_rounded;
+    final String placeholderTitle = 'Info Screen';
+    final String placeholderSubtitle = 'Info screen will be available soon';
 
     return Center(
       child: Column(
@@ -411,70 +443,117 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: _isDarkTheme
-                          ? <Color>[
-                              const Color(0xFF1E3A5F),
-                              const Color(0xFF0F1E33),
-                            ]
-                          : <Color>[
-                              const Color(0xFFFFE8A3),
-                              const Color(0xFFFFB95E),
-                            ],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    _isDarkTheme
-                        ? Icons.dark_mode_rounded
-                        : Icons.light_mode_rounded,
-                    color: _isDarkTheme
-                        ? Colors.white
-                        : const Color(0xFF6B4A00),
+                _buildSettingsHeader(),
+                const SizedBox(height: 18),
+                ..._settingsSections.map(_buildSettingsSectionCard),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccountScreen() {
+    return DefaultTextStyle.merge(
+      style: _homeHindiTextDefaults(),
+      child: Stack(
+        children: [
+          _buildBackground(),
+          SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildAccountHeaderCard(),
+                const SizedBox(height: 16),
+                if (_isLoggedIn) ...[
+                  _buildAccountDetailsCard(),
+                  const SizedBox(height: 14),
+                  _buildLogoutButton(),
+                ] else
+                  _buildLoggedOutAccountCard(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccountHeaderCard() {
+    final String name = _loggedInUserName.isEmpty
+        ? _text(en: 'User', hi: 'उपयोगकर्ता')
+        : _loggedInUserName;
+    final String role = _loggedInRole.isEmpty
+        ? _text(en: 'Guest', hi: 'अतिथि')
+        : _loggedInRole;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _headerGradient,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: _shadowColor.withOpacity(_isDarkTheme ? 0.38 : 0.3),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withOpacity(0.2),
+              border: Border.all(color: Colors.white.withOpacity(0.38)),
+            ),
+            child: const Icon(
+              Icons.person_rounded,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText(
+                  _text(en: 'Account', hi: 'अकाउंट'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppText(
-                        _isDarkTheme ? 'Dark Mode' : 'Light Mode',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: _textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      AppText(
-                        _isDarkTheme
-                            ? 'Comfortable for low-light use'
-                            : 'Bright and clean daytime look',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: _textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 4),
+                AppText(
+                  name,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.94),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                Switch(
-                  value: _isDarkTheme,
-                  activeColor: Colors.white,
-                  activeTrackColor: _primaryBlue,
-                  inactiveThumbColor: Colors.white,
-                  inactiveTrackColor: const Color(0xFFB6CBDD),
-                  onChanged: (isDark) {
-                    context.appTheme.setThemeMode(
-                      isDark ? ThemeMode.dark : ThemeMode.light,
-                    );
-                  },
+                const SizedBox(height: 2),
+                AppText(
+                  role,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.84),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
@@ -482,6 +561,375 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildAccountDetailsCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      decoration: BoxDecoration(
+        color: _surfaceCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _softBorder),
+        boxShadow: [
+          BoxShadow(
+            color: _cardShadowColor,
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          _buildAccountFieldTile(
+            icon: Icons.badge_outlined,
+            label: _text(en: 'Full Name', hi: 'पूरा नाम'),
+            value: _loggedInUserName.isEmpty ? '-' : _loggedInUserName,
+          ),
+          _buildAccountFieldTile(
+            icon: Icons.phone_outlined,
+            label: _text(en: 'Phone', hi: 'फ़ोन'),
+            value: _loggedInUserPhone.isEmpty ? '-' : _loggedInUserPhone,
+          ),
+          _buildAccountFieldTile(
+            icon: Icons.verified_user_outlined,
+            label: _text(en: 'Role', hi: 'भूमिका'),
+            value: _loggedInRole.isEmpty ? '-' : _loggedInRole,
+          ),
+          _buildAccountFieldTile(
+            icon: Icons.fingerprint_outlined,
+            label: _text(en: 'User ID', hi: 'यूज़र आईडी'),
+            value: _loggedInUserId.isEmpty ? '-' : _loggedInUserId,
+            showDivider: false,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccountFieldTile({
+    required IconData icon,
+    required String label,
+    required String value,
+    bool showDivider = true,
+  }) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: _isDarkTheme
+                    ? Colors.white.withOpacity(0.08)
+                    : const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: _primaryBlue, size: 19),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: _textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  AppText(
+                    value,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: _textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (showDivider) ...[
+          const SizedBox(height: 12),
+          Divider(color: _softBorder, height: 1),
+          const SizedBox(height: 12),
+        ] else
+          const SizedBox(height: 10),
+      ],
+    );
+  }
+
+  Widget _buildLoggedOutAccountCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+      decoration: BoxDecoration(
+        color: _surfaceCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _softBorder),
+        boxShadow: [
+          BoxShadow(
+            color: _cardShadowColor,
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText(
+            _text(en: 'You are not logged in', hi: 'आप लॉगिन नहीं हैं'),
+            style: TextStyle(
+              color: _textPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          AppText(
+            _text(
+              en: 'Login to access your account details and ambulance actions.',
+              hi: 'अकाउंट विवरण और एम्बुलेंस विकल्प देखने के लिए लॉगिन करें।',
+            ),
+            style: TextStyle(
+              color: _textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _openLoginScreen,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _primaryBlue,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(Icons.login_rounded, size: 18),
+              label: AppText(
+                _text(en: 'Login', hi: 'लॉगिन'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLogoutButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: _confirmLogoutFromAccount,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _emergencyRed,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        icon: const Icon(Icons.logout_rounded, size: 20),
+        label: AppText(
+          _text(en: 'Logout', hi: 'लॉगआउट'),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmLogoutFromAccount() async {
+    final bool? shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: _isDarkTheme
+                    ? <Color>[const Color(0xFF1B2232), const Color(0xFF101826)]
+                    : <Color>[const Color(0xFFFFFFFF), const Color(0xFFFFF4F7)],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: _isDarkTheme
+                    ? Colors.white.withOpacity(0.14)
+                    : const Color(0xFFFFD0DA),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: (_isDarkTheme ? Colors.black : const Color(0xFFC65F7A))
+                      .withOpacity(_isDarkTheme ? 0.35 : 0.24),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _emergencyRed.withOpacity(0.14),
+                        border: Border.all(
+                          color: _emergencyRed.withOpacity(0.4),
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.warning_amber_rounded,
+                        color: _emergencyRed,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppText(
+                            _text(en: 'Confirm Logout', hi: 'लॉगआउट की पुष्टि'),
+                            style: TextStyle(
+                              color: _textPrimary,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          AppText(
+                            _text(
+                              en: 'Are you sure you want to logout?',
+                              hi: 'क्या आप वाकई लॉगआउट करना चाहते हैं?',
+                            ),
+                            style: TextStyle(
+                              color: _textSecondary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                            color: _isDarkTheme
+                                ? Colors.white.withOpacity(0.3)
+                                : const Color(0xFFD3A2AF),
+                          ),
+                          foregroundColor: _textPrimary,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: AppText(
+                          _text(en: 'Cancel', hi: 'रद्द करें'),
+                          style: TextStyle(
+                            color: _textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _emergencyRed,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.logout_rounded, size: 18),
+                        label: AppText(
+                          _text(en: 'Logout', hi: 'लॉगआउट'),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (shouldLogout == true) {
+      await _logoutFromAccount();
+    }
+  }
+
+  Future<void> _logoutFromAccount() async {
+    try {
+      await AuthApi.logout();
+      await Session.clear();
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _isLoggedIn = false;
+        _loggedInRole = '';
+        _loggedInUserName = '';
+        _loggedInUserId = '';
+        _loggedInUserPhone = '';
+        _selectedIndex = 0;
+      });
+
+      _showSettingsMessage(
+        _text(en: 'Logout successful', hi: 'सफलतापूर्वक लॉगआउट हुआ'),
+      );
+    } catch (_) {
+      _showSettingsMessage(
+        _text(
+          en: 'Unable to logout, please try again',
+          hi: 'लॉगआउट नहीं हो पाया, कृपया फिर कोशिश करें',
+        ),
+      );
+    }
   }
 
   Widget _buildSettingsHeader() {
@@ -1219,6 +1667,284 @@ class _HomeScreenState extends State<HomeScreen> {
   // _buildTopHeader(), _buildContentSection(), _buildServicesCarousel(), etc.
   // ... (All other methods remain unchanged from previous code)
 
+  Future<void> _openLoginScreen() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const AmbulanceLoginScreenV2()),
+    );
+    await _loadLoginState();
+  }
+
+  void _openAccountTabFromHeader() {
+    _onItemTapped(2);
+  }
+
+  void _openAmbulanceSelectionFromHome() {
+    if (!_isAmbulanceStaffLoggedIn) {
+      _openLoginScreen();
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AmbulanceSelectionScreen(
+          staffName: _loggedInUserName.isEmpty ? 'Staff' : _loggedInUserName,
+          staffRole: _loggedInRole,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoginButton() {
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.white.withOpacity(0.4),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: _openLoginScreen,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+            child: Center(
+              child: AppText(
+                _loginButtonText,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: Color(0xFF0A2463),
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.0,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAccountIconButton() {
+    final bool isAccountTabSelected = _selectedIndex == 2;
+
+    return Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: _openAccountTabFromHeader,
+        customBorder: const CircleBorder(),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withOpacity(isAccountTabSelected ? 0.24 : 0.15),
+            border: Border.all(
+              color: Colors.white.withOpacity(
+                isAccountTabSelected ? 0.55 : 0.3,
+              ),
+              width: 1,
+            ),
+          ),
+          child: Icon(
+            Icons.person_rounded,
+            color: Colors.white,
+            size: isAccountTabSelected ? 21 : 19,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAmbulanceQuickActionButton() {
+    const borderRadius = BorderRadius.all(Radius.circular(20));
+
+    return AnimatedBuilder(
+      animation: _dashboardMotionController,
+      builder: (context, child) {
+        final double motion = _dashboardMotionController.value;
+        final double shimmerX = -1.2 + (motion * 2.4);
+
+        return Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[
+                Color(0xFF0058B8),
+                Color(0xFF0C85D8),
+                Color(0xFF13AFE6),
+              ],
+              stops: <double>[0.0, 0.56, 1.0],
+            ),
+            borderRadius: borderRadius,
+            border: Border.all(
+              color: Colors.white.withOpacity(0.3),
+              width: 1.1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0A75CF).withOpacity(0.38),
+                blurRadius: 18,
+                spreadRadius: 1.5,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: borderRadius,
+            child: Stack(
+              children: [
+                Positioned(
+                  top: -36 + (motion * 16),
+                  right: -26 + (motion * 18),
+                  child: Container(
+                    width: 116,
+                    height: 116,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withOpacity(0.13),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: -54 + (motion * 14),
+                  left: -28 + ((1 - motion) * 16),
+                  child: Container(
+                    width: 132,
+                    height: 132,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withOpacity(0.08),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: Align(
+                    alignment: Alignment(shimmerX, 0),
+                    child: Transform.rotate(
+                      angle: -0.24,
+                      child: Container(
+                        width: 90,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: <Color>[
+                              Colors.transparent,
+                              Colors.white.withOpacity(0.16),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _openAmbulanceSelectionFromHome,
+                    child: child,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[
+                    Colors.white.withOpacity(0.34),
+                    Colors.white.withOpacity(0.16),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: Colors.white.withOpacity(0.4)),
+              ),
+              child: const Icon(
+                Icons.local_hospital_rounded,
+                color: Colors.white,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(
+                    _text(en: 'Ambulance Dashboard', hi: 'एंबुलेंस डैशबोर्ड'),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: _isHindi ? FontWeight.w700 : FontWeight.w800,
+                      letterSpacing: _isHindi ? 0.0 : 0.2,
+                      fontFamily: _isHindi ? 'Hind' : null,
+                      fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  AppText(
+                    _text(
+                      en: 'Tap to open ambulance selection',
+                      hi: 'एंबुलेंस चयन खोलने के लिए टैप करें',
+                    ),
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.92),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: _isHindi ? 0.0 : null,
+                      fontFamily: _isHindi ? 'Hind' : null,
+                      fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withOpacity(0.18),
+                border: Border.all(color: Colors.white.withOpacity(0.35)),
+              ),
+              child: const Icon(
+                Icons.arrow_forward_rounded,
+                color: Colors.white,
+                size: 21,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildTopHeader() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
@@ -1353,54 +2079,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     const SizedBox(width: 10),
 
-                    // Login Button
-                    Container(
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.white.withOpacity(0.4),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Material(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(20),
-                        child: InkWell(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const AmbulanceLoginScreenV2(),
-                              ),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(20),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 0,
-                            ),
-                            child: Center(
-                              child: AppText(
-                                _loginButtonText,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: const Color(0xFF0A2463),
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.0,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    _isLoggedIn
+                        ? _buildAccountIconButton()
+                        : _buildLoginButton(),
                   ],
                 ),
               ],
@@ -1419,6 +2100,11 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (_isAmbulanceStaffLoggedIn) ...[
+            _buildAmbulanceQuickActionButton(),
+            const SizedBox(height: 18),
+          ],
+
           // Email Box
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
