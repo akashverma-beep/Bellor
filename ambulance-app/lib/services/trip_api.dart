@@ -21,9 +21,10 @@ class TripApi {
     final uri = Uri.parse("${ApiConstants.baseUrl}/api/trips");
     final headers = await AuthApi.authHeaders();
     headers["Content-Type"] = "application/json";
+    final normalizedEmergencyLevel = emergencyLevel.trim().toUpperCase();
 
     final body = {
-      "emergencyLevel": emergencyLevel,
+      "emergencyLevel": normalizedEmergencyLevel,
       "ambulanceId": ambulanceId,
       "driverId": driverId,
 
@@ -102,15 +103,16 @@ class TripApi {
         res.statusCode < 300 &&
         data["success"] == true) {
       final id = data["hospitalId"] ?? data["id"];
-      if (id == null)
+      if (id == null) {
         throw Exception("Resolve hospital failed: missing hospitalId");
+      }
       return id.toString();
     }
 
     throw Exception(data["message"] ?? "Resolve hospital failed");
   }
 
-    static Future<void> pushGps({
+  static Future<void> pushGps({
     required String tripId,
     required double lat,
     required double lng,
@@ -131,15 +133,18 @@ class TripApi {
   }
 
   static Future<Map<String, dynamic>> getSharePayload(String tripId) async {
-    final uri = Uri.parse("${ApiConstants.baseUrl}/api/trips/$tripId/share-payload");
+    final uri = Uri.parse(
+      "${ApiConstants.baseUrl}/api/trips/$tripId/share-payload",
+    );
     final headers = await AuthApi.authHeaders();
     final res = await http.get(uri, headers: headers);
 
     final data = jsonDecode(res.body);
-    if (res.statusCode >= 200 && res.statusCode < 300 && data["success"] == true) {
+    if (res.statusCode >= 200 &&
+        res.statusCode < 300 &&
+        data["success"] == true) {
       return data as Map<String, dynamic>;
     }
     throw Exception(data["message"] ?? "Share payload failed");
   }
-
 }

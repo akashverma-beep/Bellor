@@ -285,31 +285,50 @@ async function placesNearbyController(req, res, next) {
     const lat = Number(req.query.lat);
     const lng = Number(req.query.lng);
     const radiusM = Number(req.query.radiusM || 15000);
+    const emergencyLevel = String(req.query.emergencyLevel || "GREEN").trim().toUpperCase();
 
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       throw new ApiError(400, "lat,lng required");
     }
 
-    const items = await placesNearby({ lat, lng, radiusM });
+    const items = await placesNearby({ lat, lng, radiusM, emergencyLevel });
 
+    const avgSpeedKmh = emergencyLevel === "RED" ? 42 : 32;
+
+    // dedupe by placeId (or id)
+    const seen = new Set();
     const scored = (items || [])
       .filter((p) => p.lat != null && p.lng != null)
+      .filter((p) => {
+        const key = String(p.placeId || p.id || `${p.name}_${p.lat}_${p.lng}`);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
       .map((p) => {
         const distanceKm = haversineKm(lat, lng, Number(p.lat), Number(p.lng));
+        const etaSec = Math.round((distanceKm / avgSpeedKmh) * 3600);
+
         return {
           ...p,
           distanceKm,
+          etaSec,
           recommendedScore: scoreHospitalCandidate({
             distanceKm,
+            etaSec,
             rating: p.rating,
             userRatingCount: p.userRatingCount,
             name: p.name,
+            openNow: p.openNow,
+            businessStatus: p.businessStatus,
+            emergencyLevel,
           }),
         };
-      })
-      .slice(0, 100);
+      });
 
-    const ranked = rankHospitals(scored).map((p, idx) => ({
+    // rank first, THEN slice top
+    const rankedAll = rankHospitals(scored);
+    const ranked = rankedAll.slice(0, 80).map((p, idx) => ({
       ...p,
       recommended: idx === 0,
     }));

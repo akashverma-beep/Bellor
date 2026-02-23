@@ -13,6 +13,7 @@ const tripRoutes = require("./trip.routes");
 const trackRoutes = require("./track.routes");
 const medicineRoutes = require("./medicine.routes");
 const placesRoutes = require("./places.routes");
+const mapRoutes = require("./maps.routes");
 
 router.use("/health", healthRoutes);
 router.use("/auth", authRoutes);
@@ -27,5 +28,6 @@ router.use("/trips", tripRoutes);
 router.use("/trip", tripRoutes);
 router.use("/track", trackRoutes);
 router.use("/places", placesRoutes);
+router.use("/maps", mapRoutes);
 
 module.exports = router;

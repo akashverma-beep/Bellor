@@ -229,6 +229,9 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     return eta;
   }
 
+  String get _normalizedEmergencyLevel =>
+      widget.emergencyType.trim().toUpperCase();
+
   Future<void> _navigateToHospital(Map<String, dynamic> hospital) async {
     final lat = _asDouble(hospital["lat"], fallback: double.nan);
     final lng = _asDouble(hospital["lng"], fallback: double.nan);
@@ -297,9 +300,15 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
       _lng = pos.longitude;
 
       // Call nearby API
-      final uri = Uri.parse(
-        "${ApiConstants.baseUrl}/api/places/nearby?lat=$_lat&lng=$_lng&radiusM=15000",
-      );
+      final uri = Uri.parse("${ApiConstants.baseUrl}/api/places/nearby")
+          .replace(
+            queryParameters: {
+              "lat": "$_lat",
+              "lng": "$_lng",
+              "radiusM": "15000",
+              "emergencyLevel": _normalizedEmergencyLevel,
+            },
+          );
       final headers = await AuthApi.authHeaders();
       headers["Content-Type"] = "application/json";
 
@@ -463,9 +472,16 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
         return;
       }
 
-      final uri = Uri.parse(
-        "${ApiConstants.baseUrl}/api/places/search?q=${Uri.encodeComponent(query)}&lat=$_lat&lng=$_lng&radiusM=25000",
-      );
+      final uri = Uri.parse("${ApiConstants.baseUrl}/api/places/search")
+          .replace(
+            queryParameters: {
+              "q": query,
+              "lat": "$_lat",
+              "lng": "$_lng",
+              "radiusM": "25000",
+              "emergencyLevel": _normalizedEmergencyLevel,
+            },
+          );
       final headers = await AuthApi.authHeaders();
       headers["Content-Type"] = "application/json";
 
@@ -693,11 +709,13 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('selected_hospital_id', _selectedHospital!['id']);
     await prefs.setString('selected_hospital_name', _selectedHospital!['name']);
+    await prefs.setString('emergency_level', _normalizedEmergencyLevel);
 
     // Prepare hospital data to pass back
     final hospitalData = {
       ..._selectedHospital!,
       'conditionId': widget.condition['id'],
+      'emergencyLevel': _normalizedEmergencyLevel,
     };
 
     // Navigate back with selected hospital

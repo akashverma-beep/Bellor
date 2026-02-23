@@ -10,7 +10,7 @@ import '../services/socket_service.dart';
 import '../services/auth_api.dart';
 import '../config/api_constants.dart';
 import '../services/trip_api.dart';
-import 'navigation_simulation_screen.dart';
+import 'navigation_live_screen.dart';
 
 import 'package:ambulance_app/localization/language_scope.dart';
 import 'package:ambulance_app/widgets/app_text.dart';
@@ -633,11 +633,11 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
         desiredAccuracy: LocationAccuracy.high,
       );
     } catch (_) {}
-    if (!mounted) return;
+      if (!mounted) return;
 
-    final currentPos = pos;
-    if (currentPos == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      final currentPos = pos;
+      if (currentPos == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: AppText("Unable to get current location"),
           backgroundColor: _warningAmber,
@@ -670,12 +670,12 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => NavigationSimulationScreen(
+          builder: (_) => NavigationLiveScreen(
             tripId: widget.tripId,
             hospitalLat: lat,
             hospitalLng: lng,
-            startLat: currentPos.latitude,
-            startLng: currentPos.longitude,
+            initialLat: currentPos.latitude,
+            initialLng: currentPos.longitude,
           ),
         ),
       );
