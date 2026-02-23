@@ -1,6 +1,9 @@
 // SuperAdminDashboard.jsx - Fixed Version
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
+import Sidebar from "../../components/common/Sidebar";
+import DashboardHeader from "../../components/common/DashboardHeader";
 
 // Material UI Icons
 import DashboardIcon from '@mui/icons-material/Dashboard';
@@ -42,12 +45,6 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
-  LineChart,
-  Line,
   CartesianGrid,
 } from "recharts";
 
@@ -77,7 +74,7 @@ function prettyDate(ts) {
       hour12: true,
     });
   } catch {
-    return "—";
+    return "â€”";
   }
 }
 
@@ -91,7 +88,18 @@ function statusClass(v) {
 }
 
 function loadInitial() {
-  return { hospitals: [], ambulances: [] };
+  return {
+    hospitals: [],
+    ambulances: [],
+    summary: {
+      doctorsTotal: 0,
+      ambulanceStaffTotal: 0,
+    },
+    analytics: {
+      topHospitalsByTrips: [],
+      admissionsByHour: [],
+    },
+  };
 }
 
 // Custom Tooltip Component
@@ -113,54 +121,32 @@ const CustomTooltip = ({ active, payload, label, isLight }) => {
   );
 };
 
-function OverviewCharts({ hospitalStats, ambulanceStats, onHospitalsClick, onAmbulancesClick, isLight }) {
-  const [mode, setMode] = useState("ambulances");
+function OverviewCharts({ analytics, onHospitalsClick, isLight }) {
+  const topHospitalsData = useMemo(() => {
+    const rows = (analytics?.topHospitalsByTrips || []).map((row) => ({
+        name: row.hospitalName,
+        trips: Number(row.tripCount || 0),
+      }));
+    if (rows.length) return rows;
+    return Array.from({ length: 5 }, (_, idx) => ({
+      name: `Hospital ${idx + 1}`,
+      trips: 0,
+    }));
+  }, [analytics]);
 
-  const capacityData = useMemo(() => {
-    return [
-      { name: "Hospitals", value: hospitalStats.total, color: "#3b82f6" },
-      { name: "Beds Avail", value: hospitalStats.bedsAvail, color: "#22c55e" },
-      { name: "ICU Avail", value: hospitalStats.icuAvail, color: "#a855f7" },
-    ];
-  }, [hospitalStats]);
+  const admissionsByHourData = useMemo(() => {
+    const data = analytics?.admissionsByHour || [];
+    if (data.length) return data;
+    return Array.from({ length: 24 }, (_, hour) => ({
+      hour: `${String(hour).padStart(2, "0")}:00`,
+      admissions: 0,
+    }));
+  }, [analytics]);
 
-  const capacityTrend = useMemo(() => {
-    const baseBeds = Number(hospitalStats.bedsAvail || 0);
-    const baseIcu = Number(hospitalStats.icuAvail || 0);
-    const pts = [];
-    const now = Date.now();
-    for (let i = 6; i >= 0; i--) {
-      const t = now - i * 60 * 60 * 1000;
-      const wiggle = (Math.sin((now / 3600000) + i) + 1) * 0.08;
-      pts.push({
-        time: new Date(t).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-        beds: Math.max(0, Math.round(baseBeds * (0.92 + wiggle))),
-        icu: Math.max(0, Math.round(baseIcu * (0.92 + wiggle * 1.1))),
-      });
-    }
-    return pts;
-  }, [hospitalStats]);
-
-  const ambulancePie = useMemo(() => {
-    const available = Number(ambulanceStats.available || 0);
-    const busy = Number(ambulanceStats.busy || 0);
-    const inactive = Math.max(0, Number(ambulanceStats.total || 0) - Number(ambulanceStats.active || 0));
-    const other = Math.max(0, Number(ambulanceStats.active || 0) - available - busy);
-
-    const rows = [
-      { name: "Available", value: available, color: "#22c55e" },
-      { name: "Busy", value: busy, color: "#f59e0b" },
-    ];
-    if (other) rows.push({ name: "On Service", value: other, color: "#3b82f6" });
-    if (inactive) rows.push({ name: "Inactive", value: inactive, color: "#94a3b8" });
-    return rows;
-  }, [ambulanceStats]);
-
-  const activeTotal = useMemo(() => Number(ambulanceStats.active || 0), [ambulanceStats.active]);
+  const chartMargin = { top: 8, right: 10, left: 0, bottom: 8 };
 
   return (
     <div className="mb-8">
-      {/* Mode Toggle */}
       <div className="flex items-center justify-between mb-4">
         <h2 className={`text-lg font-bold flex items-center gap-2 ${
           isLight ? 'text-slate-900' : 'text-white'
@@ -168,47 +154,17 @@ function OverviewCharts({ hospitalStats, ambulanceStats, onHospitalsClick, onAmb
           <DashboardIcon sx={{ fontSize: 20, color: '#3b82f6' }} />
           Analytics Overview
         </h2>
-        <div className={`flex gap-2 p-1 rounded-xl ${
-          isLight ? 'bg-slate-100' : 'bg-slate-800'
-        }`}>
-          <button
-            onClick={() => setMode("ambulances")}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-300 ${
-              mode === "ambulances"
-                ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                : isLight
-                  ? 'text-slate-600 hover:bg-white'
-                  : 'text-slate-400 hover:bg-slate-700'
-            }`}
-          >
-            Ambulances
-          </button>
-          <button
-            onClick={() => setMode("capacity")}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-300 ${
-              mode === "capacity"
-                ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                : isLight
-                  ? 'text-slate-600 hover:bg-white'
-                  : 'text-slate-400 hover:bg-slate-700'
-            }`}
-          >
-            Capacity
-          </button>
-        </div>
       </div>
 
-      {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Capacity Chart */}
         <div className={`rounded-2xl border p-6 transition-all duration-300 hover:shadow-xl ${
           isLight ? 'bg-white/90 border-slate-200' : 'bg-slate-800/90 border-slate-700'
-        } ${mode === "capacity" ? 'block' : 'hidden lg:block'}`}>
+        }`}>
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>Hospital Capacity</h3>
+              <h3 className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>Top 5 Hospitals by Ambulance Trips</h3>
               <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                Beds & ICU availability
+                Most frequent ambulance destinations
               </p>
             </div>
             <button
@@ -219,97 +175,60 @@ function OverviewCharts({ hospitalStats, ambulanceStats, onHospitalsClick, onAmb
               <ArrowForwardIcon sx={{ fontSize: 14 }} />
             </button>
           </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Bar Chart */}
-            <div className="h-[200px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={capacityData}>
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: isLight ? '#64748b' : '#94a3b8' }} />
-                  <YAxis tick={{ fontSize: 10, fill: isLight ? '#64748b' : '#94a3b8' }} />
-                  <Tooltip content={<CustomTooltip isLight={isLight} />} />
-                  <Bar dataKey="value" radius={[8, 8, 0, 0]}>
-                    {capacityData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Area Chart */}
-            <div className="h-[200px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={capacityTrend}>
-                  <defs>
-                    <linearGradient id="bedsGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
-                    </linearGradient>
-                    <linearGradient id="icuGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#a855f7" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#a855f7" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="time" tick={{ fontSize: 8, fill: isLight ? '#64748b' : '#94a3b8' }} />
-                  <YAxis tick={{ fontSize: 8, fill: isLight ? '#64748b' : '#94a3b8' }} />
-                  <Tooltip content={<CustomTooltip isLight={isLight} />} />
-                  <Area type="monotone" dataKey="beds" stroke="#3b82f6" fill="url(#bedsGradient)" />
-                  <Area type="monotone" dataKey="icu" stroke="#a855f7" fill="url(#icuGradient)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+          <div className="h-[260px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={topHospitalsData} margin={chartMargin}>
+                <CartesianGrid strokeDasharray="3 3" stroke={isLight ? "#e2e8f0" : "#334155"} />
+                <XAxis
+                  dataKey="name"
+                  interval={0}
+                  height={32}
+                  tick={{ fontSize: 10, fill: isLight ? "#64748b" : "#94a3b8" }}
+                />
+                <YAxis
+                  width={34}
+                  allowDecimals={false}
+                  tick={{ fontSize: 10, fill: isLight ? "#64748b" : "#94a3b8" }}
+                />
+                <Tooltip content={<CustomTooltip isLight={isLight} />} />
+                <Bar dataKey="trips" fill="#3b82f6" radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Ambulance Chart */}
         <div className={`rounded-2xl border p-6 transition-all duration-300 hover:shadow-xl ${
           isLight ? 'bg-white/90 border-slate-200' : 'bg-slate-800/90 border-slate-700'
-        } ${mode === "ambulances" ? 'block' : 'hidden lg:block'}`}>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>Ambulance Status</h3>
-              <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                Availability & fleet status
-              </p>
-            </div>
-            <button
-              onClick={onAmbulancesClick}
-              className="flex items-center gap-1 text-xs font-bold text-blue-500 hover:gap-2 transition-all"
-            >
-              View Ambulances
-              <ArrowForwardIcon sx={{ fontSize: 14 }} />
-            </button>
+        }`}>
+          <div className="mb-4">
+            <h3 className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>Admissions by Time of Day</h3>
+            <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+              Hourly patient admissions across the day
+            </p>
           </div>
-
-          <div className="relative h-[250px]">
-            {/* Center Stat */}
-            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center z-10">
-              <div className="text-3xl font-bold text-blue-500">{activeTotal}</div>
-              <div className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Active Now</div>
-            </div>
-
+          <div className="h-[260px]">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={ambulancePie}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={70}
-                  outerRadius={100}
-                  paddingAngle={4}
-                >
-                  {ambulancePie.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip content={<CustomTooltip isLight={isLight} />} />
-                <Legend 
-                  verticalAlign="bottom" 
-                  height={36}
-                  formatter={(value) => <span className={`text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>{value}</span>}
+              <AreaChart data={admissionsByHourData} margin={chartMargin}>
+                <defs>
+                  <linearGradient id="admissionGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke={isLight ? "#e2e8f0" : "#334155"} />
+                <XAxis
+                  dataKey="hour"
+                  ticks={["00:00", "04:00", "08:00", "12:00", "16:00", "20:00"]}
+                  tick={{ fontSize: 10, fill: isLight ? "#64748b" : "#94a3b8" }}
                 />
-              </PieChart>
+                <YAxis
+                  width={34}
+                  allowDecimals={false}
+                  tick={{ fontSize: 10, fill: isLight ? "#64748b" : "#94a3b8" }}
+                />
+                <Tooltip content={<CustomTooltip isLight={isLight} />} />
+                <Area type="monotone" dataKey="admissions" stroke="#10b981" fill="url(#admissionGradient)" />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
@@ -324,7 +243,7 @@ function EmptyState({ title, subtitle, actionLabel, onAction, icon: Icon, isLigh
       {Icon ? (
         <Icon sx={{ fontSize: 48, color: '#94a3b8', mb: 2, opacity: 0.5 }} />
       ) : (
-        <div className="text-5xl mb-2 opacity-50">📭</div>
+        <div className="text-5xl mb-2 opacity-50">ðŸ“­</div>
       )}
       <h3 className={`text-lg font-bold mb-1 ${isLight ? 'text-slate-900' : 'text-white'}`}>{title}</h3>
       <p className={`text-sm mb-4 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{subtitle}</p>
@@ -420,6 +339,7 @@ function Drawer({ open, title, children, onClose, isLight }) {
 
 // ---------- main ----------
 export default function SuperAdminDashboard() {
+  const navigate = useNavigate();
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem(LS_THEME);
     return saved === "dark" ? "dark" : "light";
@@ -459,7 +379,9 @@ export default function SuperAdminDashboard() {
     };
   }, [now]);
 
-  const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
+  const toggleTheme = useCallback(() => {
+    setTheme((t) => (t === "dark" ? "light" : "dark"));
+  }, []);
   useEffect(() => {
     localStorage.setItem(LS_THEME, theme);
     document.body.className = theme;
@@ -480,6 +402,8 @@ export default function SuperAdminDashboard() {
         setDb({
           hospitals: res?.data?.hospitals || [],
           ambulances: res?.data?.ambulances || [],
+          summary: res?.data?.summary || { doctorsTotal: 0, ambulanceStaffTotal: 0 },
+          analytics: res?.data?.analytics || { topHospitalsByTrips: [], admissionsByHour: [] },
         });
       } catch (err) {
         if (!active) return;
@@ -499,6 +423,22 @@ export default function SuperAdminDashboard() {
   const [city, setCity] = useState("ALL");
   const [status, setStatus] = useState("ALL");
   const [showFilters, setShowFilters] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isCompactViewport, setIsCompactViewport] = useState(false);
+
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 1280px)");
+    const syncViewport = () => setIsCompactViewport(mql.matches);
+    syncViewport();
+    mql.addEventListener("change", syncViewport);
+    return () => mql.removeEventListener("change", syncViewport);
+  }, []);
+
+  useEffect(() => {
+    setIsSidebarCollapsed(isCompactViewport);
+    setIsMobileMenuOpen(isCompactViewport);
+  }, [isCompactViewport]);
 
   const cities = useMemo(() => {
     const set = new Set(["ALL"]);
@@ -517,7 +457,9 @@ export default function SuperAdminDashboard() {
     const active = db.hospitals.filter((h) => h.status === "ACTIVE").length;
     const bedsAvail = db.hospitals.reduce((s, h) => s + (Number(h.beds_available) || 0), 0);
     const icuAvail = db.hospitals.reduce((s, h) => s + (Number(h.icu_available) || 0), 0);
-    return { total, active, bedsAvail, icuAvail };
+    const doctorsTotalFromHospitals = db.hospitals.reduce((s, h) => s + (Number(h.doctors_on_duty) || 0), 0);
+    const doctorsTotal = Number(db.summary?.doctorsTotal ?? doctorsTotalFromHospitals);
+    return { total, active, bedsAvail, icuAvail, doctorsTotal };
   }, [db]);
 
   const ambulanceStats = useMemo(() => {
@@ -525,7 +467,12 @@ export default function SuperAdminDashboard() {
     const available = db.ambulances.filter((a) => a.status === "AVAILABLE").length;
     const busy = db.ambulances.filter((a) => a.status === "BUSY").length;
     const active = db.ambulances.filter((a) => a.is_active).length;
-    return { total, available, busy, active };
+    const fallbackStaffCount = db.ambulances.filter((a) => {
+      const driver = String(a.driver || "").trim();
+      return driver && driver !== "Ã¢â‚¬â€";
+    }).length;
+    const staffTotal = Number(db.summary?.ambulanceStaffTotal ?? fallbackStaffCount);
+    return { total, available, busy, active, staffTotal };
   }, [db]);
 
   const filteredHospitals = useMemo(() => {
@@ -722,6 +669,8 @@ export default function SuperAdminDashboard() {
       setDb({
         hospitals: res?.data?.hospitals || [],
         ambulances: res?.data?.ambulances || [],
+        summary: res?.data?.summary || { doctorsTotal: 0, ambulanceStaffTotal: 0 },
+        analytics: res?.data?.analytics || { topHospitalsByTrips: [], admissionsByHour: [] },
       });
       setLoading(false);
     }).catch(err => {
@@ -731,72 +680,101 @@ export default function SuperAdminDashboard() {
   };
 
   const isLight = theme === "light";
+  const effectiveSidebarCollapsed = isCompactViewport ? true : isSidebarCollapsed;
+
+  const sidebarSections = useMemo(
+    () => [
+      {
+        title: "Overview",
+        items: [
+          { id: "overview", label: "Overview" },
+          { id: "hospitals", label: "Hospitals" },
+          { id: "ambulances", label: "Ambulances" },
+        ],
+      },
+      {
+        title: "Quick Actions",
+        items: [
+          { id: "logout", label: "Logout" },
+        ],
+      },
+    ],
+    []
+  );
+
+  const onSidebarSelect = useCallback(
+    (id) => {
+      if (id === "logout") {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        window.location.href = "/login";
+        return;
+      }
+      if (id === "overview" || id === "hospitals" || id === "ambulances") {
+        setTab(id);
+      }
+      if (!isCompactViewport) setIsMobileMenuOpen(false);
+    },
+    [isCompactViewport]
+  );
 
   return (
-    <div className={`relative min-h-screen overflow-hidden ${
-      isLight 
-        ? 'bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100' 
-        : 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950'
-    }`}>
-      {/* Animated Background */}
-      <div className="fixed inset-0 overflow-hidden">
-        <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob" />
-        <div className="absolute top-0 -right-4 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000" />
-        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000" />
-      </div>
+    <div className={`relative min-h-screen ${isLight ? "bg-slate-50" : "bg-slate-950"}`}>
+      <div className="relative z-10 flex h-screen overflow-hidden">
+        <div
+          className={`
+            fixed lg:relative inset-y-0 left-0 z-30 transform transition-transform duration-300 ease-in-out
+            ${
+              isCompactViewport
+                ? (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full")
+                : (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")
+            }
+          `}
+        >
+          <Sidebar
+            title="Bellor Superadmin"
+            subtitle="System Control"
+            isLight={isLight}
+            sections={sidebarSections}
+            activeItem={tab}
+            onSelect={onSidebarSelect}
+            collapsed={effectiveSidebarCollapsed}
+            onToggleCollapse={() => {
+              if (isCompactViewport) {
+                setIsMobileMenuOpen((prev) => !prev);
+              } else {
+                setIsSidebarCollapsed((prev) => !prev);
+              }
+            }}
+            compactMode={isCompactViewport}
+          />
+        </div>
 
-      {/* Main Content */}
-      <div className={`relative z-10 min-h-screen p-4 lg:p-6 transition-opacity duration-700 ${
-        isPageLoaded ? "opacity-100" : "opacity-0"
-      }`}>
-        <div className="mx-auto max-w-[1600px]">
-          {/* Header */}
-          <header className="mb-6 lg:mb-8 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="relative group">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-md" />
-                <div className="relative w-12 h-12 lg:w-14 lg:h-14 rounded-2xl bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center text-white text-xl lg:text-2xl font-bold">
-                  🛡️
-                </div>
-              </div>
-              <div>
-                <h1 className="text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                  Super Admin Dashboard
-                </h1>
-                <p className={`text-xs lg:text-sm flex items-center gap-2 ${
-                  isLight ? 'text-slate-600' : 'text-slate-400'
-                }`}>
-                  <AccessTimeIcon sx={{ fontSize: 14 }} />
-                  {ist.time} • {ist.date} (IST)
-                </p>
-              </div>
-            </div>
+        {!isCompactViewport && isMobileMenuOpen && (
+          <div
+            className="fixed inset-0 bg-black/20 z-20 lg:hidden"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+        )}
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={refreshData}
-                className={`p-2.5 rounded-xl border transition-all duration-300 hover:rotate-180 ${
-                  isLight 
-                    ? 'border-slate-200 bg-white/90 text-slate-700 hover:bg-white' 
-                    : 'border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                <RefreshIcon sx={{ fontSize: 20 }} />
-              </button>
-              
-              <button
-                onClick={toggleTheme}
-                className={`p-2.5 rounded-xl border transition-all duration-300 hover:scale-110 ${
-                  isLight 
-                    ? 'border-slate-200 bg-white/90 text-slate-700 hover:bg-white' 
-                    : 'border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                {theme === "light" ? <DarkModeIcon sx={{ fontSize: 20 }} /> : <LightModeIcon sx={{ fontSize: 20 }} />}
-              </button>
-            </div>
-          </header>
+        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${isCompactViewport && isMobileMenuOpen ? "pl-[72px]" : ""}`}>
+          <div className={`sticky top-0 z-20 ${
+            isLight ? "bg-slate-50/90" : "bg-slate-950/90"
+          } backdrop-blur-sm border-b ${isLight ? "border-slate-200" : "border-slate-800"}`}>
+            <DashboardHeader
+              isLight={isLight}
+              onMenuClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              onToggleTheme={toggleTheme}
+              isMobileMenuOpen={isMobileMenuOpen}
+              compactMode={isCompactViewport}
+              showBrand={false}
+            />
+          </div>
 
+          <div className={`flex-1 overflow-y-auto p-4 lg:p-6 transition-opacity duration-700 ${
+            isPageLoaded ? "opacity-100" : "opacity-0"
+          }`}>
+            <div className="mx-auto max-w-[1600px]">
           {/* Search & Filters */}
           <div className="mb-6 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[300px] relative">
@@ -901,63 +879,6 @@ export default function SuperAdminDashboard() {
             </div>
           )}
 
-          {/* Tabs */}
-          <div className="mb-6 flex items-center justify-between">
-            <div className={`flex gap-2 p-1 rounded-xl ${
-              isLight ? 'bg-slate-100' : 'bg-slate-800'
-            }`}>
-              <button
-                onClick={() => setTab("overview")}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-300 flex items-center gap-2 ${
-                  tab === "overview"
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                    : isLight
-                      ? 'text-slate-600 hover:bg-white'
-                      : 'text-slate-400 hover:bg-slate-700'
-                }`}
-              >
-                <DashboardIcon sx={{ fontSize: 16 }} />
-                Overview
-              </button>
-              <button
-                onClick={() => setTab("hospitals")}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-300 flex items-center gap-2 ${
-                  tab === "hospitals"
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                    : isLight
-                      ? 'text-slate-600 hover:bg-white'
-                      : 'text-slate-400 hover:bg-slate-700'
-                }`}
-              >
-                <LocalHospitalIcon sx={{ fontSize: 16 }} />
-                Hospitals ({db.hospitals.length})
-              </button>
-              <button
-                onClick={() => setTab("ambulances")}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-300 flex items-center gap-2 ${
-                  tab === "ambulances"
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                    : isLight
-                      ? 'text-slate-600 hover:bg-white'
-                      : 'text-slate-400 hover:bg-slate-700'
-                }`}
-              >
-                <LocalShippingIcon sx={{ fontSize: 16 }} />
-                Ambulances ({db.ambulances.length})
-              </button>
-            </div>
-
-            {tab !== "overview" && editingEnabled && (
-              <button
-                onClick={() => openCreate(tab === "hospitals" ? "hospital" : "ambulance")}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-purple-500 text-white text-sm font-bold hover:shadow-lg transition-all"
-              >
-                <AddIcon sx={{ fontSize: 18 }} />
-                Add {tab === "hospitals" ? "Hospital" : "Ambulance"}
-              </button>
-            )}
-          </div>
-
           {/* Content */}
           {tab === "overview" && (
             <>
@@ -988,11 +909,11 @@ export default function SuperAdminDashboard() {
                   <div className="relative">
                     <div className="flex items-center justify-between mb-4">
                       <span className={`text-sm font-medium ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                        Available Beds
+                        Total Doctors
                       </span>
-                      <BedIcon sx={{ fontSize: 24, color: '#22c55e' }} />
+                      <MedicalServicesIcon sx={{ fontSize: 24, color: '#22c55e' }} />
                     </div>
-                    <div className="text-3xl font-bold text-emerald-500">{hospitalStats.bedsAvail}</div>
+                    <div className="text-3xl font-bold text-emerald-500">{hospitalStats.doctorsTotal}</div>
                     <div className={`mt-2 text-xs ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
                       Across all hospitals
                     </div>
@@ -1006,13 +927,13 @@ export default function SuperAdminDashboard() {
                   <div className="relative">
                     <div className="flex items-center justify-between mb-4">
                       <span className={`text-sm font-medium ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                        ICU Available
+                        Total Ambulance Staff
                       </span>
-                      <MedicalServicesIcon sx={{ fontSize: 24, color: '#a855f7' }} />
+                      <PersonIcon sx={{ fontSize: 24, color: '#a855f7' }} />
                     </div>
-                    <div className="text-3xl font-bold text-purple-500">{hospitalStats.icuAvail}</div>
+                    <div className="text-3xl font-bold text-purple-500">{ambulanceStats.staffTotal}</div>
                     <div className={`mt-2 text-xs ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
-                      Critical care units
+                      Registered ambulance team
                     </div>
                   </div>
                 </div>
@@ -1040,149 +961,10 @@ export default function SuperAdminDashboard() {
               <OverviewCharts
                 hospitalStats={hospitalStats}
                 ambulanceStats={ambulanceStats}
+                analytics={db.analytics}
                 onHospitalsClick={() => setTab("hospitals")}
-                onAmbulancesClick={() => setTab("ambulances")}
                 isLight={isLight}
               />
-
-              {/* Recent Updates */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Recent Hospitals */}
-                <div className={`rounded-2xl border overflow-hidden ${
-                  isLight ? 'bg-white/90 border-slate-200' : 'bg-slate-800/90 border-slate-700'
-                }`}>
-                  <div className={`p-4 border-b flex items-center justify-between ${
-                    isLight ? 'border-slate-200' : 'border-slate-700'
-                  }`}>
-                    <div>
-                      <h3 className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>Recent Hospital Updates</h3>
-                      <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                        Latest status and capacity changes
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => setTab("hospitals")}
-                      className="text-xs font-bold text-blue-500 hover:underline"
-                    >
-                      View All →
-                    </button>
-                  </div>
-
-                  <div className="divide-y max-h-[400px] overflow-y-auto scrollbar-thin">
-                    {db.hospitals
-                      .slice()
-                      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
-                      .slice(0, 5)
-                      .map((h) => (
-                        <button
-                          key={h.id}
-                          onClick={() => openDrawer("hospital", h.id)}
-                          className="w-full p-4 text-left hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
-                        >
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex-1 min-w-0">
-                              <div className={`font-bold truncate ${isLight ? 'text-slate-900' : 'text-white'}`}>{h.name}</div>
-                              <div className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                                {h.city} • {h.area}
-                              </div>
-                              <div className="flex items-center gap-2 mt-2">
-                                <span className="text-xs px-2 py-1 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
-                                  Beds: {h.beds_available}/{h.beds_total}
-                                </span>
-                                <span className="text-xs px-2 py-1 rounded-full bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
-                                  ICU: {h.icu_available}/{h.icu_total}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="text-right">
-                              <span className={`inline-block px-2 py-1 rounded-full text-xs font-bold ${
-                                h.status === "ACTIVE" 
-                                  ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
-                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                              }`}>
-                                {h.status}
-                              </span>
-                              <div className={`text-xs mt-2 ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>
-                                {prettyDate(h.updatedAt)}
-                              </div>
-                            </div>
-                          </div>
-                        </button>
-                      ))}
-                  </div>
-                </div>
-
-                {/* Recent Ambulances */}
-                <div className={`rounded-2xl border overflow-hidden ${
-                  isLight ? 'bg-white/90 border-slate-200' : 'bg-slate-800/90 border-slate-700'
-                }`}>
-                  <div className={`p-4 border-b flex items-center justify-between ${
-                    isLight ? 'border-slate-200' : 'border-slate-700'
-                  }`}>
-                    <div>
-                      <h3 className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>Recent Ambulance Updates</h3>
-                      <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                        Latest status and location updates
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => setTab("ambulances")}
-                      className="text-xs font-bold text-blue-500 hover:underline"
-                    >
-                      View All →
-                    </button>
-                  </div>
-
-                  <div className="divide-y max-h-[400px] overflow-y-auto scrollbar-thin">
-                    {db.ambulances
-                      .slice()
-                      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
-                      .slice(0, 5)
-                      .map((a) => (
-                        <button
-                          key={a.id}
-                          onClick={() => openDrawer("ambulance", a.id)}
-                          className="w-full p-4 text-left hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
-                        >
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex-1 min-w-0">
-                              <div className={`font-bold truncate ${isLight ? 'text-slate-900' : 'text-white'}`}>{a.vehicle_number}</div>
-                              <div className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                                Driver: {a.driver} • {a.city}
-                              </div>
-                              <div className="flex items-center gap-2 mt-2">
-                                <span className={`text-xs px-2 py-1 rounded-full ${
-                                  a.is_active 
-                                    ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                                }`}>
-                                  {a.is_active ? 'Active' : 'Inactive'}
-                                </span>
-                                <span className="text-xs px-2 py-1 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
-                                  {a.type}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="text-right">
-                              <span className={`inline-block px-2 py-1 rounded-full text-xs font-bold ${
-                                a.status === "AVAILABLE" 
-                                  ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
-                                  : a.status === "BUSY"
-                                  ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400'
-                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                              }`}>
-                                {a.status}
-                              </span>
-                              <div className={`text-xs mt-2 ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>
-                                {prettyDate(a.updatedAt)}
-                              </div>
-                            </div>
-                          </div>
-                        </button>
-                      ))}
-                  </div>
-                </div>
-              </div>
             </>
           )}
 
@@ -1207,10 +989,17 @@ export default function SuperAdminDashboard() {
                   </thead>
                   <tbody className="divide-y">
                     {filteredHospitals.map((h) => (
-                      <tr key={h.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                      <tr
+                        key={h.id}
+                        className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer"
+                        onClick={() => navigate(`/superadmin/hospitals/${h.id}`)}
+                      >
                         <td className="p-4">
                           <button
-                            onClick={() => openDrawer("hospital", h.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/superadmin/hospitals/${h.id}`);
+                            }}
                             className={`font-bold text-left hover:text-blue-500 transition-colors ${
                               isLight ? 'text-slate-900' : 'text-white'
                             }`}
@@ -1226,10 +1015,10 @@ export default function SuperAdminDashboard() {
                           <div className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{h.area}</div>
                         </td>
                         <td className="p-4">
-                          <span className={`inline-block px-2 py-1 rounded-full text-xs font-bold ${
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold tracking-wide border text-black ${
                             h.status === "ACTIVE" 
-                              ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                              ? 'bg-emerald-100 border-emerald-300 dark:bg-emerald-500/20 dark:border-emerald-500/40'
+                              : 'bg-slate-100 border-slate-300 dark:bg-slate-800 dark:border-slate-600'
                           }`}>
                             {h.status}
                           </span>
@@ -1251,23 +1040,32 @@ export default function SuperAdminDashboard() {
                         <td className="p-4 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <button
-                              onClick={() => openDrawer("hospital", h.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/superadmin/hospitals/${h.id}`);
+                              }}
                               className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-                              title="View Details"
+                              title="Open Drill-down"
                             >
                               <VisibilityIcon sx={{ fontSize: 16, color: '#3b82f6' }} />
                             </button>
                             {editingEnabled && (
                               <>
                                 <button
-                                  onClick={() => openEdit("hospital", h.id)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openEdit("hospital", h.id);
+                                  }}
                                   className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                                   title="Edit"
                                 >
                                   <EditIcon sx={{ fontSize: 16, color: '#f97316' }} />
                                 </button>
                                 <button
-                                  onClick={() => onDelete("hospital", h.id)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onDelete("hospital", h.id);
+                                  }}
                                   className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                                   title="Delete"
                                 >
@@ -1334,23 +1132,25 @@ export default function SuperAdminDashboard() {
                         </td>
                         <td className={`p-4 ${isLight ? 'text-slate-900' : 'text-white'}`}>{a.city}</td>
                         <td className="p-4">
-                          <span className={`inline-block px-2 py-1 rounded-full text-xs font-bold ${
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold tracking-wide border text-black ${
                             a.status === "AVAILABLE" 
-                              ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
+                              ? 'bg-emerald-100 border-emerald-300 dark:bg-emerald-500/20 dark:border-emerald-500/40'
                               : a.status === "BUSY"
-                              ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400'
+                              ? 'bg-amber-100 border-amber-300 dark:bg-amber-500/20 dark:border-amber-500/40'
                               : a.status === "IN_SERVICE"
-                              ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                              ? 'bg-blue-100 border-blue-300 dark:bg-blue-500/20 dark:border-blue-500/40'
+                              : 'bg-slate-100 border-slate-300 dark:bg-slate-800 dark:border-slate-600'
                           }`}>
-                            {a.status}
+                            {String(a.status || "UNKNOWN").replaceAll("_", " ")}
                           </span>
                         </td>
                         <td className={`p-4 ${isLight ? 'text-slate-900' : 'text-white'}`}>{a.type}</td>
                         <td className="p-4">
-                          <span className={`inline-block w-2 h-2 rounded-full ${
-                            a.is_active ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
-                          }`} />
+                          <span className={`text-xs font-semibold ${
+                            a.is_active ? 'text-black-600' : 'text-slate-600'
+                          }`}>
+                            {a.is_active ? "Yes" : "No"}
+                          </span>
                         </td>
                         <td className="p-4">
                           <span className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
@@ -1412,6 +1212,8 @@ export default function SuperAdminDashboard() {
             </div>
           )}
         </div>
+      </div>
+      </div>
       </div>
 
       {/* Modals */}
@@ -1765,7 +1567,7 @@ export default function SuperAdminDashboard() {
                 <div className={`p-4 rounded-xl ${isLight ? 'bg-slate-50' : 'bg-slate-800'}`}>
                   <h4 className={`font-bold text-lg mb-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>{drawerItem.name}</h4>
                   <p className={`text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                    {drawerItem.city} • {drawerItem.area} • {drawerItem.type}
+                    {drawerItem.city} â€¢ {drawerItem.area} â€¢ {drawerItem.type}
                   </p>
                 </div>
 
@@ -1775,7 +1577,7 @@ export default function SuperAdminDashboard() {
                       <PhoneIcon sx={{ fontSize: 14, color: '#3b82f6' }} />
                       <span className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Phone</span>
                     </div>
-                    <p className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>{drawerItem.phone || '—'}</p>
+                    <p className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>{drawerItem.phone || 'â€”'}</p>
                   </div>
                   <div className={`p-3 rounded-xl ${isLight ? 'bg-slate-50' : 'bg-slate-800'}`}>
                     <div className="flex items-center gap-2 mb-1">
@@ -1833,7 +1635,7 @@ export default function SuperAdminDashboard() {
                 <div className={`p-4 rounded-xl ${isLight ? 'bg-slate-50' : 'bg-slate-800'}`}>
                   <h4 className={`font-bold text-lg mb-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>{drawerItem.vehicle_number}</h4>
                   <p className={`text-sm ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                    {drawerItem.city} • {drawerItem.type} • {drawerItem.driver}
+                    {drawerItem.city} â€¢ {drawerItem.type} â€¢ {drawerItem.driver}
                   </p>
                 </div>
 
@@ -1866,7 +1668,7 @@ export default function SuperAdminDashboard() {
                     onClick={() => openLiveLocation(drawerItem)}
                     className="mt-2 text-xs text-blue-500 hover:underline"
                   >
-                    View on Maps →
+                    View on Maps â†’
                   </button>
                 </div>
 
