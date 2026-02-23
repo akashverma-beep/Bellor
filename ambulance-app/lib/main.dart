@@ -4,11 +4,21 @@ import 'package:ambulance_app/screens/splash_screen.dart';
 import 'package:ambulance_app/theme/theme_controller.dart';
 import 'package:ambulance_app/theme/theme_scope.dart';
 import 'package:ambulance_app/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (!kIsWeb) {
+    final maps = GoogleMapsFlutterPlatform.instance;
+    if (maps is GoogleMapsFlutterAndroid) {
+      // Hybrid composition reduces buffer pressure on many Android devices.
+      maps.useAndroidViewSurface = true;
+    }
+  }
   final languageController = await LanguageController.load();
   final themeController = await ThemeController.load();
   runApp(

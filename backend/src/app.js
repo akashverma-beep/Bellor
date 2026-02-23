@@ -16,12 +16,44 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(helmet());
 
+
+const allowedOrigins = Array.isArray(env.CORS_ORIGIN) ? env.CORS_ORIGIN : [];
+
+const isDev = env.NODE_ENV !== "production";
+const isLocalhostOrLan = (origin) => {
+  try {
+    const u = new URL(origin);
+    const h = u.hostname;
+    return (
+      h === "localhost" ||
+      h === "127.0.0.1" ||
+      h.startsWith("192.168.") ||
+      h.startsWith("10.") ||
+      /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(h)
+    );
+  } catch {
+    return false;
+  }
+};
+
 app.use(
   cors({
-    origin: env.CORS_ORIGIN,
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, true);
+      if (allowedOrigins.includes(origin)) return cb(null, true);
+
+      if (isDev && isLocalhostOrLan(origin)) return cb(null, true);
+
+      return cb(new Error("Not allowed by CORS: " + origin));
+    },
     credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
+
+app.options(/.*/, cors());
+
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
@@ -32,7 +64,8 @@ app.use(
   })
 );
 
-// ✅ Root route (browser test)
+app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
+
 app.get("/", (req, res) => {
   res.json({
     success: true,
@@ -41,20 +74,15 @@ app.get("/", (req, res) => {
   });
 });
 
-// ✅ Health check (useful for frontend/server monitoring)
 app.get("/api/health", (req, res) => {
   res.json({ success: true, status: "ok" });
 });
 
-// API routes + limiter
 app.use("/api", rateLimiter);
 app.use("/api", routes);
 
-// Error middlewares (keep LAST)
 app.use(notFound);
 app.use(errorHandler);
-
-app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
 
 logger.debug("App initialized");
 

@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -5,10 +8,47 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun readDotEnvValue(file: File, key: String): String? {
+    if (!file.exists()) return null
+    val pattern = Regex("^\\s*${Regex.escape(key)}\\s*=\\s*(.*)\\s*$")
+
+    for (rawLine in file.readLines()) {
+        val line = rawLine.trim()
+        if (line.isEmpty() || line.startsWith("#")) continue
+
+        val match = pattern.find(rawLine) ?: continue
+        val value = match.groupValues[1].trim().trim('"', '\'')
+        if (value.isNotEmpty()) return value
+    }
+    return null
+}
+
+fun nonBlank(value: String?): String? = value?.trim()?.takeIf { it.isNotEmpty() }
+
+val mapsApiKey =
+    nonBlank(localProperties.getProperty("MAPS_API_KEY"))
+        ?: nonBlank(System.getenv("MAPS_API_KEY"))
+        ?: nonBlank(readDotEnvValue(rootProject.file("../../backend/.env"), "GOOGLE_MAPS_ANDROID_API_KEY"))
+        ?: ""
+
+if (mapsApiKey.isBlank()) {
+    logger.warn(
+        "MAPS_API_KEY missing. Set MAPS_API_KEY in android/local.properties or " +
+            "GOOGLE_MAPS_ANDROID_API_KEY in backend/.env."
+    )
+}
+
 android {
     namespace = "com.example.ambulance_app"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "27.0.12077973"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -28,6 +68,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
     buildTypes {

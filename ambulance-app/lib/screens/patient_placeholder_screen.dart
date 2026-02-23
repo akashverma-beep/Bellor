@@ -52,7 +52,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
   static const Color _accentCyan = Color(0xFF00D4FF);
   static const Color _emergencyRed = Color(0xFFFF3366);
   static const Color _successGreen = Color(0xFF00CC88);
-  static const Color _warningAmber = Color(0xFFFFAA33);
+  static const Color _warningAmber = Color(0xFFFF3366);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
   static final Color _glassWhite = Colors.white.withOpacity(0.08);
@@ -249,7 +249,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
   void _showEditPatientDialog() {
     if (_patientData == null) return;
 
-    // ✅ FIXED: Use .toString() to convert int to string
+    // âœ… FIXED: Use .toString() to convert int to string
     TextEditingController nameController = TextEditingController(
       text: _patientData!['name']?.toString() ?? '',
     );
@@ -258,7 +258,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
       text: _patientData!['age']?.toString() ?? '',
     );
 
-    // ✅ FIXED: Convert backend gender to proper format
+    // âœ… FIXED: Convert backend gender to proper format
     String backendGender = _patientData!['gender']?.toString() ?? '';
     String tempGender = _formatGenderFromBackend(backendGender);
     DateTime? _;
@@ -520,7 +520,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
                 const SizedBox(height: 16),
 
-                // ✅ FIXED: Gender Dropdown
+                // âœ… FIXED: Gender Dropdown
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -542,7 +542,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
-                          // ✅ FIXED: Use helper method for proper value
+                          // âœ… FIXED: Use helper method for proper value
                           value: _getGenderValue(selectedGender),
                           icon: Icon(
                             Icons.arrow_drop_down,
@@ -560,7 +560,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                               updateDialog();
                             }
                           },
-                          // ✅ FIXED: Clean items list without duplicates
+                          // âœ… FIXED: Clean items list without duplicates
                           items: const [
                             DropdownMenuItem<String>(
                               value: 'Male',
@@ -634,7 +634,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             onTap: () {
                               Navigator.pop(context);
                               _showSnackBar(
-                                '✓ Patient details updated successfully',
+                                'âœ“ Patient details updated successfully',
                                 _successGreen,
                               );
                             },
@@ -987,7 +987,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // ✅ FIXED: Use .toString()
+                        // âœ… FIXED: Use .toString()
                         AppText(
                           _patientData?['name']?.toString() ?? 'Loading...',
                           style: const TextStyle(
@@ -997,7 +997,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           ),
                         ),
                         const SizedBox(height: 4),
-                        // ✅ FIXED: Use .toString()
+                        // âœ… FIXED: Use .toString()
                         AppText(
                           _hospitalData?['name']?.toString() ?? 'Loading...',
                           style: TextStyle(
@@ -1028,7 +1028,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           size: 14,
                         ),
                         const SizedBox(width: 6),
-                        // ✅ FIXED: Use .toString()
+                        // âœ… FIXED: Use .toString()
                         AppText(
                           () {
                             final severity =
@@ -1036,10 +1036,14 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                                 '';
                             final normalized = severity.toUpperCase();
                             if (normalized == 'RED') {
-                              return context.isHindi ? 'गंभीर' : 'CRITICAL';
+                              return context.isHindi
+                                  ? 'à¤—à¤‚à¤­à¥€à¤°'
+                                  : 'CRITICAL';
                             }
                             if (normalized == 'GREEN') {
-                              return context.isHindi ? 'सामान्य' : 'NORMAL';
+                              return context.isHindi
+                                  ? 'à¤¸à¤¾à¤®à¤¾à¤¨à¥à¤¯'
+                                  : 'NORMAL';
                             }
                             return severity.isEmpty ? 'EMERGENCY' : severity;
                           }(),
@@ -1056,7 +1060,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 ],
               ),
 
-              // ✅ FIXED: Second Row: Condition with Gender and Age, and MAP button aligned
+              // âœ… FIXED: Second Row: Condition with Gender and Age, and MAP button aligned
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1068,7 +1072,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         AppText(
-                          // ✅ FIXED: Use .toString()
+                          // âœ… FIXED: Use .toString()
                           _patientData?['condition']?.toString() ??
                               'Under Treatment',
                           style: TextStyle(
@@ -1079,7 +1083,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         ),
                         const SizedBox(height: 4),
                         AppText(
-                          // ✅ FIXED: Use formatted gender
+                          // âœ… FIXED: Use formatted gender
                           '${_formatGenderFromBackend(_patientData?['gender']?.toString() ?? '')}, ${_patientData?['age']?.toString() ?? ''} years',
                           style: TextStyle(
                             color: Colors.white.withOpacity(0.7),
@@ -1298,7 +1302,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   ],
                 ),
                 const SizedBox(height: 20),
-                // ✅ FIXED: All fields use .toString()
+                // âœ… FIXED: All fields use .toString()
                 _buildDetailRow(
                   'Name:',
                   _patientData?['name']?.toString() ?? 'Loading...',
@@ -1307,7 +1311,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   'Age:',
                   _patientData?['age']?.toString() ?? 'Loading...',
                 ),
-                // ✅ FIXED: Use formatted gender
+                // âœ… FIXED: Use formatted gender
                 _buildDetailRow(
                   'Gender:',
                   _formatGenderFromBackend(
@@ -1663,7 +1667,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // ✅ FIXED: Use .toString()
+                    // âœ… FIXED: Use .toString()
                     AppText(
                       _hospitalData?['name']?.toString() ?? 'Loading...',
                       style: const TextStyle(
@@ -1689,7 +1693,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // ✅ FIXED: Use .toString()
+                    // âœ… FIXED: Use .toString()
                     AppText(
                       _hospitalData?['department']?.toString() ?? 'Loading...',
                       style: const TextStyle(
@@ -1715,7 +1719,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // ✅ FIXED: Use .toString()
+                    // âœ… FIXED: Use .toString()
                     AppText(
                       _hospitalData?['address']?.toString() ?? 'Loading...',
                       style: const TextStyle(color: Colors.white, fontSize: 16),
@@ -1737,7 +1741,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // ✅ FIXED: Use .toString()
+                    // âœ… FIXED: Use .toString()
                     AppText(
                       _hospitalData?['contact']?.toString() ?? 'Loading...',
                       style: const TextStyle(

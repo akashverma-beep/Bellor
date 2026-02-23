@@ -1,108 +1,134 @@
-module.exports = { nearbyHospitalsGoogle, searchHospitalsGoogle };
-// returns [{ placeId,name,address,lat,lng,rating,userRatingCount,types }]
+const axios = require("axios");
 const { ApiError } = require("../utils/ApiError");
 
-// Node 20+ => global fetch available ✅
-const PLACES_BASE = "https://places.googleapis.com/v1";
+const GOOGLE_PLACES_API_KEY = String(process.env.GOOGLE_PLACES_API_KEY || "").trim();
+const LANG = String(process.env.GOOGLE_PLACES_LANG || "en").trim();
+const REGION = String(process.env.GOOGLE_PLACES_REGION || "IN").trim();
+const ACCEPTED_STATUSES = new Set(["OK", "ZERO_RESULTS"]);
 
-function getKey() {
-  const k = process.env.GOOGLE_PLACES_API_KEY;
-  if (!k) throw new ApiError(500, "GOOGLE_PLACES_API_KEY missing in .env");
-  return k;
+function ensureKey() {
+  if (!GOOGLE_PLACES_API_KEY) {
+    throw new ApiError(500, "GOOGLE_PLACES_API_KEY missing in .env");
+  }
 }
 
-function mapPlace(p) {
+function parseGoogleStatus(body) {
+  return String(body?.status || body?.error?.status || "UNKNOWN_ERROR").toUpperCase();
+}
+
+function parseGoogleMessage(body) {
+  return body?.error_message || body?.error?.message || null;
+}
+
+function throwGoogleApiError(endpoint, body) {
+  const status = parseGoogleStatus(body);
+  const errorMessage = parseGoogleMessage(body);
+  const message = `Google Places error: ${status}${errorMessage ? ` - ${errorMessage}` : ""}`;
+
+  throw new ApiError(502, message, {
+    provider: "google",
+    endpoint,
+    status,
+    errorMessage,
+  });
+}
+
+function throwGoogleHttpError(endpoint, err) {
+  const httpStatus = Number(err?.response?.status || 502);
+
+  if (err?.response?.data) {
+    throwGoogleApiError(endpoint, err.response.data);
+  }
+
+  throw new ApiError(502, `Google Places HTTP error (${httpStatus})`, {
+    provider: "google",
+    endpoint,
+    status: "HTTP_ERROR",
+    httpStatus,
+    errorMessage: err?.message || null,
+  });
+}
+
+function normalizePlace(p) {
+  const loc = p.geometry?.location || {};
   return {
-    placeId: p.id,
-    name: p.displayName?.text || "Hospital",
-    address: p.formattedAddress || "",
-    lat: p.location?.latitude ?? null,
-    lng: p.location?.longitude ?? null,
+    source: "GOOGLE",
+    placeId: p.place_id,
+    name: p.name,
+    address: p.vicinity || p.formatted_address || null,
+    lat: loc.lat ?? null,
+    lng: loc.lng ?? null,
+    phone: p.formatted_phone_number || p.international_phone_number || null,
+    openNow: p.opening_hours?.open_now ?? null,
+    businessStatus: p.business_status || null,
     rating: p.rating ?? null,
-    userRatingCount: p.userRatingCount ?? null,
+    userRatingCount: p.user_ratings_total ?? null,
     types: p.types || [],
   };
 }
 
-/**
- * Google Nearby hospitals (Places API New)
- * @returns normalized list
- */
-async function nearbyHospitalsGoogle({ lat, lng, radiusM = 15000, max = 40 }) {
-  const key = getKey();
-  const lang = process.env.GOOGLE_PLACES_LANG || "en";
-  const region = process.env.GOOGLE_PLACES_REGION || "IN";
+// Nearby hospitals (Google Places Nearby Search)
+async function nearbyHospitalsGoogle({ lat, lng, radiusM = 15000 }) {
+  ensureKey();
 
-  const res = await fetch(`${PLACES_BASE}/places:searchNearby`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Goog-Api-Key": key,
-      // FieldMask REQUIRED in Places API New
-      "X-Goog-FieldMask":
-        "places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.types",
-      "Accept-Language": lang,
-    },
-    body: JSON.stringify({
-      includedTypes: ["hospital"],
-      maxResultCount: max,
-      regionCode: region,
-      locationRestriction: {
-        circle: {
-          center: { latitude: lat, longitude: lng },
-          radius: radiusM,
-        },
+  try {
+    const url = "https://maps.googleapis.com/maps/api/place/nearbysearch/json";
+    const res = await axios.get(url, {
+      params: {
+        key: GOOGLE_PLACES_API_KEY,
+        location: `${lat},${lng}`,
+        radius: radiusM,
+        type: "hospital",
+        language: LANG,
+        region: REGION,
       },
-    }),
-  });
+      timeout: 15000,
+    });
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new ApiError(502, data?.error?.message || "Google Places nearby failed");
+    const status = parseGoogleStatus(res.data);
+    if (!ACCEPTED_STATUSES.has(status)) {
+      throwGoogleApiError("nearbysearch", res.data);
+    }
+
+    const list = (res.data?.results || []).map(normalizePlace);
+
+    // Sort: nearest first (client/server will compute distance also)
+    return list;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throwGoogleHttpError("nearbysearch", err);
   }
-
-  return (data.places || []).map(mapPlace);
 }
 
-/**
- * Google Search hospitals by text query (Places API New)
- * @returns normalized list
- */
-async function searchHospitalsGoogle({ q, lat, lng, max = 40 }) {
-  const key = getKey();
-  const lang = process.env.GOOGLE_PLACES_LANG || "en";
-  const region = process.env.GOOGLE_PLACES_REGION || "IN";
+// Search hospitals by text near location (Text Search)
+async function searchHospitalsGoogle({ q, lat, lng, radiusM = 25000 }) {
+  ensureKey();
 
-  const res = await fetch(`${PLACES_BASE}/places:searchText`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Goog-Api-Key": key,
-      "X-Goog-FieldMask":
-        "places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.types",
-      "Accept-Language": lang,
-    },
-    body: JSON.stringify({
-      textQuery: q,
-      maxResultCount: max,
-      regionCode: region,
-      includedType: "hospital",
-      // bias results near user
-      locationBias: {
-        circle: {
-          center: { latitude: lat, longitude: lng },
-          radius: 30000.0,
-        },
+  try {
+    const url = "https://maps.googleapis.com/maps/api/place/textsearch/json";
+    const res = await axios.get(url, {
+      params: {
+        key: GOOGLE_PLACES_API_KEY,
+        query: q,
+        location: `${lat},${lng}`,
+        radius: radiusM,
+        type: "hospital",
+        language: LANG,
+        region: REGION,
       },
-    }),
-  });
+      timeout: 15000,
+    });
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new ApiError(502, data?.error?.message || "Google Places search failed");
+    const status = parseGoogleStatus(res.data);
+    if (!ACCEPTED_STATUSES.has(status)) {
+      throwGoogleApiError("textsearch", res.data);
+    }
+
+    return (res.data?.results || []).map(normalizePlace);
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throwGoogleHttpError("textsearch", err);
   }
-
-  return (data.places || []).map(mapPlace);
 }
 
 module.exports = { nearbyHospitalsGoogle, searchHospitalsGoogle };

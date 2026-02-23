@@ -1,10 +1,7 @@
 import 'dart:convert';
-import 'package:ambulance_app/screens/patient_placeholder_screen.dart';
 import 'package:ambulance_app/services/auth_api.dart';
 import 'package:ambulance_app/services/session.dart';
 import 'package:flutter/material.dart';
-
-import 'ambulance_selection_screen.dar.dart';
 
 import 'package:ambulance_app/widgets/app_text.dart';
 import 'package:ambulance_app/localization/language_scope.dart';
@@ -45,8 +42,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
   static const Color _secondaryBlue = Color(0xFF0099FF);
   static const Color _accentCyan = Color(0xFF00D4FF);
   static const Color _emergencyRed = Color(0xFFFF3366);
-  static const Color _successGreen = Color(0xFF00CC88);
-  static const Color _warningAmber = Color(0xFFFFAA33);
+  static const Color _warningAmber = Color(0xFFFF3366);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
   static const List<String> _hindiFontFallbacks = <String>[
@@ -172,33 +168,28 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
       setState(() => _isLoading = false);
 
       if (authResult['success']) {
-        final String name = authResult['name'];
         final String role = authResult['role'];
 
-        if (role == "AMBULANCE_STAFF") {
-          // 🚑 Ambulance staff flow
-          _showSuccessAnimation(name, role);
-        } else if (role == "RELATIVE") {
-          // 👤 Patient flow (placeholder for now)
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (_) => PatientPlaceholderScreen(name: name, role: role),
-            ),
-          );
+        if (role == "AMBULANCE_STAFF" || role == "RELATIVE") {
+          // âœ… Login success: close login screen and return to home directly.
+          if (!mounted) {
+            return;
+          }
+          Navigator.of(context).pop(true);
+          return;
         } else {
-          // ❌ Other roles not allowed in mobile app
-          _showSnackBar("Access not allowed for role: $role", _emergencyRed);
+          // âŒ Other roles not allowed in mobile app
+          _showSnackBar("Access not allowed for role: $role", _warningAmber);
         }
       } else {
         _showSnackBar(
           authResult['message'] ?? "Invalid credentials",
-          _emergencyRed,
+          _warningAmber,
         );
       }
     } catch (e) {
       setState(() => _isLoading = false);
-      _showSnackBar('Connection error. Please try again.', _emergencyRed);
+      _showSnackBar(_resolveLoginErrorMessage(e), _warningAmber);
     }
   }
 
@@ -239,207 +230,67 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
     }
   }
 
-  void _showSuccessAnimation(String staffName, String staffRole) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.72),
-      builder: (context) {
-        final useHindiTypography = context.isHindi;
+  String _resolveLoginErrorMessage(Object error) {
+    final bool isHindi = context.isHindi;
+    final raw = error
+        .toString()
+        .replaceFirst(RegExp(r'^Exception:\s*'), '')
+        .trim();
+    final normalized = raw.toLowerCase();
 
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Container(
-            width: 350,
-            padding: const EdgeInsets.all(32),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF00CC88),
-                  Color(0xFF00AA6D),
-                  Color(0xFF008855),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: _successGreen.withOpacity(0.6),
-                  blurRadius: 40,
-                  spreadRadius: 10,
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        Colors.white.withOpacity(0.9),
-                        Colors.white.withOpacity(0.7),
-                      ],
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.check_circle,
-                    size: 60,
-                    color: Color(0xFF00CC88),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                AppText(
-                  useHindiTypography ? 'प्रवेश स्वीकृत' : 'ACCESS GRANTED',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: useHindiTypography ? 0.0 : 1.2,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                AppText(
-                  'Welcome, $staffName!',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                AppText(
-                  'BELLOR Emergency Response System',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: useHindiTypography ? 18 : 16,
-                    fontWeight: useHindiTypography
-                        ? FontWeight.w400
-                        : FontWeight.w500,
-                    height: useHindiTypography ? 1.38 : 1.5,
-                    fontFamily: useHindiTypography
-                        ? 'Noto Sans Devanagari'
-                        : null,
-                    fontFamilyFallback: useHindiTypography
-                        ? const <String>[
-                            'Noto Sans Devanagari',
-                            ..._hindiFontFallbacks,
-                          ]
-                        : null,
-                    letterSpacing: useHindiTypography ? 0.0 : null,
-                    leadingDistribution: useHindiTypography
-                        ? TextLeadingDistribution.proportional
-                        : null,
-                  ),
-                  strutStyle: useHindiTypography
-                      ? const StrutStyle(
-                          fontFamily: 'Noto Sans Devanagari',
-                          fontFamilyFallback: <String>[
-                            'Hind',
-                            'Kohinoor Devanagari',
-                            'Lohit Devanagari',
-                            'Nirmala UI',
-                            'Mangal',
-                            'sans-serif',
-                          ],
-                          height: 1.38,
-                          leading: 0.18,
-                          forceStrutHeight: false,
-                        )
-                      : null,
-                  textHeightBehavior: useHindiTypography
-                      ? const TextHeightBehavior(
-                          applyHeightToFirstAscent: true,
-                          applyHeightToLastDescent: true,
-                          leadingDistribution:
-                              TextLeadingDistribution.proportional,
-                        )
-                      : null,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-                MouseRegion(
-                  onEnter: (_) => setState(() => _isHovering = true),
-                  onExit: (_) => setState(() => _isHovering = false),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    transform: Matrix4.translationValues(
-                      0,
-                      _isHovering ? -3 : 0,
-                      0,
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.pop(context); // Close dialog
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => AmbulanceSelectionScreen(
-                                staffName: staffName,
-                                staffRole: staffRole,
-                              ),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(16),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 32,
-                            vertical: 16,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: _isHovering
-                                  ? const [Colors.white, Color(0xFFE8F5E9)]
-                                  : [
-                                      Colors.white.withOpacity(0.9),
-                                      Colors.white.withOpacity(0.7),
-                                    ],
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              AppText(
-                                'ENTER DASHBOARD',
-                                style: TextStyle(
-                                  color: Color(0xFF00CC88),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              SizedBox(width: 6),
-                              Icon(
-                                Icons.arrow_forward,
-                                color: Color(0xFF00CC88),
-                                size: 20,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+    if (normalized.contains('wrong password')) {
+      return isHindi
+          ? 'पासवर्ड गलत है। फिर से कोशिश करें।'
+          : 'Wrong password. Please try again.';
+    }
+
+    if (normalized.contains('no account found')) {
+      if (normalized.contains('phone')) {
+        return isHindi
+            ? 'फोन नंबर नहीं मिला। जांचकर फिर कोशिश करें।'
+            : 'Phone number not found. Please check and try again.';
+      }
+      if (normalized.contains('email')) {
+        return isHindi
+            ? 'ईमेल नहीं मिला। जांचकर फिर कोशिश करें।'
+            : 'Email not found. Please check and try again.';
+      }
+      return isHindi
+          ? 'फोन या ईमेल नहीं मिला। जांचकर फिर कोशिश करें।'
+          : 'Phone or email not found. Please check and try again.';
+    }
+
+    if (normalized.contains('identifier') && normalized.contains('required')) {
+      return isHindi
+          ? 'कृपया फोन या ईमेल और पासवर्ड भरें।'
+          : 'Please enter phone/email and password.';
+    }
+
+    if (normalized.contains('invalid credentials')) {
+      return isHindi
+          ? 'फोन, ईमेल या पासवर्ड गलत है।'
+          : 'Wrong phone/email or password.';
+    }
+
+    if (normalized.contains('socketexception') ||
+        normalized.contains('failed host lookup') ||
+        normalized.contains('connection') ||
+        normalized.contains('timeout')) {
+      return isHindi
+          ? 'सर्वर से कनेक्ट नहीं हो पाया। कृपया इंटरनेट जांचें।'
+          : 'Unable to connect to server. Please check internet.';
+    }
+
+    if (raw.isNotEmpty) {
+      return raw;
+    }
+
+    return isHindi
+        ? 'लॉगिन नहीं हो पाया। कृपया फिर कोशिश करें।'
+        : 'Login failed. Please try again.';
   }
 
-  void _showSnackBar(String message, Color _) {
+  void _showSnackBar(String message, Color backgroundColor) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -460,16 +311,25 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
             Expanded(
               child: AppText(
                 message,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
+                  letterSpacing: context.isHindi ? 0.0 : null,
+                  height: context.isHindi ? 1.34 : null,
+                  fontFamily: context.isHindi ? 'Hind' : null,
+                  fontFamilyFallback: context.isHindi
+                      ? _hindiFontFallbacks
+                      : null,
+                  leadingDistribution: context.isHindi
+                      ? TextLeadingDistribution.proportional
+                      : null,
                 ),
               ),
             ),
           ],
         ),
-        backgroundColor: _warningAmber,
+        backgroundColor: backgroundColor,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),

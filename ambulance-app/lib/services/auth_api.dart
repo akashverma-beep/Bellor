@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'session.dart';
 
 import '../config/api_constants.dart';
 
@@ -87,6 +86,30 @@ class AuthApi {
     final r = prefs.getString(_kRole);
     if (r == null || r.trim().isEmpty) return null;
     return r;
+  }
+
+  /// ✅ Get saved user name
+  static Future<String?> getUserName() async {
+    final prefs = await SharedPreferences.getInstance();
+    final name = prefs.getString(_kUserName);
+    if (name == null || name.trim().isEmpty) return null;
+    return name.trim();
+  }
+
+  /// ✅ Get saved user id
+  static Future<String?> getUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString(_kUserId);
+    if (userId == null || userId.trim().isEmpty) return null;
+    return userId.trim();
+  }
+
+  /// ✅ Get saved user phone
+  static Future<String?> getUserPhone() async {
+    final prefs = await SharedPreferences.getInstance();
+    final phone = prefs.getString(_kUserPhone);
+    if (phone == null || phone.trim().isEmpty) return null;
+    return phone.trim();
   }
 
   /// ✅ Logout (clear auth keys only)

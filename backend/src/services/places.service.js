@@ -1,90 +1,80 @@
-const { TokenBucket } = require("../utils/rateLimiterSimple");
-const { getCache, setCache } = require("./placesCache.service");
+const { ApiError } = require("../utils/ApiError");
 const { nearbyHospitalsGoogle, searchHospitalsGoogle } = require("../providers/places.google");
 const { nearbyHospitalsOSM, searchHospitalsOSM } = require("../providers/places.osm");
 
-const GOOGLE_BUCKET = new TokenBucket({
-  capacity: Number(process.env.PLACES_GOOGLE_MAX_RPM || 120),
-  refillPerSec: Number(process.env.PLACES_GOOGLE_MAX_RPM || 120) / 60,
-});
+const GOOGLE_FALLBACK_STATUSES = new Set([
+  "REQUEST_DENIED",
+  "PERMISSION_DENIED",
+  "OVER_DAILY_LIMIT",
+  "OVER_QUERY_LIMIT",
+]);
 
-function keyNearby(lat, lng, radiusM) {
-  return `nearby:${lat.toFixed(4)}:${lng.toFixed(4)}:${radiusM}`;
+function providerMode() {
+  const mode = String(process.env.PLACES_PROVIDER || "auto").trim().toLowerCase();
+  return ["google", "osm", "auto"].includes(mode) ? mode : "auto";
 }
-function keySearch(q, lat, lng) {
-  return `search:${q.toLowerCase().trim()}:${lat.toFixed(3)}:${lng.toFixed(3)}`;
+
+function googleStatusFromError(err) {
+  return String(err?.details?.status || "").toUpperCase();
 }
 
-async function nearbyHospitals({ lat, lng, radiusM }) {
-  const ttl = Number(process.env.PLACES_CACHE_TTL_SEC || 86400);
-  const providerMode = (process.env.PLACES_PROVIDER || "auto").toLowerCase();
-  const cacheKey = keyNearby(lat, lng, radiusM);
+function shouldFallbackFromGoogle(err, mode) {
+  if (mode === "auto") return true;
+  if (mode !== "google") return false;
+  return GOOGLE_FALLBACK_STATUSES.has(googleStatusFromError(err));
+}
 
-  // 1) cache check
-  const primary = providerMode === "osm" ? "osm" : "google";
-  const cachedPrimary = await getCache(primary, cacheKey);
-  if (cachedPrimary) return cachedPrimary;
+function compactError(err) {
+  return {
+    message: err?.message || "Unknown error",
+    details: err?.details || null,
+  };
+}
 
-  // 2) provider selection
-  if (providerMode === "osm") {
-    const items = await nearbyHospitalsOSM({ lat, lng, radiusM });
-    await setCache("osm", cacheKey, items, ttl);
-    return items;
+async function nearbyHospitals({ lat, lng, radiusM = 15000 }) {
+  const mode = providerMode();
+
+  if (mode === "osm") {
+    return nearbyHospitalsOSM({ lat, lng, radiusM });
   }
 
-  // google or auto: try google first
   try {
-    if (!GOOGLE_BUCKET.take(1)) throw new Error("Google RPM limit hit");
-    const items = await nearbyHospitalsGoogle({ lat, lng, radiusM });
-    await setCache("google", cacheKey, items, ttl);
-    return items;
-  } catch (e) {
-    if (providerMode === "google") throw e; // strict mode
+    return await nearbyHospitalsGoogle({ lat, lng, radiusM });
+  } catch (googleErr) {
+    if (!shouldFallbackFromGoogle(googleErr, mode)) throw googleErr;
 
-    // auto fallback to OSM
     try {
-      const items = await nearbyHospitalsOSM({ lat, lng, radiusM });
-      await setCache("osm", cacheKey, items, ttl);
-      return items;
-    } catch (e2) {
-      // ✅ do not crash app
-      return [];
+      return await nearbyHospitalsOSM({ lat, lng, radiusM });
+    } catch (osmErr) {
+      if (mode === "google") throw googleErr;
+      throw new ApiError(502, "Places lookup failed on Google and OSM", {
+        primary: compactError(googleErr),
+        fallback: compactError(osmErr),
+      });
     }
   }
 }
 
-async function searchHospitals({ q, lat, lng }) {
-  const ttl = Number(process.env.PLACES_CACHE_TTL_SEC || 86400);
-  const providerMode = (process.env.PLACES_PROVIDER || "auto").toLowerCase();
-  const cacheKey = keySearch(q, lat, lng);
+async function searchHospitals({ q, lat, lng, radiusM = 25000 }) {
+  const mode = providerMode();
 
-  // 1) cache check
-  const primary = providerMode === "osm" ? "osm" : "google";
-  const cachedPrimary = await getCache(primary, cacheKey);
-  if (cachedPrimary) return cachedPrimary;
-
-  if (providerMode === "osm") {
-    const items = await searchHospitalsOSM({ q, lat, lng });
-    await setCache("osm", cacheKey, items, ttl);
-    return items;
+  if (mode === "osm") {
+    return searchHospitalsOSM({ q, lat, lng, radiusM });
   }
 
-  // google or auto
   try {
-    if (!GOOGLE_BUCKET.take(1)) throw new Error("Google RPM limit hit");
-    const items = await searchHospitalsGoogle({ q, lat, lng });
-    await setCache("google", cacheKey, items, ttl);
-    return items;
-  } catch (e) {
-    if (providerMode === "google") throw e;
+    return await searchHospitalsGoogle({ q, lat, lng, radiusM });
+  } catch (googleErr) {
+    if (!shouldFallbackFromGoogle(googleErr, mode)) throw googleErr;
 
-    // auto fallback to OSM
     try {
-      const items = await searchHospitalsOSM({ q, lat, lng });
-      await setCache("osm", cacheKey, items, ttl);
-      return items;
-    } catch (e2) {
-      return [];
+      return await searchHospitalsOSM({ q, lat, lng, radiusM });
+    } catch (osmErr) {
+      if (mode === "google") throw googleErr;
+      throw new ApiError(502, "Places search failed on Google and OSM", {
+        primary: compactError(googleErr),
+        fallback: compactError(osmErr),
+      });
     }
   }
 }

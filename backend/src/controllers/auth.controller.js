@@ -225,10 +225,17 @@ async function login(req, res, next) {
       where: isEmail ? { email: ident } : { phone: ident },
     });
 
-    if (!user) throw new ApiError(401, "Invalid credentials");
+    if (!user) {
+      throw new ApiError(
+        404,
+        isEmail
+          ? "No account found with this email"
+          : "No account found with this phone number"
+      );
+    }
 
     const ok = await user.verifyPassword(password);
-    if (!ok) throw new ApiError(401, "Invalid credentials");
+    if (!ok) throw new ApiError(401, "Wrong password");
 
     const token = signToken({ id: user.id, role: user.role });
 
@@ -408,4 +415,3 @@ async function me(req, res) {
 }
 
 module.exports = { register, login, me };
-
