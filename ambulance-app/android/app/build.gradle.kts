@@ -35,8 +35,15 @@ fun nonBlank(value: String?): String? = value?.trim()?.takeIf { it.isNotEmpty() 
 val mapsApiKey =
     nonBlank(localProperties.getProperty("MAPS_API_KEY"))
         ?: nonBlank(System.getenv("MAPS_API_KEY"))
-        ?: nonBlank(readDotEnvValue(rootProject.file("../../backend/.env"), "GOOGLE_PLACES_API_KEY"))
+        ?: nonBlank(readDotEnvValue(rootProject.file("../../backend/.env"), "GOOGLE_MAPS_ANDROID_API_KEY"))
         ?: ""
+
+if (mapsApiKey.isBlank()) {
+    logger.warn(
+        "MAPS_API_KEY missing. Set MAPS_API_KEY in android/local.properties or " +
+            "GOOGLE_MAPS_ANDROID_API_KEY in backend/.env."
+    )
+}
 
 android {
     namespace = "com.example.ambulance_app"

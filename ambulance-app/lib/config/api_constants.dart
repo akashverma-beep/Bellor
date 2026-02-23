@@ -1,8 +1,8 @@
 class ApiConstants {
   ApiConstants._();
 
-  // static const String baseUrl = "http://192.168.68.102:5000";
-  static const String baseUrl = "http://192.168.1.8:5000";
+  static const String baseUrl = "http://192.168.68.102:5000";
+  // static const String baseUrl = "http://192.168.1.8:5000";
 
   // Example endpoints
   static const String login = "$baseUrl/api/auth/login";

@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:geolocator/geolocator.dart';
 
 import '../services/trip_api.dart';
 
@@ -28,18 +27,23 @@ class NavigationSimulationScreen extends StatefulWidget {
       _NavigationSimulationScreenState();
 }
 
-class _NavigationSimulationScreenState
-    extends State<NavigationSimulationScreen> with TickerProviderStateMixin {
+class _NavigationSimulationScreenState extends State<NavigationSimulationScreen>
+    with TickerProviderStateMixin {
   GoogleMapController? _mapController;
   bool _mapReady = false;
   bool _disposed = false;
   bool _isTickInFlight = false;
   bool _showZoomControls = false;
+  int _pulseFrameSkipCounter = 0;
+
+  static const Duration _movementTick = Duration(milliseconds: 350);
 
   LatLng? _currentPosition;
   final List<LatLng> _routePoints = [];
   Timer? _movementTimer;
   int _routeIndex = 0;
+  double _segmentProgress = 0.0;
+  double _completedDistanceKm = 0.0;
 
   Duration _estimatedTimeRemaining = Duration.zero;
   double _totalDistanceKm = 0;
@@ -62,10 +66,18 @@ class _NavigationSimulationScreenState
       duration: const Duration(milliseconds: 1500),
       vsync: this,
     )..repeat(reverse: true);
-    
+
     _pulseAnimationValue = Tween<double>(begin: 0.8, end: 1.2).animate(
       CurvedAnimation(parent: _pulseAnimation, curve: Curves.easeInOut),
     );
+
+    // Keep pulse updates lightweight while still visibly animated.
+    _pulseAnimation.addListener(() {
+      if (!mounted || _disposed || !_mapReady) return;
+      _pulseFrameSkipCounter = (_pulseFrameSkipCounter + 1) % 4;
+      if (_pulseFrameSkipCounter != 0) return;
+      setState(() {});
+    });
   }
 
   @override
@@ -99,8 +111,10 @@ class _NavigationSimulationScreenState
       hospital.latitude,
       hospital.longitude,
     );
+    _completedDistanceKm = 0.0;
+    _segmentProgress = 0.0;
     _distanceCoveredKm = 0;
-    _progressValue = 0.0;
+    _progressValue = _totalDistanceKm <= 0 ? 1.0 : 0.0;
     _updateEtaFromRemainingDistance(_totalDistanceKm);
 
     if (mounted) setState(() {});
@@ -120,7 +134,7 @@ class _NavigationSimulationScreenState
 
     final steps = (directKm * 15).round().clamp(30, 150).toInt();
     final points = <LatLng>[];
-    
+
     // Add some curve to make route look natural
     for (int i = 0; i <= steps; i++) {
       final t = i / steps;
@@ -140,10 +154,10 @@ class _NavigationSimulationScreenState
     _movementTimer?.cancel();
     if (_routePoints.length < 2) return;
 
-    _movementTimer = Timer.periodic(const Duration(milliseconds: 2000), (timer) async {
+    _movementTimer = Timer.periodic(_movementTick, (timer) async {
       if (_isTickInFlight) return;
       _isTickInFlight = true;
-      
+
       try {
         if (_disposed || !mounted) return;
         if (_routeIndex >= _routePoints.length - 1) {
@@ -154,9 +168,6 @@ class _NavigationSimulationScreenState
         final currentPoint = _routePoints[_routeIndex];
         final nextPoint = _routePoints[_routeIndex + 1];
 
-        // Realistic speed variation
-        _speedKmh = 35 + Random().nextDouble() * 25; // 35-60 km/h
-        
         final segmentKm = _calculateDistance(
           currentPoint.latitude,
           currentPoint.longitude,
@@ -164,34 +175,62 @@ class _NavigationSimulationScreenState
           nextPoint.longitude,
         );
 
+        if (_segmentProgress == 0.0) {
+          _speedKmh = 35 + Random().nextDouble() * 25; // 35-60 km/h
+        }
+
+        final tickHours = _movementTick.inMilliseconds / 3600000.0;
+        final progressDelta = segmentKm <= 0
+            ? 1.0
+            : (_speedKmh * tickHours) / segmentKm;
+        final nextProgress = (_segmentProgress + progressDelta).clamp(0.0, 1.0);
+        final interpolatedPoint = _interpolateLatLng(
+          currentPoint,
+          nextPoint,
+          nextProgress,
+        );
+
+        final coveredKm = _completedDistanceKm + (segmentKm * nextProgress);
+        final safeCoveredKm = min(_totalDistanceKm, coveredKm);
+        final remainingKm = max(0.0, _totalDistanceKm - safeCoveredKm);
+
         if (_disposed || !mounted) return;
-        
+
         setState(() {
-          _currentPosition = nextPoint;
-          _distanceCoveredKm = min(
-            _totalDistanceKm,
-            _distanceCoveredKm + segmentKm,
-          );
-          _progressValue = (_distanceCoveredKm / _totalDistanceKm).clamp(0.0, 1.0);
-          
-          final remainingKm = max(0.0, _totalDistanceKm - _distanceCoveredKm);
+          _segmentProgress = nextProgress;
+          _currentPosition = interpolatedPoint;
+          _distanceCoveredKm = safeCoveredKm;
+          _progressValue = _totalDistanceKm <= 0
+              ? 1.0
+              : (_distanceCoveredKm / _totalDistanceKm).clamp(0.0, 1.0);
           _updateEtaFromRemainingDistance(remainingKm);
         });
 
-        await _pushGpsSafe(nextPoint.latitude, nextPoint.longitude);
-
         if (_mapReady && !_disposed) {
-          // Smooth camera animation
-          _mapController?.animateCamera(
-            CameraUpdate.newLatLngZoom(nextPoint, 16.5),
-          );
+          _mapController?.moveCamera(CameraUpdate.newLatLng(interpolatedPoint));
         }
 
-        _routeIndex++;
+        if (nextProgress >= 1.0) {
+          _completedDistanceKm = min(
+            _totalDistanceKm,
+            _completedDistanceKm + segmentKm,
+          );
+          _segmentProgress = 0.0;
+          _routeIndex++;
+          await _pushGpsSafe(nextPoint.latitude, nextPoint.longitude);
+        }
       } finally {
         _isTickInFlight = false;
       }
     });
+  }
+
+  LatLng _interpolateLatLng(LatLng start, LatLng end, double t) {
+    final clampedT = t.clamp(0.0, 1.0);
+    return LatLng(
+      start.latitude + (end.latitude - start.latitude) * clampedT,
+      start.longitude + (end.longitude - start.longitude) * clampedT,
+    );
   }
 
   Future<void> _pushGpsSafe(double lat, double lng) async {
@@ -223,7 +262,8 @@ class _NavigationSimulationScreenState
     final dLat = _degToRad(lat2 - lat1);
     final dLon = _degToRad(lon2 - lon1);
 
-    final a = sin(dLat / 2) * sin(dLat / 2) +
+    final a =
+        sin(dLat / 2) * sin(dLat / 2) +
         cos(_degToRad(lat1)) *
             cos(_degToRad(lat2)) *
             sin(dLon / 2) *
@@ -292,18 +332,12 @@ class _NavigationSimulationScreenState
             const SizedBox(height: 20),
             const Text(
               'Destination Reached!',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
               'Ambulance has arrived at the hospital',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade600,
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
             ),
             const SizedBox(height: 24),
             SizedBox(
@@ -323,10 +357,7 @@ class _NavigationSimulationScreenState
                 ),
                 child: const Text(
                   'Complete Trip',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -379,18 +410,12 @@ class _NavigationSimulationScreenState
               const SizedBox(height: 24),
               const Text(
                 'Preparing Route',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               Text(
                 'Calculating best path to hospital...',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey.shade600,
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
               ),
             ],
           ),
@@ -399,7 +424,13 @@ class _NavigationSimulationScreenState
     }
 
     final coveredCount = (_routeIndex + 1).clamp(1, _routePoints.length);
-    final coveredRoute = _routePoints.sublist(0, coveredCount);
+    final coveredRoute = List<LatLng>.from(
+      _routePoints.sublist(0, coveredCount),
+    );
+    if (_currentPosition != null &&
+        (coveredRoute.isEmpty || coveredRoute.last != _currentPosition)) {
+      coveredRoute.add(_currentPosition!);
+    }
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -527,6 +558,16 @@ class _NavigationSimulationScreenState
                 width: 6,
               ),
             },
+            circles: {
+              Circle(
+                circleId: const CircleId('ambulance_pulse'),
+                center: _currentPosition!,
+                radius: 48 * _pulseAnimationValue.value,
+                fillColor: Colors.red.withOpacity(0.14),
+                strokeColor: Colors.red.withOpacity(0.32),
+                strokeWidth: 2,
+              ),
+            },
           ),
 
           // Zoom controls (optional)
@@ -539,9 +580,7 @@ class _NavigationSimulationScreenState
                   FloatingActionButton.small(
                     heroTag: 'zoom_in',
                     onPressed: () {
-                      _mapController?.animateCamera(
-                        CameraUpdate.zoomIn(),
-                      );
+                      _mapController?.animateCamera(CameraUpdate.zoomIn());
                     },
                     backgroundColor: Colors.white,
                     foregroundColor: Colors.red.shade600,
@@ -552,9 +591,7 @@ class _NavigationSimulationScreenState
                   FloatingActionButton.small(
                     heroTag: 'zoom_out',
                     onPressed: () {
-                      _mapController?.animateCamera(
-                        CameraUpdate.zoomOut(),
-                      );
+                      _mapController?.animateCamera(CameraUpdate.zoomOut());
                     },
                     backgroundColor: Colors.white,
                     foregroundColor: Colors.red.shade600,
@@ -650,7 +687,7 @@ class _NavigationSimulationScreenState
                             ],
                           ),
                         ),
-                        
+
                         // Speed
                         Expanded(
                           child: Row(
@@ -693,9 +730,9 @@ class _NavigationSimulationScreenState
                       ],
                     ),
                   ),
-                  
+
                   Divider(height: 1, color: Colors.grey.shade200),
-                  
+
                   // Distance info
                   Padding(
                     padding: const EdgeInsets.all(16),
@@ -737,7 +774,7 @@ class _NavigationSimulationScreenState
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    '• ${_distanceCoveredKm.toStringAsFixed(1)} km covered',
+                                    '| ${_distanceCoveredKm.toStringAsFixed(1)} km covered',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: Colors.grey.shade600,
@@ -750,9 +787,9 @@ class _NavigationSimulationScreenState
                                 value: _progressValue,
                                 backgroundColor: Colors.grey.shade200,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  _progressValue > 0.8 
-                                    ? Colors.green 
-                                    : Colors.orange,
+                                  _progressValue > 0.8
+                                      ? Colors.green
+                                      : Colors.orange,
                                 ),
                                 minHeight: 6,
                                 borderRadius: BorderRadius.circular(3),
@@ -829,9 +866,9 @@ class _NavigationSimulationScreenState
                       ],
                     ),
                   ),
-                  
+
                   Divider(height: 1, color: Colors.grey.shade200),
-                  
+
                   // Drop
                   Padding(
                     padding: const EdgeInsets.all(16),
@@ -884,22 +921,24 @@ class _NavigationSimulationScreenState
   }
 
   double _calculateBearing() {
-    if (_routeIndex >= _routePoints.length - 1) return 0;
-    
-    final current = _routePoints[_routeIndex];
+    if (_currentPosition == null || _routeIndex >= _routePoints.length - 1) {
+      return 0;
+    }
+
+    final current = _currentPosition!;
     final next = _routePoints[_routeIndex + 1];
-    
+
     final lat1 = _degToRad(current.latitude);
     final lon1 = _degToRad(current.longitude);
     final lat2 = _degToRad(next.latitude);
     final lon2 = _degToRad(next.longitude);
-    
+
     final dLon = lon2 - lon1;
-    
+
     final y = sin(dLon) * cos(lat2);
     final x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon);
     var bearing = atan2(y, x);
-    
+
     bearing = _radToDeg(bearing);
     return (bearing + 360) % 360;
   }
