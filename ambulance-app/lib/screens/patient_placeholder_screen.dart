@@ -635,7 +635,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             onTap: () {
                               Navigator.pop(context);
                               _showSnackBar(
-                                'âœ“ Patient details updated successfully',
+                                '✓ Patient details updated successfully',
                                 _successGreen,
                               );
                             },
@@ -1038,12 +1038,12 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             final normalized = severity.toUpperCase();
                             if (normalized == 'RED') {
                               return context.isHindi
-                                  ? 'à¤—à¤‚à¤­à¥€à¤°'
+                                  ? 'गंभीर'
                                   : 'CRITICAL';
                             }
                             if (normalized == 'GREEN') {
                               return context.isHindi
-                                  ? 'à¤¸à¤¾à¤®à¤¾à¤¨à¥à¤¯'
+                                  ? 'सामान्य'
                                   : 'NORMAL';
                             }
                             return severity.isEmpty ? 'EMERGENCY' : severity;

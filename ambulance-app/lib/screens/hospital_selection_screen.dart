@@ -776,9 +776,9 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     }
     switch (normalized) {
       case 'GREEN':
-        return 'à¤¸à¤¾à¤®à¤¾à¤¨à¥à¤¯';
+        return 'सामान्य';
       case 'RED':
-        return 'à¤—à¤‚à¤­à¥€à¤°';
+        return 'गंभीर';
       default:
         return emergencyType;
     }
