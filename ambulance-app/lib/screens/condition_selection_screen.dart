@@ -301,9 +301,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     }
     switch (normalized) {
       case 'RED':
-        return 'à¤—à¤‚à¤­à¥€à¤°';
+        return 'गंभीर';
       case 'GREEN':
-        return 'à¤¸à¤¾à¤®à¤¾à¤¨à¥à¤¯';
+        return 'सामान्य';
       default:
         return widget.emergencyType;
     }
@@ -1020,7 +1020,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                             const SizedBox(height: 16),
                             _buildTextField(
                               controller: _ageController,
-                              label: context.isHindi ? 'à¤†à¤¯à¥' : 'Age',
+                              label: context.isHindi ? 'आयु' : 'Age',
                               hintText: context.tr('Age in years'),
                               icon: Icons.cake_outlined,
                               keyboardType: TextInputType.number,
@@ -1045,7 +1045,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                             Expanded(
                               child: _buildTextField(
                                 controller: _ageController,
-                                label: context.isHindi ? 'à¤†à¤¯à¥' : 'Age',
+                                label: context.isHindi ? 'आयु' : 'Age',
                                 hintText: context.tr('Age in years'),
                                 icon: Icons.cake_outlined,
                                 keyboardType: TextInputType.number,
@@ -1064,7 +1064,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppText(
-                        context.isHindi ? 'à¤²à¤¿à¤‚à¤—' : 'Gender',
+                        context.isHindi ? 'लिंग' : 'Gender',
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.8),
                           fontSize: 14,
@@ -1090,7 +1090,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   _buildTextField(
                     controller: _symptomsController,
                     label: context.isHindi
-                        ? 'à¤²à¤•à¥à¤·à¤£/à¤¨à¥‹à¤Ÿà¥à¤¸'
+                        ? 'लक्षण/नोट्स'
                         : 'Symptoms/Notes',
                     hintText: context.tr('Brief description of symptoms'),
                     icon: Icons.notes_outlined,

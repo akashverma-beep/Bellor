@@ -474,8 +474,8 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
             : 'Trip Summary';
         final emergencyLabel = isHindi
             ? (widget.emergencyType.toUpperCase() == 'RED'
-                  ? 'à¤—à¤‚à¤­à¥€à¤°'
-                  : 'à¤¸à¤¾à¤®à¤¾à¤¨à¥à¤¯')
+                  ? 'गंभीर'
+                  : 'सामान्य')
             : (widget.emergencyType.toUpperCase() == 'RED'
                   ? 'CRITICAL'
                   : 'NORMAL');

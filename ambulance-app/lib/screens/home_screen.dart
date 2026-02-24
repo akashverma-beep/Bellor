@@ -1,4 +1,5 @@
-import 'dart:async';
+﻿import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -70,6 +71,8 @@ class _HomeScreenState extends State<HomeScreen>
     'Mangal',
     'sans-serif',
   ];
+  static const String _aboutHindiFontFamily = 'Hind';
+  static const List<String> _aboutHindiFontFallbacks = _hindiFontFallbacks;
   static const int _supportEmailInitialLoop = 2000;
   static const int _helplineInitialLoop = 3000;
   static const List<String> _supportEmails = <String>[
@@ -82,7 +85,7 @@ class _HomeScreenState extends State<HomeScreen>
   ];
 
   // Text strings based on language
-  String get _title => 'BELLOR Emergency Medical Services';
+  String get _title => 'BELLOR EMERGENCY SYSTEM';
   String get _helplineText => 'Emergency Helpline No.';
   String get _languagesText => 'Languages Supported';
   String get _languages => 'English and Hindi';
@@ -302,6 +305,20 @@ class _HomeScreenState extends State<HomeScreen>
       letterSpacing: 0.0,
       leadingDistribution: TextLeadingDistribution.proportional,
     ).copyWith(fontFamilyFallback: _hindiFontFallbacks);
+  }
+
+  TextStyle _aboutHindiTextDefaults() {
+    if (!_isHindi) {
+      return TextStyle(color: _textPrimary);
+    }
+
+    return TextStyle(
+      fontFamily: _aboutHindiFontFamily,
+      color: _textPrimary,
+      height: 1.32,
+      letterSpacing: 0.0,
+      leadingDistribution: TextLeadingDistribution.proportional,
+    ).copyWith(fontFamilyFallback: _aboutHindiFontFallbacks);
   }
 
   TextStyle _bottomNavLabelStyle({required bool isSelected}) {
@@ -993,17 +1010,8 @@ class _HomeScreenState extends State<HomeScreen>
         _SettingsItemData(
           icon: Icons.info_outline_rounded,
           titleEn: 'About App',
+          action: _SettingsItemAction.openAboutApp,
           titleHi: 'ऐप के बारे में',
-        ),
-        _SettingsItemData(
-          icon: Icons.quiz_outlined,
-          titleEn: 'FAQ',
-          titleHi: 'सामान्य प्रश्न',
-        ),
-        _SettingsItemData(
-          icon: Icons.chat_bubble_outline_rounded,
-          titleEn: 'Chatbot',
-          titleHi: 'चैटबॉट',
         ),
         _SettingsItemData(
           icon: Icons.ondemand_video_outlined,
@@ -1011,14 +1019,10 @@ class _HomeScreenState extends State<HomeScreen>
           titleHi: 'वीडियो',
         ),
         _SettingsItemData(
-          icon: Icons.description_outlined,
-          titleEn: 'Important Documents',
-          titleHi: 'महत्वपूर्ण दस्तावेज',
-        ),
-        _SettingsItemData(
           icon: Icons.menu_book_outlined,
           titleEn: 'App Guide',
           titleHi: 'ऐप गाइड',
+          action: _SettingsItemAction.openAppGuide,
         ),
       ],
     ),
@@ -1045,31 +1049,31 @@ class _HomeScreenState extends State<HomeScreen>
         _SettingsItemData(
           icon: Icons.facebook_rounded,
           titleEn: 'Bellor on Facebook',
-          titleHi: 'फेसबुक पर Bellor',
+          titleHi: 'फेसबुक पर बेलोर',
           iconColor: Color(0xFF1877F2),
         ),
         _SettingsItemData(
           icon: Icons.flutter_dash_rounded,
           titleEn: 'Bellor on X',
-          titleHi: 'X पर Bellor',
+          titleHi: 'एक्स पर बेलोर',
           iconColor: Color(0xFF1F2937),
         ),
         _SettingsItemData(
           icon: Icons.ondemand_video_rounded,
           titleEn: 'Bellor Channel on YouTube',
-          titleHi: 'YouTube पर Bellor चैनल',
+          titleHi: 'यूट्यूब पर बेलोर चैनल',
           iconColor: Color(0xFFFF0033),
         ),
         _SettingsItemData(
           icon: Icons.camera_alt_outlined,
           titleEn: 'Bellor on Instagram',
-          titleHi: 'Instagram पर Bellor',
+          titleHi: 'इंस्टाग्राम पर बेलोर',
           iconColor: Color(0xFFE1306C),
         ),
         _SettingsItemData(
           icon: Icons.work_outline_rounded,
           titleEn: 'Bellor on LinkedIn',
-          titleHi: 'LinkedIn पर Bellor',
+          titleHi: 'लिंक्डइन पर बेलोर',
           iconColor: Color(0xFF0A66C2),
         ),
       ],
@@ -1219,6 +1223,12 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         );
         break;
+      case _SettingsItemAction.openAboutApp:
+        _openAboutAppScreen();
+        break;
+      case _SettingsItemAction.openAppGuide:
+        _openAppGuideScreen();
+        break;
       case _SettingsItemAction.comingSoon:
         _showSettingsMessage(
           _text(
@@ -1228,6 +1238,462 @@ class _HomeScreenState extends State<HomeScreen>
         );
         break;
     }
+  }
+
+  void _openAppGuideScreen() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _AppGuideScreen(
+          isHindi: _isHindi,
+          isDarkTheme: _isDarkTheme,
+          primaryBlue: _primaryBlue,
+        ),
+      ),
+    );
+  }
+
+  List<_AboutAppSectionData> get _aboutAppSections => <_AboutAppSectionData>[
+    _AboutAppSectionData(
+      icon: Icons.info_outline_rounded,
+      titleEn: '1. App Overview',
+      titleHi: '1. ऐप परिचय',
+      summaryEn:
+          'Bellor helps users access emergency medical transport quickly.',
+      summaryHi:
+          'बेलोर उपयोगकर्ताओं को आपातकालीन चिकित्सा परिवहन तक तेजी से पहुंच देता है।',
+      detailsEn:
+          'Bellor Emergency System is built to reduce response time and keep communication clear from request creation to hospital handover.',
+      detailsHi:
+          'बेलोर आपातकालीन सेवा तंत्र को इस तरह बनाया गया है कि अनुरोध बनने से लेकर अस्पताल हैंडओवर तक प्रतिक्रिया समय कम रहे और संचार स्पष्ट बना रहे।',
+      pointsEn: <String>[
+        'Single app for ambulance request, support details, and emergency communication.',
+        'Designed for patients, attendants, and ambulance operations staff.',
+        'Simple interface for urgent situations where every second matters.',
+      ],
+      pointsHi: <String>[
+        'एम्बुलेंस अनुरोध, सहायता विवरण और आपातकालीन संचार के लिए एकीकृत ऐप।',
+        'रोगियों, परिजनों और एम्बुलेंस संचालन स्टाफ के लिए उपयुक्त डिज़ाइन।',
+        'आपात स्थिति में तेज निर्णय के लिए सरल और स्पष्ट इंटरफ़ेस।',
+      ],
+      initiallyExpanded: true,
+    ),
+    _AboutAppSectionData(
+      icon: Icons.local_hospital_outlined,
+      titleEn: '2. Core Services',
+      titleHi: '2. मुख्य सेवाएं',
+      summaryEn: 'Emergency ambulance, medical support, and 24x7 helpline.',
+      summaryHi: 'आपात एम्बुलेंस, चिकित्सा सहायता और 24 घंटे, 7 दिन हेल्पलाइन।',
+      detailsEn:
+          'The home dashboard highlights the most important emergency services so users can reach help with minimal steps.',
+      detailsHi:
+          'होम डैशबोर्ड पर सबसे महत्वपूर्ण आपात सेवाओं को प्राथमिकता दी गई है, ताकि उपयोगकर्ता न्यूनतम चरणों में सहायता तक पहुंच सकें।',
+      pointsEn: <String>[
+        'Emergency Ambulance support for critical situations.',
+        'Medical Support guidance for faster decision-making.',
+        '24x7 helpline access for immediate coordination.',
+      ],
+      pointsHi: <String>[
+        'गंभीर परिस्थितियों के लिए आपात एम्बुलेंस सहायता।',
+        'तेजी से निर्णय लेने के लिए चिकित्सा मार्गदर्शन।',
+        'तुरंत समन्वय के लिए 24 घंटे, 7 दिन हेल्पलाइन उपलब्धता।',
+      ],
+    ),
+    _AboutAppSectionData(
+      icon: Icons.route_rounded,
+      titleEn: '3. Emergency Request Flow',
+      titleHi: '3. आपात अनुरोध प्रक्रिया',
+      summaryEn: 'Clear request-to-dispatch workflow for better response.',
+      summaryHi: 'बेहतर प्रतिक्रिया के लिए स्पष्ट अनुरोध से प्रेषण प्रक्रिया।',
+      detailsEn:
+          'Bellor standardizes emergency handling so the user journey remains predictable and trackable.',
+      detailsHi:
+          'बेलोर आपातकालीन प्रबंधन को मानकीकृत करता है, ताकि उपयोगकर्ता की पूरी यात्रा पूर्वानुमेय और ट्रैक करने योग्य बनी रहे।',
+      pointsEn: <String>[
+        'Create request with patient and location details.',
+        'Ambulance team receives assignment and prepares dispatch.',
+        'Coordination continues until patient handover is completed.',
+      ],
+      pointsHi: <String>[
+        'रोगी और स्थान विवरण के साथ अनुरोध दर्ज किया जाता है।',
+        'एम्बुलेंस टीम को असाइनमेंट मिलता है और डिस्पैच की तैयारी होती है।',
+        'रोगी हैंडओवर पूरा होने तक समन्वय जारी रहता है।',
+      ],
+    ),
+    _AboutAppSectionData(
+      icon: Icons.badge_outlined,
+      titleEn: '4. Ambulance Staff Tools',
+      titleHi: '4. एम्बुलेंस स्टाफ उपकरण',
+      summaryEn: 'Dedicated staff login and operational access.',
+      summaryHi: 'समर्पित स्टाफ लॉगिन और संचालन संबंधी एक्सेस।',
+      detailsEn:
+          'Bellor includes account and role-aware flows so authorized staff can quickly move from login to ambulance actions.',
+      detailsHi:
+          'बेलोर में अकाउंट और भूमिका-आधारित फ्लो शामिल हैं, जिससे अधिकृत स्टाफ लॉगिन के बाद तेजी से एम्बुलेंस ऑपरेशन शुरू कर सके।',
+      pointsEn: <String>[
+        'Secure login for ambulance staff accounts.',
+        'Role-specific account information and quick actions.',
+        'Faster navigation to operational ambulance screens.',
+      ],
+      pointsHi: <String>[
+        'एम्बुलेंस स्टाफ अकाउंट के लिए सुरक्षित लॉगिन।',
+        'भूमिका-विशिष्ट अकाउंट जानकारी और त्वरित कार्य विकल्प।',
+        'संचालन स्क्रीन तक तेज और सरल नेविगेशन।',
+      ],
+    ),
+    _AboutAppSectionData(
+      icon: Icons.privacy_tip_outlined,
+      titleEn: '5. Safety and Privacy',
+      titleHi: '5. सुरक्षा और गोपनीयता',
+      summaryEn: 'Essential data handling with responsible usage practices.',
+      summaryHi: 'जिम्मेदार उपयोग के साथ आवश्यक डेटा प्रबंधन।',
+      detailsEn:
+          'The app is designed to use only important operational details required for emergency support and account functionality.',
+      detailsHi:
+          'यह ऐप आपात सहायता और अकाउंट कार्यक्षमता के लिए केवल जरूरी संचालन संबंधी जानकारी का उपयोग करने के उद्देश्य से बनाया गया है।',
+      pointsEn: <String>[
+        'User profile details are shown only in authenticated account flows.',
+        'Session controls are available through login and logout actions.',
+        'Users should avoid sharing sensitive credentials with anyone.',
+      ],
+      pointsHi: <String>[
+        'उपयोगकर्ता प्रोफ़ाइल विवरण केवल प्रमाणित अकाउंट फ्लो में दिखाए जाते हैं।',
+        'सेशन नियंत्रण लॉगिन और लॉगआउट क्रियाओं से संचालित होते हैं।',
+        'संवेदनशील क्रेडेंशियल किसी के साथ साझा न करें।',
+      ],
+    ),
+    _AboutAppSectionData(
+      icon: Icons.support_agent_outlined,
+      titleEn: '6. Support and Contact',
+      titleHi: '6. सहायता और संपर्क',
+      summaryEn: 'Help channels for emergencies, feedback, and assistance.',
+      summaryHi: 'आपात स्थिति, फीडबैक और सहायता के लिए मदद चैनल।',
+      detailsEn:
+          'Bellor offers multiple communication paths so users can quickly reach the right support point.',
+      detailsHi:
+          'बेलोर कई संचार विकल्प उपलब्ध कराता है, ताकि उपयोगकर्ता सही सहायता बिंदु तक जल्दी पहुंच सकें।',
+      pointsEn: <String>[
+        'Emergency helpline: ${_helplineNumbers.join(' / ')}',
+        'Email support: ${_supportEmails.join(', ')}',
+        'Settings section includes app videos and app guidance options.',
+      ],
+      pointsHi: <String>[
+        'आपातकालीन हेल्पलाइन: ${_helplineNumbers.join(' / ')}',
+        'ईमेल सहायता: ${_supportEmails.join(', ')}',
+        'सेटिंग्स अनुभाग में ऐप वीडियो और ऐप गाइड उपलब्ध हैं।',
+      ],
+    ),
+    _AboutAppSectionData(
+      icon: Icons.upcoming_outlined,
+      titleEn: '7. Improvement Roadmap',
+      titleHi: '7. सुधार रोडमैप',
+      summaryEn: 'Continuous updates to improve reliability and coverage.',
+      summaryHi: 'विश्वसनीयता और सेवा कवरेज बढ़ाने के लिए निरंतर अपडेट।',
+      detailsEn:
+          'The product direction focuses on stronger emergency workflows, clearer communication, and broader operational readiness.',
+      detailsHi:
+          'उत्पाद दिशा का फोकस मजबूत आपातकालीन वर्कफ़्लो, स्पष्ट संचार और बेहतर संचालन तैयारी पर है।',
+      pointsEn: <String>[
+        'Improved response coordination and user guidance.',
+        'More informative help content and training resources.',
+        'Better system stability with regular app enhancements.',
+      ],
+      pointsHi: <String>[
+        'प्रतिक्रिया समन्वय और उपयोगकर्ता मार्गदर्शन को और बेहतर बनाना।',
+        'अधिक उपयोगी सहायता सामग्री और प्रशिक्षण संसाधन प्रदान करना।',
+        'नियमित सुधारों के साथ सिस्टम स्थिरता बढ़ाना।',
+      ],
+    ),
+  ];
+
+  void _openAboutAppScreen() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) {
+          return Scaffold(
+            backgroundColor: _screenBg,
+            appBar: AppBar(
+              elevation: 0,
+              backgroundColor: _surfaceCard.withOpacity(
+                _isDarkTheme ? 0.95 : 1,
+              ),
+              foregroundColor: _textPrimary,
+              title: AppText(
+                _text(en: 'About Bellor', hi: 'बेलोर ऐप विवरण'),
+                style: TextStyle(
+                  color: _textPrimary,
+                  fontWeight: _isHindi ? FontWeight.w600 : FontWeight.w700,
+                  fontSize: _isHindi ? 20 : 20,
+                  letterSpacing: _isHindi ? 0.0 : null,
+                  height: _isHindi ? 1.26 : null,
+                  fontFamily: _isHindi ? _aboutHindiFontFamily : null,
+                  fontFamilyFallback: _isHindi
+                      ? _aboutHindiFontFallbacks
+                      : null,
+                ),
+              ),
+            ),
+            body: DefaultTextStyle.merge(
+              style: _aboutHindiTextDefaults(),
+              child: Stack(
+                children: [
+                  _buildBackground(),
+                  SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildAboutAppIntroCard(),
+                        const SizedBox(height: 14),
+                        ..._aboutAppSections.map(_buildAboutAppSectionCard),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildAboutAppIntroCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _headerGradient,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: _shadowColor.withOpacity(_isDarkTheme ? 0.35 : 0.25),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText(
+            _text(
+              en: 'BELLOR EMERGENCY SYSTEM',
+              hi: 'बेलोर आपातकालीन सेवा तंत्र',
+            ),
+            style: TextStyle(
+              fontSize: _isHindi ? 20 : 21,
+              color: Colors.white,
+              fontWeight: _isHindi ? FontWeight.w400 : FontWeight.w600,
+              letterSpacing: 0.0,
+              height: _isHindi ? 1.3 : 1.22,
+              fontFamily: _isHindi ? 'Noto Sans Devanagari' : null,
+              fontFamilyFallback: _isHindi
+                  ? const <String>['Noto Sans Devanagari']
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 8),
+          AppText(
+            _text(
+              en: 'Fast, reliable and user-focused emergency support platform.',
+              hi: 'तेज़, भरोसेमंद और उपयोगकर्ता-केंद्रित आपातकालीन सहायता प्लेटफ़ॉर्म।',
+            ),
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.92),
+              fontSize: 13,
+              fontWeight: _isHindi ? FontWeight.w500 : FontWeight.w500,
+              height: _isHindi ? 1.36 : 1.32,
+              letterSpacing: 0.0,
+              fontFamily: _isHindi ? _aboutHindiFontFamily : null,
+              fontFamilyFallback: _isHindi ? _aboutHindiFontFallbacks : null,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _buildAboutAppTag(
+                _text(
+                  en: '24x7 Emergency Ready',
+                  hi: '24 घंटे, 7 दिन आपात तैयारी',
+                ),
+              ),
+              _buildAboutAppTag(
+                _text(en: 'Staff + Public Flows', hi: 'स्टाफ और नागरिक प्रवाह'),
+              ),
+              _buildAboutAppTag(
+                _text(en: 'Section-wise Help', hi: 'खंडवार सहायता'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAboutAppTag(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.2),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: Colors.white.withOpacity(0.32)),
+      ),
+      child: AppText(
+        label,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: _isHindi ? FontWeight.w500 : FontWeight.w500,
+          letterSpacing: 0.0,
+          height: _isHindi ? 1.3 : 1.2,
+          fontFamily: _isHindi ? _aboutHindiFontFamily : null,
+          fontFamilyFallback: _isHindi ? _aboutHindiFontFallbacks : null,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAboutAppSectionCard(_AboutAppSectionData section) {
+    final String sectionTitle = _text(en: section.titleEn, hi: section.titleHi);
+    final String sectionSummary = _text(
+      en: section.summaryEn,
+      hi: section.summaryHi,
+    );
+    final String sectionDetails = _text(
+      en: section.detailsEn,
+      hi: section.detailsHi,
+    );
+    final List<String> points = _isHindi ? section.pointsHi : section.pointsEn;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: _surfaceCard.withOpacity(_isDarkTheme ? 0.66 : 0.97),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _softBorder),
+        boxShadow: _isDarkTheme
+            ? null
+            : [
+                BoxShadow(
+                  color: _cardShadowColor.withOpacity(0.9),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: section.initiallyExpanded,
+          tilePadding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+          iconColor: _primaryBlue,
+          collapsedIconColor: _textSecondary.withOpacity(0.82),
+          leading: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: _isDarkTheme
+                  ? Colors.white.withOpacity(0.08)
+                  : const Color(0xFFEAF3FF),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(section.icon, size: 19, color: _primaryBlue),
+          ),
+          title: AppText(
+            sectionTitle,
+            style: TextStyle(
+              color: _textPrimary,
+              fontSize: _isHindi ? 17 : 16,
+              fontWeight: _isHindi ? FontWeight.w600 : FontWeight.w600,
+              height: _isHindi ? 1.24 : 1.2,
+              letterSpacing: _isHindi ? 0.0 : null,
+              fontFamily: _isHindi ? _aboutHindiFontFamily : null,
+              fontFamilyFallback: _isHindi ? _aboutHindiFontFallbacks : null,
+            ),
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: AppText(
+              sectionSummary,
+              style: TextStyle(
+                color: _textSecondary,
+                fontSize: 13,
+                fontWeight: _isHindi ? FontWeight.w500 : FontWeight.w500,
+                height: _isHindi ? 1.34 : 1.3,
+                letterSpacing: _isHindi ? 0.0 : null,
+                fontFamily: _isHindi ? _aboutHindiFontFamily : null,
+                fontFamilyFallback: _isHindi ? _aboutHindiFontFallbacks : null,
+              ),
+            ),
+          ),
+          children: [
+            const SizedBox(height: 2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: AppText(
+                sectionDetails,
+                style: TextStyle(
+                  color: _textSecondary,
+                  fontSize: 13,
+                  height: _isHindi ? 1.34 : 1.32,
+                  fontWeight: _isHindi ? FontWeight.w500 : FontWeight.w500,
+                  letterSpacing: _isHindi ? 0.0 : null,
+                  fontFamily: _isHindi ? _aboutHindiFontFamily : null,
+                  fontFamilyFallback: _isHindi
+                      ? _aboutHindiFontFallbacks
+                      : null,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            ...points.map(_buildAboutAppPoint),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAboutAppPoint(String point) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            margin: const EdgeInsets.only(top: 6),
+            decoration: BoxDecoration(
+              color: _accentCyan,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: AppText(
+              point,
+              style: TextStyle(
+                color: _textPrimary,
+                fontSize: 13,
+                fontWeight: _isHindi ? FontWeight.w500 : FontWeight.w500,
+                height: _isHindi ? 1.34 : 1.32,
+                letterSpacing: _isHindi ? 0.0 : null,
+                fontFamily: _isHindi ? _aboutHindiFontFamily : null,
+                fontFamilyFallback: _isHindi ? _aboutHindiFontFallbacks : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _openModeOptionsSheet() {
@@ -1440,7 +1906,7 @@ class _HomeScreenState extends State<HomeScreen>
             )
           : _text(
               en: 'Language switched to English',
-              hi: 'भाषा English में बदल दी गई',
+              hi: 'भाषा अंग्रेज़ी में बदल दी गई',
             ),
       duration: const Duration(milliseconds: 800),
     );
@@ -2712,6 +3178,8 @@ enum _SettingsItemAction {
   openAppearance,
   openModeOptions,
   openLanguageOptions,
+  openAboutApp,
+  openAppGuide,
 }
 
 class _SettingsSectionData {
@@ -2740,4 +3208,554 @@ class _SettingsItemData {
   final String titleHi;
   final Color? iconColor;
   final _SettingsItemAction action;
+}
+
+class _AboutAppSectionData {
+  const _AboutAppSectionData({
+    required this.icon,
+    required this.titleEn,
+    required this.titleHi,
+    required this.summaryEn,
+    required this.summaryHi,
+    required this.detailsEn,
+    required this.detailsHi,
+    required this.pointsEn,
+    required this.pointsHi,
+    this.initiallyExpanded = false,
+  });
+
+  final IconData icon;
+  final String titleEn;
+  final String titleHi;
+  final String summaryEn;
+  final String summaryHi;
+  final String detailsEn;
+  final String detailsHi;
+  final List<String> pointsEn;
+  final List<String> pointsHi;
+  final bool initiallyExpanded;
+}
+
+class _AppGuideScreen extends StatefulWidget {
+  const _AppGuideScreen({
+    required this.isHindi,
+    required this.isDarkTheme,
+    required this.primaryBlue,
+  });
+
+  final bool isHindi;
+  final bool isDarkTheme;
+  final Color primaryBlue;
+
+  @override
+  State<_AppGuideScreen> createState() => _AppGuideScreenState();
+}
+
+class _AppGuideScreenState extends State<_AppGuideScreen>
+    with SingleTickerProviderStateMixin {
+  static const List<String> _guideHindiFontFallbacks = <String>[
+    'Hind',
+    'Noto Sans Devanagari',
+    'Kohinoor Devanagari',
+    'Lohit Devanagari',
+    'Nirmala UI',
+    'Mangal',
+    'sans-serif',
+  ];
+
+  static const List<_AppGuideSlideData> _slides = <_AppGuideSlideData>[
+    _AppGuideSlideData(
+      icon: Icons.local_hospital_rounded,
+      titleEn: 'Bellor Emergency System',
+      titleHi: 'बेलोर आपातकालीन सिस्टम',
+      bodyEn:
+          'One unified app to request ambulance support quickly and stay informed until hospital handover.',
+      bodyHi:
+          'एम्बुलेंस सहायता का अनुरोध तेज़ी से करने और अस्पताल हैंडओवर तक हर चरण की जानकारी पाने के लिए एकीकृत ऐप।',
+      gradients: <Color>[
+        Color(0xFF0A47B8),
+        Color(0xFF2A7EE2),
+        Color(0xFF3CD4F3),
+      ],
+    ),
+    _AppGuideSlideData(
+      icon: Icons.sos_rounded,
+      titleEn: 'Quick Emergency Request',
+      titleHi: 'त्वरित आपात अनुरोध',
+      bodyEn:
+          'Share patient details and location in a few taps so the nearest team can respond without delay.',
+      bodyHi:
+          'कुछ ही टैप में रोगी विवरण और लोकेशन साझा करें, ताकि निकटतम टीम बिना देरी प्रतिक्रिया दे सके।',
+      gradients: <Color>[
+        Color(0xFF0D56C6),
+        Color(0xFF1E7BDF),
+        Color(0xFF53C9EA),
+      ],
+    ),
+    _AppGuideSlideData(
+      icon: Icons.local_shipping_outlined,
+      titleEn: 'Live Dispatch Updates',
+      titleHi: 'लाइव डिस्पैच अपडेट',
+      bodyEn:
+          'Track request acceptance, ambulance assignment, and status changes with clear real-time updates.',
+      bodyHi:
+          'अनुरोध स्वीकृति, एम्बुलेंस असाइनमेंट और स्थिति बदलाव को स्पष्ट रियल-टाइम अपडेट के साथ ट्रैक करें।',
+      gradients: <Color>[
+        Color(0xFF125BC2),
+        Color(0xFF3A77E3),
+        Color(0xFF5BB4F2),
+      ],
+    ),
+    _AppGuideSlideData(
+      icon: Icons.groups_rounded,
+      titleEn: 'Staff + Public Workflows',
+      titleHi: 'स्टाफ और पब्लिक वर्कफ्लो',
+      bodyEn:
+          'Built for patients, attendants, and operations staff with role-friendly screens and guided actions.',
+      bodyHi:
+          'रोगी, परिजन और संचालन स्टाफ के लिए उपयुक्त स्क्रीन और निर्देशित कार्रवाइयों के साथ तैयार वर्कफ्लो।',
+      gradients: <Color>[
+        Color(0xFF1A55C1),
+        Color(0xFF5467D9),
+        Color(0xFF5DA7EE),
+      ],
+    ),
+    _AppGuideSlideData(
+      icon: Icons.support_agent_rounded,
+      titleEn: 'Help Section Support',
+      titleHi: 'हेल्प सेक्शन सहायता',
+      bodyEn:
+          'From Settings > Help, open About App, Videos, and this guide anytime to onboard new users quickly.',
+      bodyHi:
+          'सेटिंग्स > सहायता में जाकर About App, Videos और यह गाइड कभी भी खोलें, ताकि नए उपयोगकर्ता जल्दी समझ सकें।',
+      gradients: <Color>[
+        Color(0xFF194EB2),
+        Color(0xFF3D72CF),
+        Color(0xFF48B5EA),
+      ],
+    ),
+    _AppGuideSlideData(
+      icon: Icons.verified_user_rounded,
+      titleEn: 'Ready to Respond',
+      titleHi: 'तुरंत सहायता के लिए तैयार',
+      bodyEn:
+          'Use Bellor confidently for faster coordination, better communication, and emergency-ready support.',
+      bodyHi:
+          'तेज़ समन्वय, बेहतर संचार और आपातकालीन तैयारी के लिए बेलोर का आत्मविश्वास से उपयोग करें।',
+      gradients: <Color>[
+        Color(0xFF2447BA),
+        Color(0xFF7048CF),
+        Color(0xFFEF8A73),
+      ],
+    ),
+  ];
+
+  late final PageController _pageController;
+  late final AnimationController _pulseController;
+  int _currentIndex = 0;
+
+  bool get _isLastSlide => _currentIndex == _slides.length - 1;
+
+  String _text({required String en, required String hi}) =>
+      widget.isHindi ? hi : en;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  void _goNext() {
+    if (_isLastSlide) {
+      Navigator.of(context).pop();
+      return;
+    }
+    _pageController.nextPage(
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  List<Color> _resolvedGradients(_AppGuideSlideData slide) {
+    if (!widget.isDarkTheme) {
+      return slide.gradients;
+    }
+
+    const Color darkBlend = Color(0xFF070D1C);
+    return slide.gradients
+        .map(
+          (Color color) =>
+              Color.alphaBlend(darkBlend.withValues(alpha: 0.44), color),
+        )
+        .toList(growable: false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final _AppGuideSlideData activeSlide = _slides[_currentIndex];
+    final List<Color> activeGradients = _resolvedGradients(activeSlide);
+
+    return Scaffold(
+      body: AnimatedContainer(
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: activeGradients,
+          ),
+        ),
+        child: SafeArea(
+          child: Stack(
+            children: [
+              if (widget.isDarkTheme)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: <Color>[
+                            Colors.black.withValues(alpha: 0.16),
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.22),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              _buildBackgroundGlow(),
+              Column(
+                children: [
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _pageController,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: _slides.length,
+                      onPageChanged: (int index) {
+                        setState(() {
+                          _currentIndex = index;
+                        });
+                      },
+                      itemBuilder: (context, index) {
+                        return _buildSlide(_slides[index]);
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: _buildIndicators(),
+                  ),
+                  const SizedBox(height: 14),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                    child: _buildBottomControls(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBackgroundGlow() {
+    return IgnorePointer(
+      child: Stack(
+        children: [
+          Positioned(
+            top: -70,
+            right: -60,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 450),
+              width: 210,
+              height: 210,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color:
+                    (widget.isDarkTheme
+                            ? const Color(0xFF9EC5FF)
+                            : Colors.white)
+                        .withValues(alpha: 0.12 + (_currentIndex % 3) * 0.02),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -90,
+            left: -40,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 450),
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color:
+                    (widget.isDarkTheme
+                            ? const Color(0xFF62C8FF)
+                            : Colors.white)
+                        .withValues(alpha: 0.08 + (_currentIndex % 2) * 0.02),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSlide(_AppGuideSlideData slide) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(26, 16, 26, 8),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AnimatedBuilder(
+            animation: _pulseController,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                color: widget.isDarkTheme
+                    ? const Color(0xFF0B1E3C).withValues(alpha: 0.52)
+                    : Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(34),
+                border: Border.all(
+                  color: widget.isDarkTheme
+                      ? const Color(0xFF9EC8FF).withValues(alpha: 0.26)
+                      : Colors.white.withValues(alpha: 0.28),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(
+                      alpha: widget.isDarkTheme ? 0.35 : 0.16,
+                    ),
+                    blurRadius: 26,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: Container(
+                  width: 128,
+                  height: 128,
+                  decoration: BoxDecoration(
+                    color: widget.isDarkTheme
+                        ? const Color(0xFF123260).withValues(alpha: 0.94)
+                        : Colors.white.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: Icon(
+                    slide.icon,
+                    size: 64,
+                    color: widget.isDarkTheme
+                        ? const Color(0xFF95CDFF)
+                        : widget.primaryBlue,
+                  ),
+                ),
+              ),
+            ),
+            builder: (BuildContext context, Widget? child) {
+              final double wave = math.sin(
+                _pulseController.value * math.pi * 2,
+              );
+              final double scale = 1 + (wave.abs() * 0.045);
+              return Transform.translate(
+                offset: Offset(0, wave * -8),
+                child: Transform.scale(scale: scale, child: child),
+              );
+            },
+          ),
+          const SizedBox(height: 34),
+          AppText(
+            _text(en: slide.titleEn, hi: slide.titleHi),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: widget.isHindi ? null : const Color(0xFFFFFFFF),
+              foreground: widget.isHindi
+                  ? (Paint()
+                      ..color = const Color(0xFFFFFFFF)
+                      ..style = PaintingStyle.fill
+                      ..isAntiAlias = true)
+                  : null,
+              fontSize: widget.isHindi ? 29 : 33,
+              fontWeight: widget.isHindi ? FontWeight.w600 : FontWeight.w700,
+              letterSpacing: 0,
+              height: widget.isHindi ? 1.22 : 1.18,
+              fontFamily: widget.isHindi ? 'Hind' : null,
+              fontFamilyFallback: widget.isHindi
+                  ? _guideHindiFontFallbacks
+                  : null,
+              leadingDistribution: widget.isHindi
+                  ? TextLeadingDistribution.proportional
+                  : TextLeadingDistribution.even,
+            ),
+          ),
+          const SizedBox(height: 14),
+          AppText(
+            _text(en: slide.bodyEn, hi: slide.bodyHi),
+            textAlign: TextAlign.center,
+            strutStyle: widget.isHindi
+                ? const StrutStyle(
+                    fontFamily: 'Mukta',
+                    fontFamilyFallback: <String>['Mukta'],
+                    fontSize: 16,
+                    height: 1.44,
+                    leading: 0.0,
+                    forceStrutHeight: true,
+                  )
+                : null,
+            style: TextStyle(
+              color: widget.isDarkTheme
+                  ? const Color(0xFFF2F6FF)
+                  : Colors.white,
+              fontSize: widget.isHindi ? 16 : 17,
+              fontWeight: widget.isHindi ? FontWeight.w500 : FontWeight.w400,
+              letterSpacing: 0,
+              height: widget.isHindi ? 1.44 : 1.35,
+              fontFamily: widget.isHindi ? 'Mukta' : null,
+              fontFamilyFallback: widget.isHindi
+                  ? const <String>['Mukta']
+                  : null,
+              leadingDistribution: widget.isHindi
+                  ? TextLeadingDistribution.proportional
+                  : TextLeadingDistribution.even,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIndicators() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List<Widget>.generate(_slides.length, (int index) {
+        final bool isActive = index == _currentIndex;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 240),
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          width: isActive ? 20 : 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: isActive
+                ? (widget.isDarkTheme ? const Color(0xFFB2DAFF) : Colors.white)
+                : Colors.white.withValues(
+                    alpha: widget.isDarkTheme ? 0.34 : 0.42,
+                  ),
+            borderRadius: BorderRadius.circular(20),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildBottomControls() {
+    if (_isLastSlide) {
+      return SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: _goNext,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: widget.isDarkTheme
+                ? const Color(0xFF4CC57D)
+                : const Color(0xFF63D88A),
+            foregroundColor: widget.isDarkTheme
+                ? const Color(0xFF062214)
+                : const Color(0xFF0D3A2A),
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: AppText(
+            _text(en: 'Get Started', hi: 'शुरू करें'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: widget.isDarkTheme
+                  ? const Color(0xFF112A52) // Same as Next button in dark mode
+                  : Colors.white, // Same as Next button in light mode
+              foregroundColor: widget.isDarkTheme
+                  ? const Color(0xFF99CDFF) // Same as Next button in dark mode
+                  : widget.primaryBlue, // Same as Next button in light mode
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: AppText(
+              _text(en: 'Skip', hi: 'छोड़ें'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: ElevatedButton(
+            onPressed: _goNext,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: widget.isDarkTheme
+                  ? const Color(0xFF112A52)
+                  : Colors.white,
+              foregroundColor: widget.isDarkTheme
+                  ? const Color(0xFF99CDFF)
+                  : widget.primaryBlue,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: AppText(
+              _text(en: 'Next', hi: 'आगे'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AppGuideSlideData {
+  const _AppGuideSlideData({
+    required this.icon,
+    required this.titleEn,
+    required this.titleHi,
+    required this.bodyEn,
+    required this.bodyHi,
+    required this.gradients,
+  });
+
+  final IconData icon;
+  final String titleEn;
+  final String titleHi;
+  final String bodyEn;
+  final String bodyHi;
+  final List<Color> gradients;
 }
