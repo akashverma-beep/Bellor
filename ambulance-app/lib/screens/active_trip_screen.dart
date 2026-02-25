@@ -1,10 +1,10 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:ambulance_app/screens/trip_completion_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as socket_io;
 import 'package:http/http.dart' as http;
 import '../services/socket_service.dart';
 import '../services/auth_api.dart';
@@ -81,7 +81,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   DateTime? _lastGpsPushedAt;
   bool _isLiveUpdatesPaused = false;
 
-  IO.Socket? _socket;
+  socket_io.Socket? _socket;
   StreamSubscription<Position>? _posSub;
 
   // Progress tracking variables
@@ -111,20 +111,20 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
   Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
   Color get _textSecondary =>
-      _isDarkMode ? Colors.white.withOpacity(0.74) : _lightTextSecondary;
+      _isDarkMode ? Colors.white.withValues(alpha: 0.74) : _lightTextSecondary;
   Color get _glassWhite => _isDarkMode
-      ? Colors.white.withOpacity(0.08)
-      : Colors.white.withOpacity(0.92);
+      ? Colors.white.withValues(alpha: 0.08)
+      : Colors.white.withValues(alpha: 0.92);
   Color get _glassBorder => _isDarkMode
-      ? Colors.white.withOpacity(0.19)
-      : _lightBorder.withOpacity(0.95);
+      ? Colors.white.withValues(alpha: 0.19)
+      : _lightBorder.withValues(alpha: 0.95);
   Color get _sectionCardColor =>
-      _isDarkMode ? _cardBg.withOpacity(0.56) : _lightCardBg.withOpacity(0.92);
+      _isDarkMode ? _cardBg.withValues(alpha: 0.56) : _lightCardBg.withValues(alpha: 0.92);
   Color get _inputFill =>
-      _isDarkMode ? Colors.white.withOpacity(0.05) : const Color(0xFFF7FBFF);
+      _isDarkMode ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF7FBFF);
   Color get _softShadow => _isDarkMode
-      ? Colors.black.withOpacity(0.22)
-      : const Color(0xFF8BAED0).withOpacity(0.2);
+      ? Colors.black.withValues(alpha: 0.22)
+      : const Color(0xFF8BAED0).withValues(alpha: 0.2);
   List<Color> get _pageGradient => _isDarkMode
       ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
       : <Color>[
@@ -771,8 +771,8 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
 
   Widget _buildHeader() {
     final gradientColors = _isDarkMode
-        ? <Color>[_primaryColor.withOpacity(0.2), _accentCyan.withOpacity(0.1)]
-        : <Color>[Colors.white.withOpacity(0.92), const Color(0xFFE9F4FF)];
+        ? <Color>[_primaryColor.withValues(alpha: 0.2), _accentCyan.withValues(alpha: 0.1)]
+        : <Color>[Colors.white.withValues(alpha: 0.92), const Color(0xFFE9F4FF)];
 
     return SlideTransition(
       position: _slideAnimation,
@@ -806,13 +806,13 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
                           colors: [
-                            _primaryColor.withOpacity(0.8),
-                            _secondaryBlue.withOpacity(0.6),
+                            _primaryColor.withValues(alpha: 0.8),
+                            _secondaryBlue.withValues(alpha: 0.6),
                           ],
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: _primaryColor.withOpacity(
+                            color: _primaryColor.withValues(alpha: 
                               _isDarkMode ? 0.35 : 0.24,
                             ),
                             blurRadius: 20,
@@ -963,14 +963,14 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                _primaryColor.withOpacity(_isDarkMode ? 0.15 : 0.1),
+                _primaryColor.withValues(alpha: _isDarkMode ? 0.15 : 0.1),
                 _isDarkMode
-                    ? _primaryColor.withOpacity(0.05)
-                    : _lightCardBg.withOpacity(0.92),
+                    ? _primaryColor.withValues(alpha: 0.05)
+                    : _lightCardBg.withValues(alpha: 0.92),
               ],
             ),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _primaryColor.withOpacity(0.3), width: 1),
+            border: Border.all(color: _primaryColor.withValues(alpha: 0.3), width: 1),
             boxShadow: [
               BoxShadow(
                 color: _softShadow,
@@ -1021,12 +1021,12 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: _primaryColor.withOpacity(
+                            color: _primaryColor.withValues(alpha: 
                               _isDarkMode ? 0.2 : 0.12,
                             ),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: _primaryColor.withOpacity(
+                              color: _primaryColor.withValues(alpha: 
                                 _isDarkMode ? 0.3 : 0.2,
                               ),
                             ),
@@ -1062,16 +1062,16 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
                               colors: [
-                                _primaryColor.withOpacity(
+                                _primaryColor.withValues(alpha: 
                                   _isDarkMode ? 0.3 : 0.2,
                                 ),
-                                _primaryColor.withOpacity(
+                                _primaryColor.withValues(alpha: 
                                   _isDarkMode ? 0.1 : 0.08,
                                 ),
                               ],
                             ),
                             border: Border.all(
-                              color: _primaryColor.withOpacity(0.5),
+                              color: _primaryColor.withValues(alpha: 0.5),
                               width: 2,
                             ),
                           ),
@@ -1268,10 +1268,10 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
             height: 70,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: LinearGradient(colors: [color, color.withOpacity(0.7)]),
+              gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.7)]),
               boxShadow: [
                 BoxShadow(
-                  color: color.withOpacity(_isDarkMode ? 0.4 : 0.25),
+                  color: color.withValues(alpha: _isDarkMode ? 0.4 : 0.25),
                   blurRadius: 15,
                   spreadRadius: 3,
                 ),
@@ -1513,12 +1513,12 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: _primaryColor.withOpacity(
+                      color: _primaryColor.withValues(alpha: 
                         _isDarkMode ? 0.2 : 0.12,
                       ),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: _primaryColor.withOpacity(
+                        color: _primaryColor.withValues(alpha: 
                           _isDarkMode ? 0.3 : 0.2,
                         ),
                       ),
@@ -1728,7 +1728,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: isCurrent
-                            ? statusColor.withOpacity(_isDarkMode ? 0.3 : 0.14)
+                            ? statusColor.withValues(alpha: _isDarkMode ? 0.3 : 0.14)
                             : _inputFill,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
@@ -1738,7 +1738,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                         boxShadow: isCurrent
                             ? [
                                 BoxShadow(
-                                  color: statusColor.withOpacity(0.2),
+                                  color: statusColor.withValues(alpha: 0.2),
                                   blurRadius: 10,
                                   spreadRadius: 2,
                                 ),
@@ -1879,18 +1879,18 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                         gradient: LinearGradient(
                           colors: [
                             _successGreen,
-                            _successGreen.withOpacity(0.8),
+                            _successGreen.withValues(alpha: 0.8),
                           ],
                         ),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: _successGreen.withOpacity(
+                          color: _successGreen.withValues(alpha: 
                             _isDarkMode ? 0.4 : 0.3,
                           ),
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: _successGreen.withOpacity(
+                            color: _successGreen.withValues(alpha: 
                               _isDarkMode ? 0.4 : 0.28,
                             ),
                             blurRadius: 15,
@@ -1970,7 +1970,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
               height: 260,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+                color: (_isDarkMode ? _accentCyan : _primaryBlue).withValues(alpha: 
                   _isDarkMode ? 0.1 : 0.12,
                 ),
               ),
@@ -1984,7 +1984,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
               height: 280,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+                color: (_isDarkMode ? _primaryBlue : _accentCyan).withValues(alpha: 
                   _isDarkMode ? 0.08 : 0.1,
                 ),
               ),
@@ -2006,10 +2006,10 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          _emergencyRed.withOpacity(
+                          _emergencyRed.withValues(alpha: 
                             _pulseController.value * 0.15,
                           ),
-                          _emergencyRed.withOpacity(0),
+                          _emergencyRed.withValues(alpha: 0),
                         ],
                       ),
                     ),
@@ -2056,3 +2056,4 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     );
   }
 }
+

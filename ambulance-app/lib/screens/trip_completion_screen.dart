@@ -60,17 +60,17 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
   bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
   Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
   Color get _textSecondary =>
-      _isDarkMode ? Colors.white.withOpacity(0.74) : _lightTextSecondary;
+      _isDarkMode ? Colors.white.withValues(alpha: 0.74) : _lightTextSecondary;
   Color get _glassBorder => _isDarkMode
-      ? Colors.white.withOpacity(0.19)
-      : _lightBorder.withOpacity(0.95);
+      ? Colors.white.withValues(alpha: 0.19)
+      : _lightBorder.withValues(alpha: 0.95);
   Color get _sectionCardColor =>
-      _isDarkMode ? _cardBg.withOpacity(0.56) : _lightCardBg.withOpacity(0.92);
+      _isDarkMode ? _cardBg.withValues(alpha: 0.56) : _lightCardBg.withValues(alpha: 0.92);
   Color get _inputFill =>
-      _isDarkMode ? Colors.white.withOpacity(0.05) : const Color(0xFFF7FBFF);
+      _isDarkMode ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF7FBFF);
   Color get _softShadow => _isDarkMode
-      ? Colors.black.withOpacity(0.22)
-      : const Color(0xFF8BAED0).withOpacity(0.2);
+      ? Colors.black.withValues(alpha: 0.22)
+      : const Color(0xFF8BAED0).withValues(alpha: 0.2);
   List<Color> get _pageGradient => _isDarkMode
       ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
       : <Color>[
@@ -196,11 +196,11 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                 gradient: LinearGradient(
                   colors: _isDarkMode
                       ? <Color>[
-                          _darkBg.withOpacity(0.8),
-                          _cardBg.withOpacity(0.9),
+                          _darkBg.withValues(alpha: 0.8),
+                          _cardBg.withValues(alpha: 0.9),
                         ]
                       : <Color>[
-                          Colors.white.withOpacity(0.95),
+                          Colors.white.withValues(alpha: 0.95),
                           const Color(0xFFE9F4FF),
                         ],
                 ),
@@ -225,12 +225,12 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                       gradient: LinearGradient(
                         colors: <Color>[
                           _primaryBlue,
-                          _secondaryBlue.withOpacity(0.9),
+                          _secondaryBlue.withValues(alpha: 0.9),
                         ],
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: _primaryBlue.withOpacity(
+                          color: _primaryBlue.withValues(alpha: 
                             _isDarkMode ? 0.35 : 0.24,
                           ),
                           blurRadius: 16,
@@ -346,12 +346,12 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: _successGreen.withOpacity(
+                      color: _successGreen.withValues(alpha: 
                         _isDarkMode ? 0.2 : 0.12,
                       ),
                       borderRadius: BorderRadius.circular(11),
                       border: Border.all(
-                        color: _successGreen.withOpacity(
+                        color: _successGreen.withValues(alpha: 
                           _isDarkMode ? 0.35 : 0.24,
                         ),
                       ),
@@ -405,8 +405,8 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      _successGreen.withOpacity(0.3),
-                      _successGreen.withOpacity(_isDarkMode ? 0.1 : 0.08),
+                      _successGreen.withValues(alpha: 0.3),
+                      _successGreen.withValues(alpha: _isDarkMode ? 0.1 : 0.08),
                       Colors.transparent,
                     ],
                     stops: const [0.1, 0.5, 1.0],
@@ -428,14 +428,14 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                     end: Alignment.bottomRight,
                     colors: _isDarkMode
                         ? <Color>[
-                            Colors.white.withOpacity(0.95),
-                            Colors.white.withOpacity(0.85),
+                            Colors.white.withValues(alpha: 0.95),
+                            Colors.white.withValues(alpha: 0.85),
                           ]
                         : <Color>[Colors.white, const Color(0xFFF7FBFF)],
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: _successGreen.withOpacity(
+                      color: _successGreen.withValues(alpha: 
                         _isDarkMode ? 0.4 : 0.25,
                       ),
                       blurRadius: 25,
@@ -450,7 +450,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                     size: 70,
                     shadows: [
                       Shadow(
-                        color: _successGreen.withOpacity(0.3),
+                        color: _successGreen.withValues(alpha: 0.3),
                         blurRadius: 10,
                       ),
                     ],
@@ -474,8 +474,8 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
             : 'Trip Summary';
         final emergencyLabel = isHindi
             ? (widget.emergencyType.toUpperCase() == 'RED'
-                  ? 'à¤—à¤‚à¤­à¥€à¤°'
-                  : 'à¤¸à¤¾à¤®à¤¾à¤¨à¥à¤¯')
+                  ? 'गंभीर'
+                  : 'सामान्य')
             : (widget.emergencyType.toUpperCase() == 'RED'
                   ? 'CRITICAL'
                   : 'NORMAL');
@@ -521,7 +521,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                             gradient: LinearGradient(
                               colors: <Color>[
                                 _primaryBlue,
-                                _secondaryBlue.withOpacity(0.9),
+                                _secondaryBlue.withValues(alpha: 0.9),
                               ],
                             ),
                           ),
@@ -648,11 +648,11 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [color.withOpacity(0.9), color.withOpacity(0.7)],
+                colors: [color.withValues(alpha: 0.9), color.withValues(alpha: 0.7)],
               ),
               boxShadow: [
                 BoxShadow(
-                  color: color.withOpacity(0.3),
+                  color: color.withValues(alpha: 0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -723,12 +723,12 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: _isDarkMode
-                      ? Colors.white.withOpacity(0.2)
-                      : _lightBorder.withOpacity(0.95),
+                      ? Colors.white.withValues(alpha: 0.2)
+                      : _lightBorder.withValues(alpha: 0.95),
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: _primaryBlue.withOpacity(_isDarkMode ? 0.5 : 0.32),
+                    color: _primaryBlue.withValues(alpha: _isDarkMode ? 0.5 : 0.32),
                     blurRadius: 25,
                     spreadRadius: 3,
                     offset: const Offset(0, 8),
@@ -746,8 +746,8 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                 child: InkWell(
                   onTap: _startNewCase,
                   borderRadius: BorderRadius.circular(16),
-                  splashColor: Colors.white.withOpacity(0.2),
-                  highlightColor: Colors.white.withOpacity(0.1),
+                  splashColor: Colors.white.withValues(alpha: 0.2),
+                  highlightColor: Colors.white.withValues(alpha: 0.1),
                   child: Center(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -808,7 +808,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
               height: 260,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+                color: (_isDarkMode ? _accentCyan : _primaryBlue).withValues(alpha: 
                   _isDarkMode ? 0.1 : 0.12,
                 ),
               ),
@@ -822,7 +822,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
               height: 280,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+                color: (_isDarkMode ? _primaryBlue : _accentCyan).withValues(alpha: 
                   _isDarkMode ? 0.08 : 0.1,
                 ),
               ),
@@ -835,7 +835,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                 return CustomPaint(
                   painter: _SuccessParticlesPainter(
                     _controller.value,
-                    _successGreen.withOpacity(_isDarkMode ? 1 : 0.8),
+                    _successGreen.withValues(alpha: _isDarkMode ? 1 : 0.8),
                   ),
                 );
               },
@@ -948,7 +948,7 @@ class _SuccessParticlesPainter extends CustomPainter {
       final alpha = (1 - progress / 0.8) * 0.4;
 
       final particlePaint = Paint()
-        ..color = particleColor.withOpacity(alpha)
+        ..color = particleColor.withValues(alpha: alpha)
         ..style = PaintingStyle.fill
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 0.5);
 
@@ -962,3 +962,4 @@ class _SuccessParticlesPainter extends CustomPainter {
         particleColor != oldDelegate.particleColor;
   }
 }
+

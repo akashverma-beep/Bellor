@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'condition_selection_screen.dart';
@@ -54,11 +54,11 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
 
   Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
   Color get _textSecondary =>
-      _isDarkMode ? Colors.white.withOpacity(0.74) : _lightTextSecondary;
+      _isDarkMode ? Colors.white.withValues(alpha: 0.74) : _lightTextSecondary;
 
   Color get _glassBorder => _isDarkMode
-      ? Colors.white.withOpacity(0.19)
-      : _lightBorder.withOpacity(0.95);
+      ? Colors.white.withValues(alpha: 0.19)
+      : _lightBorder.withValues(alpha: 0.95);
 
   List<Color> get _pageGradient => _isDarkMode
       ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
@@ -196,31 +196,31 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
               radius: 0.92,
               colors: isSelected
                   ? <Color>[
-                      color.withOpacity(0.96),
-                      color.withOpacity(0.76),
-                      color.withOpacity(0.42),
+                      color.withValues(alpha: 0.96),
+                      color.withValues(alpha: 0.76),
+                      color.withValues(alpha: 0.42),
                     ]
                   : isHovering
                   ? <Color>[
-                      color.withOpacity(0.88),
-                      color.withOpacity(0.62),
-                      color.withOpacity(0.32),
+                      color.withValues(alpha: 0.88),
+                      color.withValues(alpha: 0.62),
+                      color.withValues(alpha: 0.32),
                     ]
                   : <Color>[
-                      color.withOpacity(0.82),
-                      color.withOpacity(0.55),
-                      color.withOpacity(0.22),
+                      color.withValues(alpha: 0.82),
+                      color.withValues(alpha: 0.55),
+                      color.withValues(alpha: 0.22),
                     ],
             ),
             border: Border.all(
               color: isSelected
-                  ? Colors.white.withOpacity(0.88)
-                  : Colors.white.withOpacity(0.36),
+                  ? Colors.white.withValues(alpha: 0.88)
+                  : Colors.white.withValues(alpha: 0.36),
               width: isSelected ? 4 : 2,
             ),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: color.withOpacity(isSelected ? 0.56 : 0.34),
+                color: color.withValues(alpha: isSelected ? 0.56 : 0.34),
                 blurRadius: isSelected ? 34 : 22,
                 spreadRadius: isSelected ? 6 : 3,
                 offset: const Offset(0, 11),
@@ -260,9 +260,9 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.16),
+                      color: Colors.white.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withOpacity(0.7)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
                     ),
                     child: AppText(
                       _isHindi ? '\u091a\u092f\u0928\u093f\u0924' : 'SELECTED',
@@ -293,12 +293,12 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
           end: Alignment.bottomRight,
           colors: _isDarkMode
               ? <Color>[
-                  Colors.white.withOpacity(0.08),
-                  Colors.white.withOpacity(0.03),
+                  Colors.white.withValues(alpha: 0.08),
+                  Colors.white.withValues(alpha: 0.03),
                 ]
               : <Color>[
-                  Colors.white.withOpacity(0.97),
-                  Colors.white.withOpacity(0.86),
+                  Colors.white.withValues(alpha: 0.97),
+                  Colors.white.withValues(alpha: 0.86),
                 ],
         ),
         borderRadius: BorderRadius.circular(22),
@@ -306,7 +306,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
         boxShadow: <BoxShadow>[
           BoxShadow(
             color: (_isDarkMode ? Colors.black : const Color(0xFF88ADCF))
-                .withOpacity(_isDarkMode ? 0.28 : 0.2),
+                .withValues(alpha: _isDarkMode ? 0.28 : 0.2),
             blurRadius: 16,
             offset: const Offset(0, 7),
           ),
@@ -339,9 +339,9 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
               borderRadius: BorderRadius.circular(3),
               gradient: LinearGradient(
                 colors: <Color>[
-                  _emergencyRed.withOpacity(0.75),
-                  _accentCyan.withOpacity(0.7),
-                  _successGreen.withOpacity(0.7),
+                  _emergencyRed.withValues(alpha: 0.75),
+                  _accentCyan.withValues(alpha: 0.7),
+                  _successGreen.withValues(alpha: 0.7),
                 ],
               ),
             ),
@@ -385,12 +385,12 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
       margin: const EdgeInsets.only(top: 18),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
-        color: (isRed ? _emergencyRed : _successGreen).withOpacity(
+        color: (isRed ? _emergencyRed : _successGreen).withValues(alpha: 
           _isDarkMode ? 0.12 : 0.1,
         ),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: (isRed ? _emergencyRed : _successGreen).withOpacity(0.8),
+          color: (isRed ? _emergencyRed : _successGreen).withValues(alpha: 0.8),
           width: 1.2,
         ),
       ),
@@ -457,7 +457,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
             height: 270,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+              color: (_isDarkMode ? _accentCyan : _primaryBlue).withValues(alpha: 
                 _isDarkMode ? 0.1 : 0.12,
               ),
             ),
@@ -471,7 +471,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
             height: 300,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+              color: (_isDarkMode ? _primaryBlue : _accentCyan).withValues(alpha: 
                 _isDarkMode ? 0.08 : 0.11,
               ),
             ),
@@ -578,3 +578,4 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
     );
   }
 }
+

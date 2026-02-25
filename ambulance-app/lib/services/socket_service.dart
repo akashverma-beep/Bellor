@@ -1,9 +1,9 @@
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as socket_io;
 import '../config/api_constants.dart';
 import 'session.dart';
 
 class SocketService {
-  static IO.Socket? _socket;
+  static socket_io.Socket? _socket;
 
   static Future<IO.Socket> connect({String? token}) async {
     final base = ApiConstants.baseUrl.replaceFirst(RegExp(r"^https?://"), "");

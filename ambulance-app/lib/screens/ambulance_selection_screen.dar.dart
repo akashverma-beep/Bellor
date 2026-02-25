@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/ambulance_api.dart';
 import '../services/driver_api.dart';
@@ -90,25 +90,25 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
   bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
   Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
   Color get _textSecondary =>
-      _isDarkMode ? Colors.white.withOpacity(0.72) : _lightTextSecondary;
+      _isDarkMode ? Colors.white.withValues(alpha: 0.72) : _lightTextSecondary;
   Color get _glassWhite => _isDarkMode
-      ? Colors.white.withOpacity(0.08)
-      : Colors.white.withOpacity(0.9);
+      ? Colors.white.withValues(alpha: 0.08)
+      : Colors.white.withValues(alpha: 0.9);
   Color get _glassBorder => _isDarkMode
-      ? Colors.white.withOpacity(0.19)
-      : _lightBorder.withOpacity(0.95);
+      ? Colors.white.withValues(alpha: 0.19)
+      : _lightBorder.withValues(alpha: 0.95);
   Color get _dropdownPanelColor =>
-      _isDarkMode ? _cardBg.withOpacity(0.95) : _lightCardBg.withOpacity(0.97);
+      _isDarkMode ? _cardBg.withValues(alpha: 0.95) : _lightCardBg.withValues(alpha: 0.97);
   Color get _mutedHint => _isDarkMode
-      ? Colors.white.withOpacity(0.6)
-      : _lightTextSecondary.withOpacity(0.9);
+      ? Colors.white.withValues(alpha: 0.6)
+      : _lightTextSecondary.withValues(alpha: 0.9);
   Color get _iconTone =>
-      _isDarkMode ? Colors.white.withOpacity(0.82) : const Color(0xFF3E678E);
+      _isDarkMode ? Colors.white.withValues(alpha: 0.82) : const Color(0xFF3E678E);
   Color get _validationErrorColor =>
       _isDarkMode ? const Color(0xFFFF8A8A) : const Color(0xFFD32F2F);
   Color get _cardShadowColor => _isDarkMode
-      ? Colors.black.withOpacity(0.2)
-      : const Color(0xFF7EA5C8).withOpacity(0.2);
+      ? Colors.black.withValues(alpha: 0.2)
+      : const Color(0xFF7EA5C8).withValues(alpha: 0.2);
   List<Color> get _backgroundGradient => _isDarkMode
       ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
       : <Color>[
@@ -272,7 +272,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
               ),
               child: const Icon(
                 Icons.error_outline,
@@ -453,12 +453,12 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
               end: Alignment.bottomRight,
               colors: _isDarkMode
                   ? <Color>[
-                      _primaryBlue.withOpacity(0.25),
-                      _accentCyan.withOpacity(0.15),
-                      _darkBg.withOpacity(0.1),
+                      _primaryBlue.withValues(alpha: 0.25),
+                      _accentCyan.withValues(alpha: 0.15),
+                      _darkBg.withValues(alpha: 0.1),
                     ]
                   : <Color>[
-                      Colors.white.withOpacity(0.96),
+                      Colors.white.withValues(alpha: 0.96),
                       const Color(0xFFE9F5FF),
                       const Color(0xFFD8ECFF),
                     ],
@@ -469,14 +469,14 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
             boxShadow: [
               BoxShadow(
                 color: (_isDarkMode ? _primaryBlue : const Color(0xFF6EA8D6))
-                    .withOpacity(_isDarkMode ? 0.3 : 0.26),
+                    .withValues(alpha: _isDarkMode ? 0.3 : 0.26),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
                 spreadRadius: 2,
               ),
               BoxShadow(
                 color: (_isDarkMode ? Colors.black : const Color(0xFF90B6D8))
-                    .withOpacity(_isDarkMode ? 0.2 : 0.16),
+                    .withValues(alpha: _isDarkMode ? 0.2 : 0.16),
                 blurRadius: _isDarkMode ? 30 : 24,
                 offset: Offset(0, _isDarkMode ? 15 : 10),
               ),
@@ -495,9 +495,9 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     end: Alignment.bottomRight,
                     colors: _isDarkMode
                         ? <Color>[
-                            _primaryBlue.withOpacity(0.95),
-                            _secondaryBlue.withOpacity(0.85),
-                            _accentCyan.withOpacity(0.7),
+                            _primaryBlue.withValues(alpha: 0.95),
+                            _secondaryBlue.withValues(alpha: 0.85),
+                            _accentCyan.withValues(alpha: 0.7),
                           ]
                         : const <Color>[
                             Color(0xFF1D65AF),
@@ -509,7 +509,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     BoxShadow(
                       color:
                           (_isDarkMode ? _primaryBlue : const Color(0xFF4A91CA))
-                              .withOpacity(_isDarkMode ? 0.5 : 0.38),
+                              .withValues(alpha: _isDarkMode ? 0.5 : 0.38),
                       blurRadius: 15,
                       offset: const Offset(0, 4),
                       spreadRadius: 2,
@@ -517,15 +517,15 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     BoxShadow(
                       color:
                           (_isDarkMode ? Colors.black : const Color(0xFF6D97BC))
-                              .withOpacity(0.18),
+                              .withValues(alpha: 0.18),
                       blurRadius: 10,
                       offset: const Offset(0, 2),
                     ),
                   ],
                   border: Border.all(
                     color: _isDarkMode
-                        ? Colors.white.withOpacity(0.3)
-                        : Colors.white.withOpacity(0.76),
+                        ? Colors.white.withValues(alpha: 0.3)
+                        : Colors.white.withValues(alpha: 0.76),
                     width: 1.5,
                   ),
                 ),
@@ -555,19 +555,19 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                           gradient: LinearGradient(
                             colors: _isDarkMode
                                 ? <Color>[
-                                    _primaryBlue.withOpacity(0.3),
-                                    _accentCyan.withOpacity(0.2),
+                                    _primaryBlue.withValues(alpha: 0.3),
+                                    _accentCyan.withValues(alpha: 0.2),
                                   ]
                                 : <Color>[
-                                    const Color(0xFF2D6FB3).withOpacity(0.16),
-                                    const Color(0xFF86C8ED).withOpacity(0.22),
+                                    const Color(0xFF2D6FB3).withValues(alpha: 0.16),
+                                    const Color(0xFF86C8ED).withValues(alpha: 0.22),
                                   ],
                           ),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: _isDarkMode
-                                ? _accentCyan.withOpacity(0.42)
-                                : const Color(0xFF8DB8DB).withOpacity(0.9),
+                                ? _accentCyan.withValues(alpha: 0.42)
+                                : const Color(0xFF8DB8DB).withValues(alpha: 0.9),
                             width: 1,
                           ),
                         ),
@@ -645,14 +645,14 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                             shadows: _isDarkMode
                                 ? [
                                     Shadow(
-                                      color: _accentCyan.withOpacity(
+                                      color: _accentCyan.withValues(alpha: 
                                         0.5 * _textGlowAnimation.value,
                                       ),
                                       blurRadius: 15,
                                       offset: const Offset(0, 0),
                                     ),
                                     Shadow(
-                                      color: _primaryBlue.withOpacity(
+                                      color: _primaryBlue.withValues(alpha: 
                                         0.3 * _textGlowAnimation.value,
                                       ),
                                       blurRadius: 10,
@@ -660,7 +660,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   ]
                                 : [
                                     Shadow(
-                                      color: _primaryBlue.withOpacity(
+                                      color: _primaryBlue.withValues(alpha: 
                                         0.22 * _textGlowAnimation.value,
                                       ),
                                       blurRadius: 8,
@@ -685,7 +685,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     //             color: _successGreen,
                     //             boxShadow: [
                     //               BoxShadow(
-                    //                 color: _successGreen.withOpacity(0.6),
+                    //                 color: _successGreen.withValues(alpha: 0.6),
                     //                 blurRadius: 4,
                     //               ),
                     //             ],
@@ -695,7 +695,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     //         AppText(
                     //           widget.staffRole,
                     //           style: TextStyle(
-                    //             color: Colors.white.withOpacity(0.8),
+                    //             color: Colors.white.withValues(alpha: 0.8),
                     //             fontSize: 13,
                     //             fontWeight: FontWeight.w600,
                     //             fontStyle: FontStyle.italic,
@@ -718,27 +718,27 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          _emergencyRed.withOpacity(
+                          _emergencyRed.withValues(alpha: 
                             0.8 * _textGlowAnimation.value,
                           ),
-                          _emergencyRed.withOpacity(
+                          _emergencyRed.withValues(alpha: 
                             0.3 * _textGlowAnimation.value,
                           ),
-                          _emergencyRed.withOpacity(
+                          _emergencyRed.withValues(alpha: 
                             0.1 * _textGlowAnimation.value,
                           ),
                         ],
                         stops: const [0.0, 0.6, 1.0],
                       ),
                       border: Border.all(
-                        color: _emergencyRed.withOpacity(
+                        color: _emergencyRed.withValues(alpha: 
                           0.5 * _textGlowAnimation.value,
                         ),
                         width: 2,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: _emergencyRed.withOpacity(
+                          color: _emergencyRed.withValues(alpha: 
                             0.4 * _textGlowAnimation.value,
                           ),
                           blurRadius: 15,
@@ -756,7 +756,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: Colors.white.withOpacity(
+                              color: Colors.white.withValues(alpha: 
                                 0.2 * _textGlowAnimation.value,
                               ),
                               width: 1.5,
@@ -807,20 +807,20 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     gradient: LinearGradient(
                       colors: _isDarkMode
                           ? <Color>[
-                              _primaryBlue.withOpacity(
+                              _primaryBlue.withValues(alpha: 
                                 0.15 * _textGlowAnimation.value,
                               ),
-                              _accentCyan.withOpacity(
+                              _accentCyan.withValues(alpha: 
                                 0.08 * _textGlowAnimation.value,
                               ),
                             ]
                           : <Color>[
                               const Color(
                                 0xFF2D6FB3,
-                              ).withOpacity(0.14 * _textGlowAnimation.value),
+                              ).withValues(alpha: 0.14 * _textGlowAnimation.value),
                               const Color(
                                 0xFF86C8ED,
-                              ).withOpacity(0.15 * _textGlowAnimation.value),
+                              ).withValues(alpha: 0.15 * _textGlowAnimation.value),
                             ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -828,10 +828,10 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: _isDarkMode
-                          ? _accentCyan.withOpacity(
+                          ? _accentCyan.withValues(alpha: 
                               0.3 * _textGlowAnimation.value,
                             )
-                          : const Color(0xFF8DB8DB).withOpacity(
+                          : const Color(0xFF8DB8DB).withValues(alpha: 
                               (0.88 * _textGlowAnimation.value)
                                   .clamp(0.0, 1.0)
                                   .toDouble(),
@@ -844,7 +844,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                             (_isDarkMode
                                     ? _accentCyan
                                     : const Color(0xFF6EA8D6))
-                                .withOpacity(0.2 * _textGlowAnimation.value),
+                                .withValues(alpha: 0.2 * _textGlowAnimation.value),
                         blurRadius: _isDarkMode ? 15 : 12,
                         spreadRadius: 2,
                       ),
@@ -859,8 +859,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                           gradient: LinearGradient(
                             colors: _isDarkMode
                                 ? <Color>[
-                                    _primaryBlue.withOpacity(0.9),
-                                    _secondaryBlue.withOpacity(0.7),
+                                    _primaryBlue.withValues(alpha: 0.9),
+                                    _secondaryBlue.withValues(alpha: 0.7),
                                   ]
                                 : const <Color>[
                                     Color(0xFF2D6FB3),
@@ -873,7 +873,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   (_isDarkMode
                                           ? _primaryBlue
                                           : const Color(0xFF5A9FD6))
-                                      .withOpacity(
+                                      .withValues(alpha: 
                                         0.4 * _textGlowAnimation.value,
                                       ),
                               blurRadius: 10,
@@ -917,7 +917,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   ? null
                                   : [
                                       Shadow(
-                                        color: _accentCyan.withOpacity(
+                                        color: _accentCyan.withValues(alpha: 
                                           0.5 * _textGlowAnimation.value,
                                         ),
                                         blurRadius: 10,
@@ -1011,7 +1011,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
               boxShadow: [
                 BoxShadow(
                   color: showAmbulanceError
-                      ? _validationErrorColor.withOpacity(0.18)
+                      ? _validationErrorColor.withValues(alpha: 0.18)
                       : _cardShadowColor,
                   blurRadius: showAmbulanceError ? 14 : 10,
                   offset: const Offset(0, 3),
@@ -1044,12 +1044,12 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                           vertical: 4,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: _primaryBlue.withOpacity(0.2),
+                                          color: _primaryBlue.withValues(alpha: 0.2),
                                           borderRadius: BorderRadius.circular(
                                             6,
                                           ),
                                           border: Border.all(
-                                            color: _primaryBlue.withOpacity(
+                                            color: _primaryBlue.withValues(alpha: 
                                               0.3,
                                             ),
                                           ),
@@ -1128,7 +1128,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   AppText(
                                     'Tap to choose from available vehicles',
                                     style: TextStyle(
-                                      color: _textSecondary.withOpacity(0.78),
+                                      color: _textSecondary.withValues(alpha: 0.78),
                                       fontSize: 12,
                                       fontFamily: useHindiTypography
                                           ? 'Noto Sans Devanagari'
@@ -1157,8 +1157,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                           shape: BoxShape.circle,
                           gradient: LinearGradient(
                             colors: [
-                              _primaryBlue.withOpacity(0.3),
-                              _secondaryBlue.withOpacity(0.2),
+                              _primaryBlue.withValues(alpha: 0.3),
+                              _secondaryBlue.withValues(alpha: 0.2),
                             ],
                           ),
                         ),
@@ -1238,7 +1238,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                     'Search ambulance by number, type...',
                                   ),
                                   hintStyle: TextStyle(
-                                    color: _textSecondary.withOpacity(0.9),
+                                    color: _textSecondary.withValues(alpha: 0.9),
                                     fontSize: 14,
                                     fontWeight: useHindiTypography
                                         ? FontWeight.w500
@@ -1314,7 +1314,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                         children: [
                                           Icon(
                                             Icons.local_hospital_outlined,
-                                            color: _textSecondary.withOpacity(
+                                            color: _textSecondary.withValues(alpha: 
                                               0.65,
                                             ),
                                             size: 40,
@@ -1368,7 +1368,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                               color: isSelected
                                                   ? (_isDarkMode
                                                         ? _primaryBlue
-                                                              .withOpacity(0.25)
+                                                              .withValues(alpha: 0.25)
                                                         : const Color(
                                                             0xFFDDEEFF,
                                                           ))
@@ -1385,7 +1385,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                   ? [
                                                       BoxShadow(
                                                         color: _accentCyan
-                                                            .withOpacity(0.2),
+                                                            .withValues(alpha: 0.2),
                                                         blurRadius: 8,
                                                       ),
                                                     ]
@@ -1412,7 +1412,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                                       : const Color(
                                                                           0xFFB8D5ED,
                                                                         ))
-                                                                  .withOpacity(
+                                                                  .withValues(alpha: 
                                                                     0.22,
                                                                   ),
                                                               (_isDarkMode
@@ -1421,7 +1421,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                                       : const Color(
                                                                           0xFFE4F1FB,
                                                                         ))
-                                                                  .withOpacity(
+                                                                  .withValues(alpha: 
                                                                     0.4,
                                                                   ),
                                                             ],
@@ -1471,7 +1471,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                               ? (_isDarkMode
                                                                     ? Colors
                                                                           .white
-                                                                          .withOpacity(
+                                                                          .withValues(alpha: 
                                                                             0.82,
                                                                           )
                                                                     : _lightTextSecondary)
@@ -1491,11 +1491,11 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                               ambulance['status'] ==
                                                                   'Available'
                                                               ? _successGreen
-                                                                    .withOpacity(
+                                                                    .withValues(alpha: 
                                                                       0.2,
                                                                     )
                                                               : _warningAmber
-                                                                    .withOpacity(
+                                                                    .withValues(alpha: 
                                                                       0.2,
                                                                     ),
                                                           borderRadius:
@@ -1507,11 +1507,11 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                                 ambulance['status'] ==
                                                                     'Available'
                                                                 ? _successGreen
-                                                                      .withOpacity(
+                                                                      .withValues(alpha: 
                                                                         0.3,
                                                                       )
                                                                 : _warningAmber
-                                                                      .withOpacity(
+                                                                      .withValues(alpha: 
                                                                         0.3,
                                                                       ),
                                                           ),
@@ -1652,7 +1652,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
               boxShadow: [
                 BoxShadow(
                   color: showDriverError
-                      ? _validationErrorColor.withOpacity(0.18)
+                      ? _validationErrorColor.withValues(alpha: 0.18)
                       : _cardShadowColor,
                   blurRadius: showDriverError ? 14 : 10,
                   offset: const Offset(0, 3),
@@ -1685,12 +1685,12 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                           vertical: 4,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: _primaryBlue.withOpacity(0.2),
+                                          color: _primaryBlue.withValues(alpha: 0.2),
                                           borderRadius: BorderRadius.circular(
                                             6,
                                           ),
                                           border: Border.all(
-                                            color: _primaryBlue.withOpacity(
+                                            color: _primaryBlue.withValues(alpha: 
                                               0.3,
                                             ),
                                           ),
@@ -1769,7 +1769,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   AppText(
                                     'Tap to choose from available drivers',
                                     style: TextStyle(
-                                      color: _textSecondary.withOpacity(0.78),
+                                      color: _textSecondary.withValues(alpha: 0.78),
                                       fontSize: 12,
                                       fontFamily: useHindiTypography
                                           ? 'Noto Sans Devanagari'
@@ -1798,8 +1798,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                           shape: BoxShape.circle,
                           gradient: LinearGradient(
                             colors: [
-                              _primaryBlue.withOpacity(0.3),
-                              _secondaryBlue.withOpacity(0.2),
+                              _primaryBlue.withValues(alpha: 0.3),
+                              _secondaryBlue.withValues(alpha: 0.2),
                             ],
                           ),
                         ),
@@ -1879,7 +1879,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                     'Search driver by name, phone...',
                                   ),
                                   hintStyle: TextStyle(
-                                    color: _textSecondary.withOpacity(0.9),
+                                    color: _textSecondary.withValues(alpha: 0.9),
                                     fontSize: 14,
                                     fontWeight: useHindiTypography
                                         ? FontWeight.w500
@@ -1955,7 +1955,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                         children: [
                                           Icon(
                                             Icons.person_off_outlined,
-                                            color: _textSecondary.withOpacity(
+                                            color: _textSecondary.withValues(alpha: 
                                               0.65,
                                             ),
                                             size: 40,
@@ -2007,7 +2007,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                               color: isSelected
                                                   ? (_isDarkMode
                                                         ? _primaryBlue
-                                                              .withOpacity(0.25)
+                                                              .withValues(alpha: 0.25)
                                                         : const Color(
                                                             0xFFDDEEFF,
                                                           ))
@@ -2024,7 +2024,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                   ? [
                                                       BoxShadow(
                                                         color: _accentCyan
-                                                            .withOpacity(0.2),
+                                                            .withValues(alpha: 0.2),
                                                         blurRadius: 8,
                                                       ),
                                                     ]
@@ -2051,7 +2051,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                                       : const Color(
                                                                           0xFFB8D5ED,
                                                                         ))
-                                                                  .withOpacity(
+                                                                  .withValues(alpha: 
                                                                     0.22,
                                                                   ),
                                                               (_isDarkMode
@@ -2060,7 +2060,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                                       : const Color(
                                                                           0xFFE4F1FB,
                                                                         ))
-                                                                  .withOpacity(
+                                                                  .withValues(alpha: 
                                                                     0.4,
                                                                   ),
                                                             ],
@@ -2105,7 +2105,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                               ? (_isDarkMode
                                                                     ? Colors
                                                                           .white
-                                                                          .withOpacity(
+                                                                          .withValues(alpha: 
                                                                             0.82,
                                                                           )
                                                                     : _lightTextSecondary)
@@ -2125,11 +2125,11 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                               driver['status'] ==
                                                                   'Available'
                                                               ? _successGreen
-                                                                    .withOpacity(
+                                                                    .withValues(alpha: 
                                                                       0.2,
                                                                     )
                                                               : _warningAmber
-                                                                    .withOpacity(
+                                                                    .withValues(alpha: 
                                                                       0.2,
                                                                     ),
                                                           borderRadius:
@@ -2141,11 +2141,11 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                                                 driver['status'] ==
                                                                     'Available'
                                                                 ? _successGreen
-                                                                      .withOpacity(
+                                                                      .withValues(alpha: 
                                                                         0.3,
                                                                       )
                                                                 : _warningAmber
-                                                                      .withOpacity(
+                                                                      .withValues(alpha: 
                                                                         0.3,
                                                                       ),
                                                           ),
@@ -2237,8 +2237,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
         color: _isDarkMode
-            ? _darkBg.withOpacity(0.95)
-            : Colors.white.withOpacity(0.96),
+            ? _darkBg.withValues(alpha: 0.95)
+            : Colors.white.withValues(alpha: 0.96),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(20),
           topRight: Radius.circular(20),
@@ -2247,7 +2247,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
         boxShadow: [
           BoxShadow(
             color: (_isDarkMode ? Colors.black : const Color(0xFF7FA6C8))
-                .withOpacity(_isDarkMode ? 0.3 : 0.22),
+                .withValues(alpha: _isDarkMode ? 0.3 : 0.22),
             blurRadius: _isDarkMode ? 20 : 16,
             offset: const Offset(0, -5),
           ),
@@ -2262,9 +2262,9 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
               margin: const EdgeInsets.only(bottom: 16),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: _successGreen.withOpacity(0.1),
+                color: _successGreen.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _successGreen.withOpacity(0.3)),
+                border: Border.all(color: _successGreen.withValues(alpha: 0.3)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -2277,7 +2277,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                       color: _successGreen,
                       boxShadow: [
                         BoxShadow(
-                          color: _successGreen.withOpacity(0.6),
+                          color: _successGreen.withValues(alpha: 0.6),
                           blurRadius: 8,
                           spreadRadius: 2,
                         ),
@@ -2339,7 +2339,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                 (_isDarkMode
                                         ? _primaryBlue
                                         : const Color(0xFF418ACB))
-                                    .withOpacity(_isHovering ? 0.6 : 0.3),
+                                    .withValues(alpha: _isHovering ? 0.6 : 0.3),
                             blurRadius: _isHovering ? 25 : 15,
                             offset: Offset(0, _isHovering ? 8 : 4),
                             spreadRadius: _isHovering ? 2 : 0,
@@ -2353,8 +2353,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                   child: InkWell(
                     onTap: _handleContinue,
                     borderRadius: BorderRadius.circular(16),
-                    highlightColor: _accentCyan.withOpacity(0.2),
-                    splashColor: _accentCyan.withOpacity(0.3),
+                    highlightColor: _accentCyan.withValues(alpha: 0.2),
+                    splashColor: _accentCyan.withValues(alpha: 0.3),
                     child: Center(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -2382,10 +2382,10 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: _isDarkMode
-                                  ? Colors.white.withOpacity(
+                                  ? Colors.white.withValues(alpha: 
                                       _isHovering ? 0.3 : 0.2,
                                     )
-                                  : Colors.white.withOpacity(
+                                  : Colors.white.withValues(alpha: 
                                       _isHovering ? 0.9 : 0.78,
                                     ),
                               boxShadow: _isHovering
@@ -2395,7 +2395,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                             (_isDarkMode
                                                     ? Colors.white
                                                     : const Color(0xFF8FB7DA))
-                                                .withOpacity(0.4),
+                                                .withValues(alpha: 0.4),
                                         blurRadius: 8,
                                       ),
                                     ]
@@ -2446,7 +2446,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
               height: 280,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+                color: (_isDarkMode ? _accentCyan : _primaryBlue).withValues(alpha: 
                   _isDarkMode ? 0.1 : 0.12,
                 ),
               ),
@@ -2460,7 +2460,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
               height: 300,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+                color: (_isDarkMode ? _primaryBlue : _accentCyan).withValues(alpha: 
                   _isDarkMode ? 0.09 : 0.11,
                 ),
               ),
@@ -2475,7 +2475,7 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: (_isDarkMode ? _emergencyRed : const Color(0xFF8FB9E3))
-                    .withOpacity(_isDarkMode ? 0.06 : 0.1),
+                    .withValues(alpha: _isDarkMode ? 0.06 : 0.1),
               ),
             ),
           ),
@@ -2536,3 +2536,4 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
     );
   }
 }
+
