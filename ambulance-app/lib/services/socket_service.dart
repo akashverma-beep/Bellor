@@ -1,20 +1,28 @@
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import '../config/api_constants.dart';
+import 'session.dart';
 
 class SocketService {
   static IO.Socket? _socket;
 
-  static IO.Socket connect() {
+  static Future<IO.Socket> connect({String? token}) async {
     final base = ApiConstants.baseUrl.replaceFirst(RegExp(r"^https?://"), "");
     final uri = "http://$base"; // ensure websocket connects to same host:port
 
-    _socket ??= IO.io(
-      uri,
-      IO.OptionBuilder()
-          .setTransports(['websocket'])
-          .enableReconnection()
-          .build(),
-    );
+    final resolvedToken = token ?? await Session.token();
+
+    final options = <String, dynamic>{
+      'transports': ['websocket'],
+      'autoConnect': true,
+      'reconnection': true,
+    };
+
+    if (resolvedToken != null && resolvedToken.isNotEmpty) {
+      options['auth'] = {'token': resolvedToken};
+      options['extraHeaders'] = {'Authorization': 'Bearer $resolvedToken'};
+    }
+
+    _socket ??= IO.io(uri, options);
     return _socket!;
   }
 

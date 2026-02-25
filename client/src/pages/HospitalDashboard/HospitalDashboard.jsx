@@ -1,7 +1,8 @@
 // HospitalDashboard.jsx - Professional Edition with Enhanced Responsive Design
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
+import { createSocket } from "../../utils/socket";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
 import {
@@ -125,6 +126,8 @@ export default function Dashboard() {
   });
   const [doctorEditError, setDoctorEditError] = useState("");
   const [doctorEditSaving, setDoctorEditSaving] = useState(false);
+  const socketRef = useRef(null);
+  const joinedTripIdsRef = useRef(new Set());
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -203,6 +206,49 @@ export default function Dashboard() {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (!me?.hospital_id) return;
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    const socket = createSocket(token);
+    socketRef.current = socket;
+
+    const joinHospital = () => {
+      socket.emit("join:hospital", { hospitalId: me.hospital_id });
+    };
+
+    socket.on("connect", joinHospital);
+    if (socket.connected) joinHospital();
+
+    return () => {
+      socket.off("connect", joinHospital);
+      socket.disconnect();
+      socketRef.current = null;
+      joinedTripIdsRef.current.clear();
+    };
+  }, [me?.hospital_id]);
+
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!socket) return;
+
+    const activeTrips = [
+      ...(items || []),
+      ...(arrivedItems || []),
+      ...(admittedItems || []),
+    ];
+
+    activeTrips.forEach((trip) => {
+      const tripId = trip?.id ?? trip?.tripId ?? trip?.trip_id;
+      if (!tripId) return;
+      const key = String(tripId);
+      if (joinedTripIdsRef.current.has(key)) return;
+      socket.emit("join:trip", { tripId: key });
+      joinedTripIdsRef.current.add(key);
+    });
+  }, [items, arrivedItems, admittedItems]);
 
   useEffect(() => {
     const t = setInterval(() => loadDashboardData(true), REFRESH_MS);

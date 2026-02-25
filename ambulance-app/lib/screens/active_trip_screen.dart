@@ -281,7 +281,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   }
 
   Future<void> _initRealtime() async {
-    _socket = SocketService.connect();
+    _socket = await SocketService.connect();
 
     _socket!.onConnect((_) {
       // join rooms
@@ -291,8 +291,6 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
       if (hospitalId != null) {
         _socket!.emit("join:hospital", {"hospitalId": hospitalId});
       }
-
-      _socket!.emit("join:relative", {"phone": widget.relativeMobile});
     });
 
     _socket!.off("trip:location");
