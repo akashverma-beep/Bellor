@@ -66,19 +66,20 @@ export default function Sidebar({
 
   const useBellorLogo = String(title || "").toLowerCase().includes("bellor");
   const logoWrapCls = isLight
-    ? "bg-gradient-to-br from-emerald-50 via-sky-50 to-indigo-50 ring-1 ring-emerald-200 shadow-sm"
+    ? "bg-gradient-to-br from-blue-50 via-sky-50 to-indigo-50 ring-1 ring-blue-300 shadow-sm"
     : "bg-gradient-to-br from-emerald-900/40 via-slate-900 to-indigo-900/30 ring-1 ring-emerald-700/70 shadow-sm";
   const logoIconColor = isLight ? "#10b981" : "#34d399";
 
   const getIconColor = (itemId, isActive) => {
     const mapLight = {
-      all: "#0ea5e9",
-      ALL: "#0ea5e9",
+      all: "#2563eb",
+      ALL: "#2563eb",
       critical: "#ef4444",
       CRITICAL: "#ef4444",
       normal: "#6366f1",
       NORMAL: "#6366f1",
       dashboard: "#2563eb",
+      overview: "#2563eb",
       arrived: "#0ea5e9",
       admitted: "#8b5cf6",
       discharged: "#10b981",
@@ -90,6 +91,8 @@ export default function Sidebar({
       ARRIVED: "#0ea5e9",
       ADMITTED: "#8b5cf6",
       DISCHARGED: "#10b981",
+      hospitals: "#10b981",
+      ambulances: "#f59e0b",
     };
     const mapDark = {
       all: "#38bdf8",
@@ -99,6 +102,7 @@ export default function Sidebar({
       normal: "#a5b4fc",
       NORMAL: "#a5b4fc",
       dashboard: "#60a5fa",
+      overview: "#60a5fa",
       arrived: "#38bdf8",
       admitted: "#c4b5fd",
       discharged: "#34d399",
@@ -110,6 +114,8 @@ export default function Sidebar({
       ARRIVED: "#38bdf8",
       ADMITTED: "#c4b5fd",
       DISCHARGED: "#34d399",
+      hospitals: "#34d399",
+      ambulances: "#fbbf24",
     };
 
     const map = isLight ? mapLight : mapDark;
@@ -141,12 +147,12 @@ export default function Sidebar({
           : "w-[88vw] max-w-[360px] sm:w-[72vw] sm:max-w-[340px] md:w-[58vw] md:max-w-[320px] lg:w-[clamp(250px,24vw,320px)]"
       } ${
         isLight
-          ? "border-slate-200 bg-white"
+          ? "border-blue-200 bg-blue-50"
           : "border-slate-700 bg-slate-900"
       }`}
     >
       {/* Hospital Row */}
-      <div className={`${compactMode ? "h-16 px-2" : "h-[84px] px-2"} border-b ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+      <div className={`${compactMode ? "h-16 px-2" : "h-[84px] px-2"} border-b ${isLight ? "border-blue-200" : "border-slate-700"}`}>
         <div className={`flex h-full ${effectiveCollapsed ? "items-center justify-center" : "items-center gap-3"}`}>
           {!effectiveCollapsed && (
             <div className="relative">
@@ -191,7 +197,7 @@ export default function Sidebar({
               className={`inline-flex rounded-lg transition-colors ${
                 effectiveCollapsed ? "relative p-2" : "ml-auto shrink-0 p-2"
               } ${
-                isLight ? "text-slate-500 hover:bg-slate-100" : "text-slate-400 hover:bg-slate-800"
+                isLight ? "text-slate-500 hover:bg-blue-100" : "text-slate-400 hover:bg-slate-800"
               }`}
               aria-label={
                 compactMode ? "Close menu" : (effectiveCollapsed ? "Expand sidebar" : "Collapse sidebar")
@@ -227,17 +233,17 @@ export default function Sidebar({
                     className={`relative w-full flex items-center ${effectiveCollapsed ? "justify-center gap-0 px-2" : "gap-3 px-3"} py-2.5 rounded-lg transition-all ${
                       isActive
                         ? isLight
-                          ? "bg-slate-100 text-slate-900"
+                          ? "bg-blue-100 text-slate-900"
                           : "bg-slate-800 text-white"
                         : isLight
-                        ? "text-slate-600 hover:bg-slate-50"
+                        ? "text-slate-600 hover:bg-blue-100"
                         : "text-slate-300 hover:bg-slate-800"
                     }`}
                     title={effectiveCollapsed ? item.label : undefined}
                   >
                     {/* Active left indicator */}
                     {isActive && (
-                      <div className="absolute left-0 w-1 h-6 bg-emerald-500 rounded-full" />
+                      <div className="absolute left-0 w-1 h-6 bg-blue-500 rounded-full" />
                     )}
 
                     {/* Icon */}
@@ -245,8 +251,8 @@ export default function Sidebar({
                       className={`inline-flex items-center justify-center w-6 h-6 ${
                         isActive
                           ? isLight
-                            ? "text-emerald-600"
-                            : "text-emerald-400"
+                            ? "text-blue-600"
+                            : "text-blue-400"
                           : isLight
                           ? "text-slate-400"
                           : "text-slate-500"

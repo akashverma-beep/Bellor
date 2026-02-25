@@ -29,12 +29,12 @@ export default function DashboardHeader({
   const accountWrapRef = useRef(null);
 
   const containerCls = isLight
-    ? "border-slate-200 bg-white text-slate-900"
+    ? "border-blue-200 bg-blue-50 text-slate-900"
     : "border-slate-700 bg-slate-900 text-slate-100";
 
   const buttonBaseCls = `p-2 rounded-lg transition-colors ${
     isLight
-      ? "text-slate-500 hover:bg-slate-100"
+      ? "text-slate-500 hover:bg-blue-100"
       : "text-slate-400 hover:bg-slate-800"
   }`;
   const useBellorLogo = String(brandTitle || "").toLowerCase().includes("bellor");
@@ -58,7 +58,7 @@ export default function DashboardHeader({
         <button
           onClick={onMenuClick}
           className={`lg:hidden p-2 rounded-lg transition-colors ${
-            isLight ? "text-slate-500 hover:bg-slate-100" : "text-slate-400 hover:bg-slate-800"
+            isLight ? "text-slate-500 hover:bg-blue-100" : "text-slate-400 hover:bg-slate-800"
           }`}
           aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
         >
@@ -72,10 +72,10 @@ export default function DashboardHeader({
               <img
                 src={bellorLogo}
                 alt="Bellor logo"
-                className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-white p-0.5 object-contain ring-1 ring-slate-200"
+                className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-white p-0.5 object-contain ring-1 ring-blue-300"
               />
             ) : (
-              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-white ring-1 ring-slate-200 flex items-center justify-center">
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-blue-100 ring-1 ring-blue-300 flex items-center justify-center">
                 <LocalHospitalIcon sx={{ fontSize: 20, color: "#2563eb" }} />
               </div>
             )}
@@ -127,7 +127,7 @@ export default function DashboardHeader({
             aria-haspopup="menu"
             aria-expanded={showAccountMenu ? "true" : "false"}
           >
-            <div className="w-6 h-6 lg:w-8 lg:h-8 rounded-lg bg-slate-200 flex items-center justify-center text-slate-700 font-medium text-xs lg:text-sm">
+            <div className="w-6 h-6 lg:w-8 lg:h-8 rounded-lg bg-blue-200 flex items-center justify-center text-blue-700 font-medium text-xs lg:text-sm">
               <PersonIcon sx={{ fontSize: 14, lg: 16 }} />
             </div>
             <KeyboardArrowDownIcon sx={{ fontSize: 14, lg: 16 }} className="hidden sm:block" />
@@ -137,11 +137,11 @@ export default function DashboardHeader({
             <div
               role="menu"
               className={`absolute right-0 mt-2 w-64 rounded-xl border shadow-lg overflow-hidden z-50 ${
-                isLight ? "bg-white border-slate-200" : "bg-slate-800 border-slate-700"
+                isLight ? "bg-white border-blue-200" : "bg-slate-800 border-slate-700"
               }`}
             >
               <div className={`px-3 py-2 text-[11px] font-semibold uppercase tracking-wider ${
-                isLight ? "text-slate-500 bg-slate-50 border-b border-slate-200" : "text-slate-300 bg-slate-900 border-b border-slate-700"
+                isLight ? "text-slate-500 bg-blue-50 border-b border-blue-200" : "text-slate-300 bg-slate-900 border-b border-slate-700"
               }`}>
                 Account
               </div>
@@ -157,7 +157,7 @@ export default function DashboardHeader({
                       item.onClick?.();
                     }}
                     className={`w-full px-3 py-2 text-sm flex items-center gap-2 transition-colors ${
-                      isLight ? "text-slate-700 hover:bg-slate-50" : "text-slate-200 hover:bg-slate-700"
+                      isLight ? "text-slate-700 hover:bg-blue-50" : "text-slate-200 hover:bg-slate-700"
                     }`}
                   >
                     <span
@@ -177,7 +177,7 @@ export default function DashboardHeader({
               </div>
 
               {/* Moved actions under account */}
-              <div className={`border-t ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+              <div className={`border-t ${isLight ? "border-blue-200" : "border-slate-700"}`}>
                 {/* Chat */}
                 <button
                   type="button"
@@ -188,7 +188,7 @@ export default function DashboardHeader({
                     onChatClick?.();
                   }}
                   className={`w-full px-3 py-2 text-sm flex items-center gap-2 transition-colors ${
-                    isLight ? "text-slate-700 hover:bg-slate-50" : "text-slate-200 hover:bg-slate-700"
+                    isLight ? "text-slate-700 hover:bg-blue-50" : "text-slate-200 hover:bg-slate-700"
                   }`}
                 >
                   <span className={`inline-flex items-center justify-center w-5 h-5 ${isLight ? "text-slate-500" : "text-slate-300"}`}>
@@ -203,7 +203,7 @@ export default function DashboardHeader({
                   role="menuitem"
                   onClick={() => setShowNotifications((prev) => !prev)}
                   className={`w-full px-3 py-2 text-sm flex items-center gap-2 transition-colors ${
-                    isLight ? "text-slate-700 hover:bg-slate-50" : "text-slate-200 hover:bg-slate-700"
+                    isLight ? "text-slate-700 hover:bg-blue-50" : "text-slate-200 hover:bg-slate-700"
                   }`}
                 >
                   <span className={`relative inline-flex items-center justify-center w-5 h-5 ${isLight ? "text-slate-500" : "text-slate-300"}`}>
@@ -215,18 +215,18 @@ export default function DashboardHeader({
                 </button>
 
                 {showNotifications && (
-                  <div className={`px-3 pb-2 ${isLight ? "bg-slate-50/40" : "bg-slate-900/30"}`}>
+                  <div className={`px-3 pb-2 ${isLight ? "bg-blue-50/40" : "bg-slate-900/30"}`}>
                     <div className={`max-h-56 overflow-y-auto rounded-lg border mt-2 overflow-hidden ${
-                      isLight ? "border-slate-200" : "border-slate-700"
+                      isLight ? "border-blue-200" : "border-slate-700"
                     }`}>
-                      <div className={`p-2 border-b ${isLight ? "bg-white border-slate-200" : "bg-slate-800 border-slate-700"}`}>
+                      <div className={`p-2 border-b ${isLight ? "bg-white border-blue-200" : "bg-slate-800 border-slate-700"}`}>
                         <h3 className={`font-medium text-xs ${isLight ? "text-slate-700" : "text-slate-200"}`}>Notifications</h3>
                       </div>
                       {[1, 2, 3].map((i) => (
                         <div
                           key={i}
                           className={`p-2 border-b last:border-0 ${
-                            isLight ? "bg-white border-slate-200 hover:bg-slate-50" : "bg-slate-800 border-slate-700 hover:bg-slate-700"
+                            isLight ? "bg-white border-blue-200 hover:bg-blue-50" : "bg-slate-800 border-slate-700 hover:bg-slate-700"
                           }`}
                         >
                           <p className="text-xs font-medium">New critical patient arriving</p>
@@ -244,7 +244,7 @@ export default function DashboardHeader({
                       <TranslateIcon sx={{ fontSize: 18 }} />
                     </span>
                     <div className={`flex-1 flex items-center rounded-lg overflow-hidden border ${
-                      isLight ? "border-slate-200 bg-white" : "border-slate-700 bg-slate-900"
+                      isLight ? "border-blue-200 bg-white" : "border-slate-700 bg-slate-900"
                     }`}>
                       <button
                         type="button"
@@ -252,10 +252,10 @@ export default function DashboardHeader({
                         className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${
                           language === "EN"
                             ? isLight
-                              ? "bg-slate-100 text-slate-900"
+                              ? "bg-blue-100 text-slate-900"
                               : "bg-slate-700 text-white"
                             : isLight
-                              ? "bg-white text-slate-500 hover:bg-slate-50"
+                              ? "bg-white text-slate-500 hover:bg-blue-50"
                               : "bg-slate-900 text-slate-400 hover:bg-slate-800"
                         }`}
                       >
@@ -267,10 +267,10 @@ export default function DashboardHeader({
                         className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${
                           language === "HI"
                             ? isLight
-                              ? "bg-slate-100 text-slate-900"
+                              ? "bg-blue-100 text-slate-900"
                               : "bg-slate-700 text-white"
                             : isLight
-                              ? "bg-white text-slate-500 hover:bg-slate-50"
+                              ? "bg-white text-slate-500 hover:bg-blue-50"
                               : "bg-slate-900 text-slate-400 hover:bg-slate-800"
                         }`}
                       >

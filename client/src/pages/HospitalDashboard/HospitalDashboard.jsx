@@ -290,12 +290,14 @@ export default function Dashboard() {
       const sa = sevRank(a);
       const sb = sevRank(b);
 
+      // Always show CRITICAL first, then others
+      if (sa !== sb) return sa - sb;
+
       if (appliedFilters.sort === "DISTANCE") {
         if (da !== db) return da - db;
         return tb - ta;
       }
       if (appliedFilters.sort === "SEVERITY") {
-        if (sa !== sb) return sa - sb;
         return tb - ta;
       }
       // TIME (default)
@@ -578,11 +580,11 @@ export default function Dashboard() {
   const chipBaseCls = (selected) => `px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
     selected
       ? isLight
-        ? "bg-emerald-500 text-white border-emerald-500"
-        : "bg-emerald-600 text-white border-emerald-600"
+        ? "bg-green-500 text-white border-green-500"
+        : "bg-green-600 text-white border-green-600"
       : isLight
-        ? "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-        : "bg-slate-800 text-slate-300 border-slate-600 hover:bg-slate-700"
+        ? "bg-white text-slate-600 border-slate-200 hover:bg-green-50"
+        : "bg-slate-800 text-slate-300 border-slate-600 hover:bg-green-900/30"
   }`;
 
   // Responsive column counts
@@ -603,10 +605,10 @@ export default function Dashboard() {
     <div
       className={`relative overflow-hidden transition-all cursor-pointer group ${
         joined
-          ? `${isLight ? "bg-white" : "bg-slate-900"}`
+          ? `${isLight ? "bg-blue-50" : "bg-slate-900"}`
           : `rounded-lg sm:rounded-xl border ${
               isLight
-                ? "bg-white border-slate-200 hover:border-slate-300 hover:shadow-md"
+                ? "bg-blue-50 border-blue-200 hover:border-blue-300 hover:shadow-md"
                 : "bg-slate-800/90 border-slate-700 hover:border-slate-600 hover:shadow-md"
             }`
       }`}
@@ -618,7 +620,7 @@ export default function Dashboard() {
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0">
             <p className={`text-xs sm:text-sm font-medium truncate ${
-              isLight ? "text-slate-500" : "text-slate-400"
+              isLight ? "text-slate-600" : "text-slate-400"
             }`}>{title}</p>
             <p className={`text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-semibold mt-1 ${
               isLight ? "text-slate-900" : "text-white"
@@ -630,7 +632,7 @@ export default function Dashboard() {
             )}
           </div>
           <div className={`p-2 sm:p-2.5 lg:p-3 rounded-lg transition-all ${
-            isLight ? "bg-slate-100" : "bg-slate-700"
+            isLight ? "bg-blue-100" : "bg-slate-700"
           }`}>
             <Icon sx={{ fontSize: screenSize.isMobile ? 16 : 20, color: color }} />
           </div>
@@ -667,7 +669,7 @@ export default function Dashboard() {
 
   return (
     <div className={`relative min-h-screen overflow-x-hidden ${
-      isLight ? "bg-slate-50" : "bg-slate-950"
+      isLight ? "bg-blue-100" : "bg-slate-950"
     }`}>
       {/* Main Content */}
       <div className="relative z-10 flex h-screen overflow-hidden">
@@ -711,8 +713,8 @@ export default function Dashboard() {
         {/* Main Content Area */}
         <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${isCompactViewport && isMobileMenuOpen ? "pl-[72px]" : ""}`}>
           <div className={`sticky top-0 z-20 ${
-            isLight ? "bg-slate-50/90" : "bg-slate-950/90"
-          } backdrop-blur-sm border-b ${isLight ? "border-slate-200" : "border-slate-800"}`}>
+            isLight ? "bg-blue-50/90" : "bg-slate-950/90"
+          } backdrop-blur-sm border-b ${isLight ? "border-blue-200" : "border-slate-800"}`}>
             <DashboardHeader
               isLight={isLight}
               language={language}
@@ -794,7 +796,7 @@ export default function Dashboard() {
                     <button
                       onClick={() => loadDashboardData(true)}
                       className={`p-1.5 sm:p-2 rounded-lg transition-colors ${
-                        isLight ? "text-slate-400 hover:bg-slate-100" : "text-slate-500 hover:bg-slate-800"
+                        isLight ? "text-slate-500 hover:bg-blue-100" : "text-slate-500 hover:bg-slate-800"
                       }`}
                     >
                       <RefreshIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16 }} />
@@ -807,7 +809,7 @@ export default function Dashboard() {
                       onChange={(e) => setTimeRange(e.target.value)}
                       className={`px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm border ${
                         isLight
-                          ? "bg-white border-slate-200 text-slate-900"
+                          ? "bg-white border-blue-200 text-slate-900"
                           : "bg-slate-800 border-slate-700 text-white"
                       }`}
                     >
@@ -817,17 +819,17 @@ export default function Dashboard() {
                     </select>
 
                     <div className={`flex rounded-lg overflow-hidden border ${
-                      isLight ? "border-slate-200" : "border-slate-700"
+                      isLight ? "border-blue-200" : "border-slate-700"
                     }`}>
                       <button
                         onClick={() => setSelectedChart("area")}
                         className={`px-2 sm:px-3 py-1.5 sm:py-2 text-xs font-medium transition-colors ${
                           selectedChart === "area"
                             ? isLight
-                              ? "bg-slate-200 text-slate-900"
+                              ? "bg-blue-200 text-slate-900"
                               : "bg-slate-700 text-white"
                             : isLight
-                              ? "bg-white text-slate-500 hover:bg-slate-50"
+                              ? "bg-white text-slate-500 hover:bg-blue-50"
                               : "bg-slate-800 text-slate-400 hover:bg-slate-700"
                         }`}
                       >
@@ -838,10 +840,10 @@ export default function Dashboard() {
                         className={`px-2 sm:px-3 py-1.5 sm:py-2 text-xs font-medium transition-colors ${
                           selectedChart === "line"
                             ? isLight
-                              ? "bg-slate-200 text-slate-900"
+                              ? "bg-blue-200 text-slate-900"
                               : "bg-slate-700 text-white"
                             : isLight
-                              ? "bg-white text-slate-500 hover:bg-slate-50"
+                              ? "bg-white text-slate-500 hover:bg-blue-50"
                               : "bg-slate-800 text-slate-400 hover:bg-slate-700"
                         }`}
                       >
@@ -852,10 +854,10 @@ export default function Dashboard() {
                         className={`px-2 sm:px-3 py-1.5 sm:py-2 text-xs font-medium transition-colors ${
                           selectedChart === "bar"
                             ? isLight
-                              ? "bg-slate-200 text-slate-900"
+                              ? "bg-blue-200 text-slate-900"
                               : "bg-slate-700 text-white"
                             : isLight
-                              ? "bg-white text-slate-500 hover:bg-slate-50"
+                              ? "bg-white text-slate-500 hover:bg-blue-50"
                               : "bg-slate-800 text-slate-400 hover:bg-slate-700"
                         }`}
                       >
@@ -869,7 +871,7 @@ export default function Dashboard() {
                 <div className={`grid ${screenSize.isMobile ? 'grid-cols-1' : 'lg:grid-cols-2'} gap-4 sm:gap-6`}>
                   {/* Main Chart */}
                   <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
-                    isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
+                    isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                   }`}>
                     <div className="flex items-center justify-between mb-3 sm:mb-4">
                       <h3 className={`font-medium text-xs sm:text-sm ${
@@ -949,7 +951,7 @@ export default function Dashboard() {
                   {/* Distribution Chart - Hide on smallest mobile if needed */}
                   {(!screenSize.isMobile || screenSize.isTablet) && (
                     <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
-                      isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
+                      isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                     }`}>
                       <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
                         isLight ? "text-slate-900" : "text-white"
@@ -992,7 +994,7 @@ export default function Dashboard() {
                   {/* Performance Radar - Hide on small mobile */}
                   {(!screenSize.isMobile || screenSize.isTablet) && (
                     <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
-                      isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
+                      isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                     }`}>
                       <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
                         isLight ? "text-slate-900" : "text-white"
@@ -1012,7 +1014,7 @@ export default function Dashboard() {
 
                   {/* Department Occupancy - Always show */}
                   <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
-                    isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
+                    isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                   }`}>
                     <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
                       isLight ? "text-slate-900" : "text-white"
@@ -1051,7 +1053,7 @@ export default function Dashboard() {
 
                   {/* Quick Stats - Always show */}
                   <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
-                    isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
+                    isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                   }`}>
                     <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
                       isLight ? "text-slate-900" : "text-white"
@@ -1061,38 +1063,38 @@ export default function Dashboard() {
 
                     <div className={`grid ${screenSize.isMobile ? 'grid-cols-2' : 'grid-cols-2'} gap-2 sm:gap-3`}>
                       <div className={`p-2 sm:p-3 rounded-lg ${
-                        isLight ? "bg-slate-50" : "bg-slate-700/50"
+                        isLight ? "bg-blue-100" : "bg-slate-700/50"
                       }`}>
                         <SpeedIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#3b82f6", mb: 0.5 }} />
-                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Response</p>
+                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>Response</p>
                         <p className={`text-sm sm:text-base font-semibold ${
                           isLight ? "text-slate-900" : "text-white"
                         }`}>8.5m</p>
                       </div>
 
                       <div className={`p-2 sm:p-3 rounded-lg ${
-                        isLight ? "bg-slate-50" : "bg-slate-700/50"
+                        isLight ? "bg-blue-100" : "bg-slate-700/50"
                       }`}>
                         <LocalHospitalIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#10b981", mb: 0.5 }} />
-                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Beds</p>
+                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>Beds</p>
                         <p className="text-sm sm:text-base font-semibold text-emerald-600">78%</p>
                       </div>
 
                       <div className={`p-2 sm:p-3 rounded-lg ${
-                        isLight ? "bg-slate-50" : "bg-slate-700/50"
+                        isLight ? "bg-blue-100" : "bg-slate-700/50"
                       }`}>
                         <PeopleIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#8b5cf6", mb: 0.5 }} />
-                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Staff</p>
+                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>Staff</p>
                         <p className={`text-sm sm:text-base font-semibold ${
                           isLight ? "text-slate-900" : "text-white"
                         }`}>24</p>
                       </div>
 
                       <div className={`p-2 sm:p-3 rounded-lg ${
-                        isLight ? "bg-slate-50" : "bg-slate-700/50"
+                        isLight ? "bg-blue-100" : "bg-slate-700/50"
                       }`}>
                         <BedIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#f97316", mb: 0.5 }} />
-                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>ICU</p>
+                        <p className={`text-[10px] sm:text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>ICU</p>
                         <p className={`text-sm sm:text-base font-semibold ${
                           isLight ? "text-slate-900" : "text-white"
                         }`}>8</p>
@@ -1101,7 +1103,7 @@ export default function Dashboard() {
 
                     <button
                       className={`w-full mt-3 sm:mt-4 py-2 sm:py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-medium transition-colors
-                        bg-emerald-500 text-white hover:bg-emerald-600
+                        bg-blue-500 text-white hover:bg-blue-600
                       `}
                     >
                       {screenSize.isMobile ? 'Report' : 'View Full Report'}
@@ -1112,7 +1114,7 @@ export default function Dashboard() {
                 {/* Daily Overview Chart - Hide on small mobile if needed */}
                 {(!screenSize.isMobile || screenSize.isTablet) && (
                   <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
-                    isLight ? "bg-white border-slate-200" : "bg-slate-800/90 border-slate-700"
+                    isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                   }`}>
                     <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
                       isLight ? "text-slate-900" : "text-white"
@@ -1139,10 +1141,10 @@ export default function Dashboard() {
             {/* Doctors List */}
             {showDoctorsData && (
               <main className={`rounded-xl border shadow-sm overflow-hidden ${
-                isLight ? "border-slate-200 bg-white" : "border-slate-700 bg-slate-800"
+                isLight ? "border-blue-200 bg-white" : "border-slate-700 bg-slate-800"
               }`}>
                 <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b p-4 ${
-                  isLight ? "border-slate-200" : "border-slate-700"
+                  isLight ? "border-blue-200" : "border-slate-700"
                 }`}>
                   <div>
                     <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
@@ -1156,7 +1158,7 @@ export default function Dashboard() {
                     <input
                       className={`w-full rounded-lg border px-4 py-2 pl-9 text-sm outline-none transition-colors ${
                         isLight
-                          ? "border-slate-200 bg-white text-slate-900 focus:border-slate-300"
+                          ? "border-blue-200 bg-white text-slate-900 focus:border-blue-300"
                           : "border-slate-700 bg-slate-900 text-slate-100 focus:border-slate-500"
                       }`}
                       placeholder="Search doctors..."
@@ -1179,7 +1181,7 @@ export default function Dashboard() {
                     <div className="space-y-3">
                       {[1, 2, 3].map((i) => (
                         <div key={i} className={`h-20 rounded-lg border animate-pulse ${
-                          isLight ? "border-slate-200 bg-slate-100" : "border-slate-700 bg-slate-700"
+                          isLight ? "border-blue-200 bg-blue-100" : "border-slate-700 bg-slate-700"
                         }`} />
                       ))}
                     </div>
@@ -1191,7 +1193,7 @@ export default function Dashboard() {
                     </div>
                   ) : filteredDoctors.length === 0 ? (
                     <div className={`rounded-lg border-2 border-dashed p-8 text-center ${
-                      isLight ? "border-slate-300 bg-slate-50" : "border-slate-700 bg-slate-900/50"
+                      isLight ? "border-blue-300 bg-blue-50" : "border-slate-700 bg-slate-900/50"
                     }`}>
                       <ErrorIcon sx={{ fontSize: 40, opacity: 0.3, mb: 2 }} />
                       <p className={`text-base font-medium ${
@@ -1215,7 +1217,7 @@ export default function Dashboard() {
                         </thead>
                         <tbody className="divide-y">
                           {filteredDoctors.map((d) => (
-                            <tr key={d.id} className={isLight ? "divide-slate-200" : "divide-slate-700"}>
+                            <tr key={d.id} className={isLight ? "divide-blue-200" : "divide-slate-700"}>
                               <td className="py-3 pr-2">
                                 <div className={`font-medium ${isLight ? "text-slate-900" : "text-white"}`}>{d.name || "Doctor"}</div>
                                 <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>
@@ -1241,7 +1243,7 @@ export default function Dashboard() {
                                   onClick={() => openEditDoctor(d)}
                                   className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                                     isLight
-                                      ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                      ? "bg-blue-100 text-slate-700 hover:bg-blue-200"
                                       : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                                   }`}
                                 >
@@ -1262,11 +1264,11 @@ export default function Dashboard() {
             {/* Main Content Area - Patient List */}
             {showPatientData && (
               <main className={`rounded-lg sm:rounded-xl border shadow-sm overflow-hidden ${
-                isLight ? "border-slate-200 bg-white" : "border-slate-700 bg-slate-800"
+                isLight ? "border-blue-200 bg-white" : "border-slate-700 bg-slate-800"
               }`}>
                 {/* Header - Responsive */}
                 <div className={`flex flex-col gap-2 sm:gap-3 border-b p-3 sm:p-4 ${
-                  isLight ? "border-slate-200" : "border-slate-700"
+                  isLight ? "border-blue-200" : "border-slate-700"
                 }`}>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
                     <div>
@@ -1281,7 +1283,7 @@ export default function Dashboard() {
                         <input
                           className={`w-full rounded-lg border px-3 sm:px-4 py-1.5 sm:py-2 pl-8 sm:pl-9 text-xs sm:text-sm outline-none transition-colors ${
                             isLight
-                              ? "border-slate-200 bg-white text-slate-900 focus:border-slate-300"
+                              ? "border-blue-200 bg-white text-slate-900 focus:border-blue-300"
                               : "border-slate-700 bg-slate-900 text-slate-100 focus:border-slate-500"
                           } ${!showPatientData ? "opacity-50 cursor-not-allowed" : ""}`}
                           placeholder={screenSize.isMobile ? "Search..." : "Search patients..."}
@@ -1306,7 +1308,7 @@ export default function Dashboard() {
                         }}
                         className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 sm:gap-2 ${
                           isLight
-                            ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                            ? "bg-blue-100 text-slate-600 hover:bg-blue-200"
                             : "bg-slate-700 text-slate-300 hover:bg-slate-600"
                         }`}
                       >
@@ -1323,13 +1325,13 @@ export default function Dashboard() {
                     <div className="space-y-2 sm:space-y-3">
                       {[1, 2, 3].map((i) => (
                         <div key={i} className={`h-16 sm:h-20 rounded-lg border animate-pulse ${
-                          isLight ? "border-slate-200 bg-slate-100" : "border-slate-700 bg-slate-700"
+                          isLight ? "border-blue-200 bg-blue-100" : "border-slate-700 bg-slate-700"
                         }`} />
                       ))}
                     </div>
                   ) : filtered.length === 0 ? (
                     <div className={`rounded-lg border-2 border-dashed p-4 sm:p-8 text-center ${
-                      isLight ? "border-slate-300 bg-slate-50" : "border-slate-700 bg-slate-900/50"
+                      isLight ? "border-blue-300 bg-blue-50" : "border-slate-700 bg-slate-900/50"
                     }`}>
                       <ErrorIcon sx={{ fontSize: screenSize.isMobile ? 32 : 40, opacity: 0.3, mb: 1 }} />
                       <p className={`text-sm sm:text-base font-medium ${
@@ -1352,13 +1354,13 @@ export default function Dashboard() {
                         return (
                           <div
                             key={x.id}
-                            className={`group relative rounded-lg border p-3 sm:p-4 transition-all hover:shadow-md cursor-pointer ${
+                            className={`group relative patient-card ${isCritical ? "patient-card-critical" : "patient-card-normal"} rounded-lg border p-3 sm:p-4 transition-all hover:shadow-md cursor-pointer ${
                               isCritical
                                 ? isLight
                                   ? "bg-gradient-to-r from-red-100/60 to-rose-100/40 border-red-200 hover:border-red-300"
                                   : "bg-gradient-to-r from-red-900/35 to-rose-900/25 border-red-700 hover:border-red-600"
                                 : isLight
-                                  ? "bg-gradient-to-r from-emerald-100/60 to-green-100/40 border-emerald-200 hover:border-emerald-300"
+                                  ? "bg-gradient-to-r from-green-100/60 to-emerald-100/40 border-green-200 hover:border-green-300"
                                   : "bg-gradient-to-r from-emerald-900/35 to-green-900/25 border-emerald-700 hover:border-emerald-600"
                             }`}
                           >
@@ -1369,7 +1371,7 @@ export default function Dashboard() {
                                   <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium ${
                                     isCritical
                                       ? "bg-red-100 text-red-700"
-                                      : "bg-emerald-100 text-emerald-700"
+                                      : "bg-green-100 text-green-700"
                                   }`}>
                                     {prettyStatus(status)}
                                   </span>
@@ -1412,7 +1414,7 @@ export default function Dashboard() {
                               {/* Actions - Responsive */}
                               <div className="flex items-center gap-1 sm:gap-2 flex-wrap justify-end mt-2 sm:mt-0">
                                 <button
-                                  className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
+                                  className={`btn-glow btn-glow-amber px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
                                     isLight
                                       ? "bg-amber-200 text-slate-900 hover:bg-amber-300"
                                       : "bg-amber-300 text-slate-900 hover:bg-amber-400"
@@ -1424,7 +1426,7 @@ export default function Dashboard() {
 
                                 {status === "ON_WAY" && viewMode !== "ADMITTED" && (
                                   <button
-                                    className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
+                                    className={`btn-glow btn-glow-rose px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
                                       isLight
                                         ? "bg-rose-200 text-slate-900 hover:bg-rose-300"
                                         : "bg-rose-300 text-slate-900 hover:bg-rose-400"
@@ -1450,7 +1452,7 @@ export default function Dashboard() {
                                   </span>
                                 ) : (
                                   <button
-                                    className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium bg-emerald-500 text-white hover:bg-emerald-600 transition-colors"
+                                    className="btn-glow btn-glow-green px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium bg-green-500 text-white hover:bg-green-600 transition-colors"
                                     onClick={(e) => { e.stopPropagation(); onStartAdmission(x); }}
                                   >
                                     {screenSize.isMobile ? 'Admit' : 'Admit'}
@@ -1478,12 +1480,12 @@ export default function Dashboard() {
         >
           <div
             className={`w-full max-w-3xl rounded-xl border shadow-lg ${
-              isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
+              isLight ? "bg-white border-blue-200" : "bg-slate-900 border-slate-700"
             }`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className={`flex items-center justify-between border-b p-4 ${
-              isLight ? "border-slate-200" : "border-slate-700"
+              isLight ? "border-blue-200" : "border-slate-700"
             }`}>
               <h3 className={`text-lg font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>
                 Edit Doctor
@@ -1492,7 +1494,7 @@ export default function Dashboard() {
                 type="button"
                 onClick={() => setEditingDoctor(null)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
-                  isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                  isLight ? "bg-blue-100 text-slate-700 hover:bg-blue-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                 }`}
               >
                 Close
@@ -1509,7 +1511,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <input
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${
-                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                    isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Doctor name"
                   value={doctorForm.name}
@@ -1517,7 +1519,7 @@ export default function Dashboard() {
                 />
                 <input
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${
-                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                    isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Mobile (10 digits)"
                   value={doctorForm.mobile}
@@ -1525,7 +1527,7 @@ export default function Dashboard() {
                 />
                 <input
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${
-                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                    isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Email"
                   value={doctorForm.email}
@@ -1533,7 +1535,7 @@ export default function Dashboard() {
                 />
                 <input
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${
-                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                    isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Department"
                   value={doctorForm.department}
@@ -1541,7 +1543,7 @@ export default function Dashboard() {
                 />
                 <input
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${
-                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                    isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Specialization"
                   value={doctorForm.specialization}
@@ -1549,7 +1551,7 @@ export default function Dashboard() {
                 />
                 <input
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${
-                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                    isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Qualification"
                   value={doctorForm.qualification}
@@ -1557,7 +1559,7 @@ export default function Dashboard() {
                 />
                 <input
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${
-                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                    isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Experience (years)"
                   value={doctorForm.experience_years}
@@ -1565,7 +1567,7 @@ export default function Dashboard() {
                 />
                 <input
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${
-                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                    isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Availability days"
                   value={doctorForm.availability_days}
@@ -1574,7 +1576,7 @@ export default function Dashboard() {
                 <input
                   type="time"
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${
-                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                    isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   value={doctorForm.availability_from}
                   onChange={(e) => setDoctorForm((p) => ({ ...p, availability_from: e.target.value }))}
@@ -1582,7 +1584,7 @@ export default function Dashboard() {
                 <input
                   type="time"
                   className={`w-full rounded-lg border px-3 py-2 text-sm ${
-                    isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
+                    isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   value={doctorForm.availability_to}
                   onChange={(e) => setDoctorForm((p) => ({ ...p, availability_to: e.target.value }))}
@@ -1593,7 +1595,7 @@ export default function Dashboard() {
                   type="button"
                   onClick={() => setEditingDoctor(null)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
-                    isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                    isLight ? "bg-blue-100 text-slate-700 hover:bg-blue-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                   }`}
                 >
                   Cancel
@@ -1602,7 +1604,7 @@ export default function Dashboard() {
                   type="button"
                   onClick={saveDoctorEdit}
                   disabled={doctorEditSaving}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500 text-white hover:bg-emerald-600 disabled:opacity-60"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-60"
                 >
                   {doctorEditSaving ? "Saving..." : "Save Changes"}
                 </button>
@@ -1627,7 +1629,7 @@ export default function Dashboard() {
                   ? "bg-gradient-to-br from-red-100 to-rose-100 border-red-200"
                   : "bg-gradient-to-br from-red-900 to-rose-900 border-red-700"
                 : isLight
-                  ? "bg-gradient-to-br from-emerald-100 to-green-100 border-emerald-200"
+                  ? "bg-gradient-to-br from-green-100 to-emerald-100 border-green-200"
                   : "bg-gradient-to-br from-emerald-900 to-green-900 border-emerald-700"
             }`}
             onClick={(e) => e.stopPropagation()}
@@ -1639,7 +1641,7 @@ export default function Dashboard() {
                   ? "bg-red-100 border-red-200"
                   : "bg-red-900 border-red-700"
                 : isLight
-                  ? "bg-emerald-100 border-emerald-200"
+                  ? "bg-green-100 border-green-200"
                   : "bg-emerald-900 border-emerald-700"
             }`}>
               <div>
@@ -1655,7 +1657,7 @@ export default function Dashboard() {
                   <span className={`px-1.5 sm:px-2 py-0.5 rounded-full font-medium text-[10px] sm:text-xs ${
                     U(openItem.severity) === "CRITICAL"
                       ? "bg-red-100 text-red-700"
-                      : "bg-emerald-100 text-emerald-700"
+                      : "bg-green-100 text-green-700"
                   }`}>
                     {U(openItem.severity)}
                   </span>
@@ -1695,7 +1697,7 @@ export default function Dashboard() {
                         ? "bg-red-50 border-red-200"
                         : "bg-red-900 border-red-700"
                       : isLight
-                        ? "bg-emerald-50 border-emerald-200"
+                        ? "bg-green-50 border-green-200"
                         : "bg-emerald-900 border-emerald-700"
                   }`}>
                     <div className="flex items-center gap-1 mb-1">
@@ -1717,10 +1719,10 @@ export default function Dashboard() {
 
               {/* Map - Responsive */}
               <div className={`rounded-lg border overflow-hidden ${
-                isLight ? "border-slate-200" : "border-slate-700"
+                isLight ? "border-blue-200" : "border-slate-700"
               }`}>
                 <div className={`p-2 sm:p-3 border-b flex items-center justify-between ${
-                  isLight ? "border-slate-200 bg-slate-50" : "border-slate-700 bg-slate-800"
+                  isLight ? "border-blue-200 bg-blue-50" : "border-slate-700 bg-slate-800"
                 }`}>
                   <h3 className="font-medium flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-black">
                     <LocationOnIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#3b82f6" }} />
@@ -1729,7 +1731,7 @@ export default function Dashboard() {
                   {openItem?.lastGps?.lat && openItem?.lastGps?.lng && (
                     <button
                       onClick={() => openMapNewTab(openItem.lastGps.lat, openItem.lastGps.lng)}
-                      className="text-xs sm:text-sm text-emerald-600 hover:underline"
+                      className="text-xs sm:text-sm text-blue-600 hover:underline"
                     >
                       {screenSize.isMobile ? 'Maps' : 'Open in Maps'}
                     </button>
@@ -1755,7 +1757,7 @@ export default function Dashboard() {
               {/* Vital Signs - Responsive */}
               {viewMode === "ADMITTED" && (
                 <div className={`mt-3 sm:mt-4 rounded-lg border p-3 sm:p-4 ${
-                  isLight ? "border-slate-200 bg-slate-50" : "border-slate-700 bg-slate-800"
+                  isLight ? "border-blue-200 bg-blue-50" : "border-slate-700 bg-slate-800"
                 }`}>
                   <h3 className="font-medium mb-2 sm:mb-3 flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-black">
                     <MonitorHeartIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16, color: "#3b82f6" }} />
@@ -1791,7 +1793,7 @@ export default function Dashboard() {
         >
           <div
             className={`w-full max-w-sm rounded-xl border shadow-lg p-3 sm:p-4 ${
-              isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
+              isLight ? "bg-white border-blue-200" : "bg-slate-900 border-slate-700"
             }`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1804,7 +1806,7 @@ export default function Dashboard() {
             <div className="mt-3 sm:mt-4 flex items-center justify-end gap-2">
               <button
                 className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                  isLight ? "bg-blue-100 text-slate-700 hover:bg-blue-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                 }`}
                 onClick={() => setDischargeConfirmItem(null)}
               >
@@ -1829,7 +1831,7 @@ export default function Dashboard() {
         >
           <div
             className={`w-full max-w-md max-h-[88vh] overflow-y-auto rounded-xl sm:rounded-2xl border shadow-xl p-3 sm:p-4 ${
-              isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
+              isLight ? "bg-white border-blue-200" : "bg-slate-900 border-slate-700"
             }`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1845,7 +1847,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 className={`px-2 py-1 rounded-lg text-xs font-medium ${
-                  isLight ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                  isLight ? "bg-blue-100 text-slate-600 hover:bg-blue-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                 }`}
                 onClick={() => setShowFilters(false)}
               >
@@ -1933,7 +1935,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium ${
-                    isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                    isLight ? "bg-blue-100 text-slate-700 hover:bg-blue-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                   }`}
                   onClick={() => setShowFilters(false)}
                 >
@@ -1942,7 +1944,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium ${
-                    isLight ? "bg-emerald-500 text-white hover:bg-emerald-600" : "bg-emerald-600 text-white hover:bg-emerald-700"
+                    isLight ? "bg-blue-500 text-white hover:bg-blue-600" : "bg-emerald-600 text-white hover:bg-emerald-700"
                   }`}
                   onClick={() => {
                     setAppliedFilters(draftFilters);
@@ -1966,6 +1968,227 @@ export default function Dashboard() {
           to {
             opacity: 1;
             transform: translateY(0);
+          }
+        }
+
+        .btn-glow {
+          --btn-top: #ffffff;
+          --btn-bottom: #ffffff;
+          --btn-glow: rgba(59, 130, 246, 0.35);
+          --btn-fg: #0f172a;
+
+          background: linear-gradient(180deg, var(--btn-top), var(--btn-bottom)) !important;
+          color: var(--btn-fg) !important;
+
+          position: relative;
+          overflow: hidden;
+          isolation: isolate;
+          transform: translateZ(0);
+
+          box-shadow:
+            0 10px 20px rgba(15, 23, 42, 0.10),
+            0 0 0 1px rgba(15, 23, 42, 0.06) inset;
+          transition:
+            transform 160ms ease,
+            box-shadow 160ms ease,
+            filter 160ms ease;
+        }
+
+        .btn-glow::before {
+          content: "";
+          position: absolute;
+          inset: -2px;
+          z-index: -1;
+          filter: blur(10px);
+          opacity: 0.9;
+          background:
+            radial-gradient(80% 120% at 10% 0%, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0) 60%),
+            radial-gradient(70% 90% at 90% 100%, var(--btn-glow), rgba(255, 255, 255, 0) 65%);
+        }
+            
+        .btn-glow::after {
+          content: "";
+          position: absolute;
+          top: -45%;
+          left: -70%;
+          width: 60%;
+          height: 190%;
+          pointer-events: none;
+          mix-blend-mode: soft-light;
+          background: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0),
+            rgba(255, 255, 255, 0.55),
+            rgba(255, 255, 255, 0)
+          );
+          transform: rotate(20deg) translateX(-140%);
+          transition: transform 420ms ease;
+        }
+
+        .btn-glow:hover {
+          transform: translateY(-1px);
+          filter: saturate(1.05);
+          box-shadow:
+            0 14px 28px rgba(15, 23, 42, 0.14),
+            0 0 0 1px rgba(255, 255, 255, 0.22) inset,
+            0 0 18px var(--btn-glow);
+        }
+
+        .btn-glow:hover::after {
+          transform: rotate(20deg) translateX(240%);
+        }
+
+        .btn-glow:active {
+          transform: translateY(0px) scale(0.99);
+          box-shadow:
+            0 10px 18px rgba(15, 23, 42, 0.14),
+            0 0 12px var(--btn-glow);
+        }
+
+        .btn-glow:focus-visible {
+          outline: none;
+          box-shadow:
+            0 0 0 3px rgba(59, 130, 246, 0.25),
+            0 14px 28px rgba(15, 23, 42, 0.14),
+            0 0 18px var(--btn-glow);
+        }
+
+        .btn-glow-amber {
+          --btn-top: ${isLight ? "#fde68a" : "#fcd34d"};
+          --btn-bottom: ${isLight ? "#fbbf24" : "#f59e0b"};
+          --btn-glow: ${isLight ? "rgba(245, 158, 11, 0.35)" : "rgba(245, 158, 11, 0.50)"};
+          --btn-fg: #0f172a;
+        }
+
+        .btn-glow-rose {
+          --btn-top: ${isLight ? "#fecdd3" : "#fda4af"};
+          --btn-bottom: ${isLight ? "#fb7185" : "#f43f5e"};
+          --btn-glow: ${isLight ? "rgba(244, 63, 94, 0.30)" : "rgba(244, 63, 94, 0.45)"};
+          --btn-fg: #0f172a;
+        }
+
+        .btn-glow-green {
+          --btn-top: ${isLight ? "#4ade80" : "#22c55e"};
+          --btn-bottom: ${isLight ? "#22c55e" : "#16a34a"};
+          --btn-glow: ${isLight ? "rgba(34, 197, 94, 0.35)" : "rgba(34, 197, 94, 0.55)"};
+          --btn-fg: #ffffff;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .btn-glow,
+          .btn-glow::after {
+            transition: none;
+          }
+          .btn-glow:hover,
+          .btn-glow:active {
+            transform: none;
+          }
+        }
+
+        @keyframes cardSheen {
+          0% {
+            transform: translateX(-140%) rotate(12deg);
+          }
+          100% {
+            transform: translateX(240%) rotate(12deg);
+          }
+        }
+
+        .patient-card {
+          overflow: hidden;
+          isolation: isolate;
+          transform: translateZ(0);
+          transition:
+            transform 160ms ease,
+            box-shadow 220ms ease,
+            filter 220ms ease;
+        }
+
+        .patient-card > * {
+          position: relative;
+          z-index: 1;
+        }
+
+        .patient-card::before {
+          content: "";
+          position: absolute;
+          top: -55%;
+          left: -80%;
+          width: 62%;
+          height: 220%;
+          pointer-events: none;
+          z-index: 0;
+          opacity: 0;
+          background: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0),
+            rgba(255, 255, 255, 0.55),
+            rgba(255, 255, 255, 0)
+          );
+          transform: translateX(-140%) rotate(12deg);
+          transition: opacity 180ms ease;
+          mix-blend-mode: soft-light;
+        }
+
+        .patient-card::after {
+          content: "";
+          position: absolute;
+          inset: -2px;
+          pointer-events: none;
+          z-index: 0;
+          opacity: 0.9;
+          background:
+            radial-gradient(80% 120% at 10% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 62%),
+            radial-gradient(70% 90% at 90% 100%, var(--card-glow), rgba(255, 255, 255, 0) 65%);
+          filter: blur(12px);
+        }
+
+        .patient-card-critical {
+          --card-glow: ${isLight ? "rgba(244, 63, 94, 0.30)" : "rgba(244, 63, 94, 0.45)"};
+        }
+
+        .patient-card-normal {
+          --card-glow: ${isLight ? "rgba(34, 197, 94, 0.26)" : "rgba(34, 197, 94, 0.40)"};
+        }
+
+        .patient-card:hover {
+          transform: translateY(-2px);
+          filter: saturate(1.04);
+          box-shadow:
+            0 18px 40px rgba(15, 23, 42, 0.12),
+            0 0 0 1px rgba(255, 255, 255, 0.22) inset,
+            0 0 26px var(--card-glow);
+        }
+
+        .patient-card:hover::before {
+          opacity: 0.9;
+          animation: cardSheen 900ms ease both;
+        }
+
+        .patient-card:active {
+          transform: translateY(-1px) scale(0.995);
+          box-shadow:
+            0 14px 28px rgba(15, 23, 42, 0.12),
+            0 0 18px var(--card-glow);
+        }
+
+        .patient-card:focus-within {
+          box-shadow:
+            0 0 0 3px rgba(59, 130, 246, 0.22),
+            0 18px 40px rgba(15, 23, 42, 0.12),
+            0 0 26px var(--card-glow);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .patient-card {
+            transition: none;
+          }
+          .patient-card:hover,
+          .patient-card:active {
+            transform: none;
+          }
+          .patient-card:hover::before {
+            animation: none;
           }
         }
 

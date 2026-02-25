@@ -100,6 +100,11 @@ const Login = () => {
       }
 
       const role = user?.role;
+      try {
+        if (role) localStorage.setItem("last_role", role);
+      } catch {
+        // ignore
+      }
 
       // Success animation
       const loginBtn = document.querySelector('.login-btn');
@@ -147,6 +152,31 @@ const Login = () => {
 
   const isLight = theme === "light";
 
+  const isHospitalPortal = (() => {
+    try {
+      if (typeof window === "undefined") return false;
+      const params = new URLSearchParams(window.location.search);
+      const portal = (params.get("portal") || "").toLowerCase();
+      const lastRole = (localStorage.getItem("last_role") || "").toUpperCase();
+      return portal === "hospital" || lastRole === "HOSPITAL_ADMIN";
+    } catch {
+      return false;
+    }
+  })();
+
+  useEffect(() => {
+    try {
+      if (typeof document === "undefined") return;
+      if (isHospitalPortal) {
+        document.documentElement.dataset.portal = "hospital";
+      } else {
+        delete document.documentElement.dataset.portal;
+      }
+    } catch {
+      // ignore
+    }
+  }, [isHospitalPortal]);
+
   // Determine input icon based on identifier value
   const getIdentifierIcon = () => {
     if (formData.identifier.includes('@') && formData.identifier.includes('.')) {
@@ -166,6 +196,18 @@ const Login = () => {
         <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob" />
         <div className="absolute top-0 -right-4 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000" />
         <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000" />
+        <div className="login-grid" aria-hidden="true" />
+        <div className="login-particles" aria-hidden="true">
+          {Array.from({ length: 18 }).map((_, idx) => (
+            <span key={idx} className="particle" style={{ ["--i"]: idx }} />
+          ))}
+        </div>
+        <div className="hospital-blue-overlay" aria-hidden="true" />
+        <div className="hospital-blue-blobs" aria-hidden="true">
+          <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-80 h-80 bg-sky-300 rounded-full mix-blend-multiply filter blur-2xl opacity-60 animate-blob" />
+          <div className="absolute top-24 -left-16 w-96 h-96 bg-blue-300 rounded-full mix-blend-multiply filter blur-2xl opacity-60 animate-blob animation-delay-2000" />
+          <div className="absolute -bottom-16 right-8 w-[26rem] h-[26rem] bg-cyan-300 rounded-full mix-blend-multiply filter blur-2xl opacity-60 animate-blob animation-delay-4000" />
+        </div>
       </div>
 
       {/* Theme Toggle */}
@@ -416,6 +458,37 @@ const Login = () => {
           66% { transform: translate(-20px, 20px) scale(0.9); }
           100% { transform: translate(0px, 0px) scale(1); }
         }
+
+        @keyframes gridPan {
+          0% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(-40px, -40px, 0); }
+        }
+
+        @keyframes twinkle {
+          0%, 100% { opacity: 0.25; transform: translateY(0) scale(0.9); }
+          50% { opacity: 0.9; transform: translateY(-10px) scale(1); }
+        }
+
+        @keyframes glowPulse {
+          0%, 100% { box-shadow: 0 0 0 rgba(59, 130, 246, 0); }
+          50% { box-shadow: 0 24px 80px rgba(59, 130, 246, 0.20); }
+        }
+
+        @keyframes bgDrift {
+          0% { transform: translate3d(0, 0, 0); }
+          50% { transform: translate3d(-18px, 14px, 0); }
+          100% { transform: translate3d(0, 0, 0); }
+        }
+
+        @keyframes logoFloat {
+          0%, 100% { transform: translateY(0) scale(1); }
+          50% { transform: translateY(-8px) scale(1.02); }
+        }
+
+        @keyframes logoGlow {
+          0%, 100% { box-shadow: 0 0 0 rgba(56, 189, 248, 0); }
+          50% { box-shadow: 0 0 48px rgba(56, 189, 248, 0.45); }
+        }
         
         @keyframes shake {
           0%, 100% { transform: translateX(0); }
@@ -452,6 +525,163 @@ const Login = () => {
         
         .login-box {
           animation: fadeIn 0.6s ease-out;
+        }
+
+        .login-box {
+          position: relative;
+          overflow: hidden;
+          will-change: transform;
+          animation: fadeIn 0.6s ease-out, glowPulse 3.2s ease-in-out infinite;
+        }
+
+        .login-box::before {
+          content: "";
+          position: absolute;
+          top: -40%;
+          left: -60%;
+          width: 60%;
+          height: 180%;
+          background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+          transform: rotate(18deg);
+          opacity: 0;
+          transition: opacity 300ms ease;
+          pointer-events: none;
+        }
+
+        .login-box:hover::before {
+          opacity: 1;
+          animation: shineSweep 1200ms ease forwards;
+        }
+
+        @keyframes shineSweep {
+          0% { transform: translateX(0) rotate(18deg); }
+          100% { transform: translateX(280%) rotate(18deg); }
+        }
+
+        .login-grid {
+          position: absolute;
+          inset: -40px;
+          background-image:
+            linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+          background-size: 40px 40px;
+          mask-image: radial-gradient(circle at 30% 30%, rgba(0, 0, 0, 0.7), transparent 60%);
+          opacity: 0.6;
+          animation: gridPan 14s linear infinite;
+          pointer-events: none;
+        }
+
+        .login-particles {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+        }
+
+        .particle {
+          position: absolute;
+          width: 6px;
+          height: 6px;
+          border-radius: 9999px;
+          background: rgba(59, 130, 246, 0.35);
+          box-shadow: 0 0 18px rgba(59, 130, 246, 0.25);
+          top: calc((var(--i) * 11%) + 6%);
+          left: calc((var(--i) * 7%) + 10%);
+          animation: twinkle calc(2600ms + (var(--i) * 90ms)) ease-in-out infinite;
+          opacity: 0.2;
+        }
+
+        .hospital-blue-overlay {
+          position: absolute;
+          inset: 0;
+          background:
+            radial-gradient(circle at 15% 12%, rgba(56, 189, 248, 0.26), transparent 45%),
+            radial-gradient(circle at 85% 18%, rgba(37, 99, 235, 0.22), transparent 48%),
+            radial-gradient(circle at 18% 78%, rgba(125, 211, 252, 0.26), transparent 50%),
+            radial-gradient(circle at 88% 72%, rgba(14, 165, 233, 0.22), transparent 52%),
+            radial-gradient(circle at 52% 52%, rgba(59, 130, 246, 0.12), transparent 58%);
+          opacity: 0;
+          transition: opacity 500ms ease;
+          animation: bgDrift 10s ease-in-out infinite;
+          pointer-events: none;
+        }
+
+        .hospital-blue-blobs {
+          position: absolute;
+          inset: 0;
+          opacity: 0;
+          transition: opacity 500ms ease;
+          pointer-events: none;
+        }
+
+        .hospital-blue-blobs::before,
+        .hospital-blue-blobs::after {
+          content: "";
+          position: absolute;
+          border-radius: 9999px;
+          filter: blur(48px);
+          opacity: 0.55;
+          mix-blend-mode: multiply;
+          animation: blob 8s infinite;
+          pointer-events: none;
+        }
+
+        .hospital-blue-blobs::before {
+          width: 520px;
+          height: 520px;
+          left: -220px;
+          top: 36%;
+          background: rgba(59, 130, 246, 0.35);
+        }
+
+        .hospital-blue-blobs::after {
+          width: 460px;
+          height: 460px;
+          right: -200px;
+          top: 46%;
+          background: rgba(14, 165, 233, 0.32);
+          animation-delay: 1.2s;
+        }
+
+        :global(html[data-portal="hospital"]) .hospital-blue-overlay {
+          opacity: 1;
+        }
+
+        :global(html[data-portal="hospital"]) .hospital-blue-blobs {
+          opacity: 1;
+        }
+
+        :global(html[data-portal="hospital"]) .login-btn {
+          background: linear-gradient(to right, #2563eb, #0ea5e9, #38bdf8) !important;
+        }
+
+        :global(html[data-portal="hospital"]) .login-btn.success {
+          background: linear-gradient(to right, #22c55e, #10b981) !important;
+        }
+
+        :global(html[data-portal="hospital"]) .login-box h2 > span {
+          background-image: linear-gradient(to right, #1d4ed8, #0ea5e9, #60a5fa) !important;
+        }
+
+        :global(html[data-portal="hospital"]) .login-box img[alt="Bellor EMS Logo"] {
+          border-radius: 24px;
+          animation: logoFloat 3.2s ease-in-out infinite;
+          box-shadow: 0 0 0 rgba(56, 189, 248, 0);
+          filter: drop-shadow(0 10px 28px rgba(2, 132, 199, 0.35)) drop-shadow(0 0 22px rgba(56, 189, 248, 0.25));
+        }
+
+        :global(html[data-portal="hospital"]) .login-box img[alt="Bellor EMS Logo"]:hover {
+          animation: logoFloat 3.2s ease-in-out infinite, logoGlow 1.8s ease-in-out infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .animate-blob,
+          .login-box,
+          .login-box:hover::before,
+          .login-grid,
+          .particle {
+            animation: none !important;
+            transition: none !important;
+          }
         }
         
         .login-btn.success {
