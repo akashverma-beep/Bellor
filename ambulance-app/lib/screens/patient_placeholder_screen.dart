@@ -55,11 +55,11 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
   static const Color _warningAmber = Color(0xFFFF3366);
   static const Color _darkBg = Color(0xFF0A192F);
   static const Color _cardBg = Color(0xFF112240);
-  static final Color _glassWhite = Colors.white.withOpacity(0.08);
-  static final Color _glassBorder = Colors.white.withOpacity(0.19);
+  static final Color _glassWhite = Colors.white.withValues(alpha: 0.08);
+  static final Color _glassBorder = Colors.white.withValues(alpha: 0.19);
 
   // Recent updates - API data nahi hai to empty rahega
-  List<Map<String, dynamic>> _recentUpdates = [];
+  final List<Map<String, dynamic>> _recentUpdates = [];
 
   // Vitals data - Coming soon (backend me nahi hai)
   final Map<String, dynamic> _vitalsData = {
@@ -231,7 +231,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     child: AppText(
                       'CANCEL',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -249,7 +249,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
   void _showEditPatientDialog() {
     if (_patientData == null) return;
 
-    // âœ… FIXED: Use .toString() to convert int to string
+    // ✅ FIXED: Use .toString() to convert int to string
     TextEditingController nameController = TextEditingController(
       text: _patientData!['name']?.toString() ?? '',
     );
@@ -258,7 +258,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
       text: _patientData!['age']?.toString() ?? '',
     );
 
-    // âœ… FIXED: Convert backend gender to proper format
+    // ✅ FIXED: Convert backend gender to proper format
     String backendGender = _patientData!['gender']?.toString() ?? '';
     String tempGender = _formatGenderFromBackend(backendGender);
     DateTime? _;
@@ -352,8 +352,8 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
                               colors: [
-                                _primaryBlue.withOpacity(0.9),
-                                _secondaryBlue.withOpacity(0.7),
+                                _primaryBlue.withValues(alpha: 0.9),
+                                _secondaryBlue.withValues(alpha: 0.7),
                               ],
                             ),
                           ),
@@ -378,7 +378,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       onPressed: () => Navigator.pop(context),
                       icon: Icon(
                         Icons.close_rounded,
-                        color: Colors.white.withOpacity(0.7),
+                        color: Colors.white.withValues(alpha: 0.7),
                         size: 24,
                       ),
                     ),
@@ -389,7 +389,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 AppText(
                   'Update patient information below',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.8),
+                    color: Colors.white.withValues(alpha: 0.8),
                     fontSize: 14,
                   ),
                 ),
@@ -411,7 +411,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     AppText(
                       'Date of Birth',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -436,8 +436,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                                   onPrimary: Colors.white,
                                   surface: _cardBg,
                                   onSurface: Colors.white,
-                                ),
-                                dialogBackgroundColor: _cardBg,
+                                ), dialogTheme: DialogThemeData(backgroundColor: _cardBg),
                               ),
                               child: child!,
                             );
@@ -488,7 +487,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             const SizedBox(width: 12),
                             Icon(
                               Icons.calendar_today,
-                              color: Colors.white.withOpacity(0.7),
+                              color: Colors.white.withValues(alpha: 0.7),
                               size: 20,
                             ),
                             const SizedBox(width: 12),
@@ -499,7 +498,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                                     : '${_calculateDOBFromAge(ageController.text)} (${ageController.text})',
                                 style: TextStyle(
                                   color: ageController.text.isEmpty
-                                      ? Colors.white.withOpacity(0.5)
+                                      ? Colors.white.withValues(alpha: 0.5)
                                       : Colors.white,
                                   fontSize: 14,
                                 ),
@@ -508,7 +507,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             const SizedBox(width: 12),
                             Icon(
                               Icons.arrow_drop_down,
-                              color: Colors.white.withOpacity(0.7),
+                              color: Colors.white.withValues(alpha: 0.7),
                               size: 24,
                             ),
                             const SizedBox(width: 12),
@@ -521,14 +520,14 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
                 const SizedBox(height: 16),
 
-                // âœ… FIXED: Gender Dropdown
+                // ✅ FIXED: Gender Dropdown
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppText(
                       'Gender',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -543,11 +542,11 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
-                          // âœ… FIXED: Use helper method for proper value
+                          // ✅ FIXED: Use helper method for proper value
                           value: _getGenderValue(selectedGender),
                           icon: Icon(
                             Icons.arrow_drop_down,
-                            color: Colors.white.withOpacity(0.8),
+                            color: Colors.white.withValues(alpha: 0.8),
                           ),
                           isExpanded: true,
                           style: const TextStyle(
@@ -561,7 +560,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                               updateDialog();
                             }
                           },
-                          // âœ… FIXED: Clean items list without duplicates
+                          // ✅ FIXED: Clean items list without duplicates
                           items: const [
                             DropdownMenuItem<String>(
                               value: 'Male',
@@ -606,7 +605,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         child: AppText(
                           'CANCEL',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
+                            color: Colors.white.withValues(alpha: 0.7),
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -623,7 +622,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: _primaryBlue.withOpacity(0.4),
+                              color: _primaryBlue.withValues(alpha: 0.4),
                               blurRadius: 8,
                               offset: const Offset(0, 4),
                             ),
@@ -718,7 +717,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
         AppText(
           label,
           style: TextStyle(
-            color: Colors.white.withOpacity(0.9),
+            color: Colors.white.withValues(alpha: 0.9),
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -734,7 +733,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
           child: Row(
             children: [
               const SizedBox(width: 12),
-              Icon(icon, color: Colors.white.withOpacity(0.7), size: 20),
+              Icon(icon, color: Colors.white.withValues(alpha: 0.7), size: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: TextField(
@@ -829,8 +828,8 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                _primaryBlue.withOpacity(0.2),
-                _accentCyan.withOpacity(0.1),
+                _primaryBlue.withValues(alpha: 0.2),
+                _accentCyan.withValues(alpha: 0.1),
               ],
             ),
             borderRadius: BorderRadius.circular(20),
@@ -852,17 +851,17 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             ? null
                             : LinearGradient(
                                 colors: [
-                                  _primaryBlue.withOpacity(0.9),
-                                  _secondaryBlue.withOpacity(0.7),
+                                  _primaryBlue.withValues(alpha: 0.9),
+                                  _secondaryBlue.withValues(alpha: 0.7),
                                 ],
                               ),
                         border: Border.all(
-                          color: _accentCyan.withOpacity(0.6),
+                          color: _accentCyan.withValues(alpha: 0.6),
                           width: 2,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: _primaryBlue.withOpacity(0.4),
+                            color: _primaryBlue.withValues(alpha: 0.4),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -936,7 +935,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     AppText(
                       'Viewing: ${_patientData?['name']?.toString() ?? 'Loading...'}',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
+                        color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 11,
                       ),
                     ),
@@ -948,7 +947,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: _emergencyRed.withOpacity(0.2),
+                  color: _emergencyRed.withValues(alpha: 0.2),
                   border: Border.all(color: _emergencyRed, width: 1.5),
                 ),
                 child: const Icon(
@@ -972,7 +971,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
-            color: _cardBg.withOpacity(0.8),
+            color: _cardBg.withValues(alpha: 0.8),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _glassBorder, width: 1),
           ),
@@ -988,7 +987,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // âœ… FIXED: Use .toString()
+                        // ✅ FIXED: Use .toString()
                         AppText(
                           _patientData?['name']?.toString() ?? 'Loading...',
                           style: const TextStyle(
@@ -998,11 +997,11 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           ),
                         ),
                         const SizedBox(height: 4),
-                        // âœ… FIXED: Use .toString()
+                        // ✅ FIXED: Use .toString()
                         AppText(
                           _hospitalData?['name']?.toString() ?? 'Loading...',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.8),
+                            color: Colors.white.withValues(alpha: 0.8),
                             fontSize: 14,
                           ),
                         ),
@@ -1016,7 +1015,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: _emergencyRed.withOpacity(0.2),
+                      color: _emergencyRed.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: _emergencyRed, width: 1.5),
                     ),
@@ -1029,7 +1028,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           size: 14,
                         ),
                         const SizedBox(width: 6),
-                        // âœ… FIXED: Use .toString()
+                        // ✅ FIXED: Use .toString()
                         AppText(
                           () {
                             final severity =
@@ -1061,7 +1060,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 ],
               ),
 
-              // âœ… FIXED: Second Row: Condition with Gender and Age, and MAP button aligned
+              // ✅ FIXED: Second Row: Condition with Gender and Age, and MAP button aligned
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1073,21 +1072,21 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         AppText(
-                          // âœ… FIXED: Use .toString()
+                          // ✅ FIXED: Use .toString()
                           _patientData?['condition']?.toString() ??
                               'Under Treatment',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.9),
+                            color: Colors.white.withValues(alpha: 0.9),
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 4),
                         AppText(
-                          // âœ… FIXED: Use formatted gender
+                          // ✅ FIXED: Use formatted gender
                           '${_formatGenderFromBackend(_patientData?['gender']?.toString() ?? '')}, ${_patientData?['age']?.toString() ?? ''} years',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
+                            color: Colors.white.withValues(alpha: 0.7),
                             fontSize: 12,
                           ),
                         ),
@@ -1110,18 +1109,18 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: [
-                              _primaryBlue.withOpacity(0.9),
-                              _secondaryBlue.withOpacity(0.7),
+                              _primaryBlue.withValues(alpha: 0.9),
+                              _secondaryBlue.withValues(alpha: 0.7),
                             ],
                           ),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: _accentCyan.withOpacity(0.6),
+                            color: _accentCyan.withValues(alpha: 0.6),
                             width: 1,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: _primaryBlue.withOpacity(0.3),
+                              color: _primaryBlue.withValues(alpha: 0.3),
                               blurRadius: 8,
                               offset: const Offset(0, 3),
                             ),
@@ -1148,7 +1147,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             const SizedBox(width: 2),
                             Icon(
                               Icons.arrow_forward_ios_rounded,
-                              color: Colors.white.withOpacity(0.9),
+                              color: Colors.white.withValues(alpha: 0.9),
                               size: 10,
                             ),
                           ],
@@ -1221,7 +1220,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: _cardBg.withOpacity(0.6),
+              color: _cardBg.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: _glassBorder, width: 1),
             ),
@@ -1260,18 +1259,18 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                _primaryBlue.withOpacity(0.8),
-                                _secondaryBlue.withOpacity(0.6),
+                                _primaryBlue.withValues(alpha: 0.8),
+                                _secondaryBlue.withValues(alpha: 0.6),
                               ],
                             ),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: _accentCyan.withOpacity(0.4),
+                              color: _accentCyan.withValues(alpha: 0.4),
                               width: 1,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: _primaryBlue.withOpacity(0.3),
+                                color: _primaryBlue.withValues(alpha: 0.3),
                                 blurRadius: 8,
                                 offset: const Offset(0, 3),
                               ),
@@ -1303,16 +1302,16 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   ],
                 ),
                 const SizedBox(height: 20),
-                // âœ… FIXED: All fields use .toString()
+                // ✅ FIXED: All fields use .toString()
                 _buildDetailRow(
                   'Name:',
                   _patientData?['name']?.toString() ?? 'Loading...',
                 ),
                 _buildDetailRow(
                   'Age:',
-                  '${_patientData?['age']?.toString() ?? 'Loading...'}',
+                  _patientData?['age']?.toString() ?? 'Loading...',
                 ),
-                // âœ… FIXED: Use formatted gender
+                // ✅ FIXED: Use formatted gender
                 _buildDetailRow(
                   'Gender:',
                   _formatGenderFromBackend(
@@ -1337,7 +1336,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: _cardBg.withOpacity(0.6),
+              color: _cardBg.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: _glassBorder, width: 1),
             ),
@@ -1365,7 +1364,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: _primaryBlue.withOpacity(0.2),
+                            color: _primaryBlue.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: AppText(
@@ -1403,7 +1402,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: _primaryBlue.withOpacity(0.2),
+                              color: _primaryBlue.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: AppText(
@@ -1428,7 +1427,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                         ],
                       ),
                     );
-                  }).toList(),
+                  }),
               ],
             ),
           ),
@@ -1448,7 +1447,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: _cardBg.withOpacity(0.6),
+              color: _cardBg.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: _glassBorder, width: 1),
             ),
@@ -1459,7 +1458,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                 AppText(
                   _vitalsData['lastUpdated']!,
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.8),
+                    color: Colors.white.withValues(alpha: 0.8),
                     fontSize: 14,
                   ),
                 ),
@@ -1513,17 +1512,17 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: _cardBg.withOpacity(0.4),
+              color: _cardBg.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: _glassBorder.withOpacity(0.5),
+                color: _glassBorder.withValues(alpha: 0.5),
                 width: 1,
               ),
             ),
             child: AppText(
               'Vitals monitoring will be available soon',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
+                color: Colors.white.withValues(alpha: 0.7),
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
               ),
@@ -1546,7 +1545,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: _cardBg.withOpacity(0.6),
+              color: _cardBg.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: _glassBorder, width: 1),
             ),
@@ -1606,7 +1605,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: _warningAmber.withOpacity(0.1),
+                    color: _warningAmber.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: _warningAmber, width: 1),
                   ),
@@ -1639,7 +1638,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: _cardBg.withOpacity(0.6),
+              color: _cardBg.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: _glassBorder, width: 1),
             ),
@@ -1663,12 +1662,12 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     AppText(
                       'Hospital Name',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
+                        color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 12,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // âœ… FIXED: Use .toString()
+                    // ✅ FIXED: Use .toString()
                     AppText(
                       _hospitalData?['name']?.toString() ?? 'Loading...',
                       style: const TextStyle(
@@ -1689,12 +1688,12 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     AppText(
                       'Department',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
+                        color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 12,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // âœ… FIXED: Use .toString()
+                    // ✅ FIXED: Use .toString()
                     AppText(
                       _hospitalData?['department']?.toString() ?? 'Loading...',
                       style: const TextStyle(
@@ -1715,12 +1714,12 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     AppText(
                       'Address',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
+                        color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 12,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // âœ… FIXED: Use .toString()
+                    // ✅ FIXED: Use .toString()
                     AppText(
                       _hospitalData?['address']?.toString() ?? 'Loading...',
                       style: const TextStyle(color: Colors.white, fontSize: 16),
@@ -1737,12 +1736,12 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                     AppText(
                       'Contact Number',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
+                        color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 12,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // âœ… FIXED: Use .toString()
+                    // ✅ FIXED: Use .toString()
                     AppText(
                       _hospitalData?['contact']?.toString() ?? 'Loading...',
                       style: const TextStyle(
@@ -1801,7 +1800,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             child: AppText(
               label,
               style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
+                color: Colors.white.withValues(alpha: 0.7),
                 fontSize: 14,
               ),
             ),
@@ -1831,7 +1830,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: _cardBg.withOpacity(0.6),
+        color: _cardBg.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _glassBorder, width: 1),
       ),
@@ -1844,8 +1843,8 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: color.withOpacity(0.1),
-              border: Border.all(color: color.withOpacity(0.3), width: 1.5),
+              color: color.withValues(alpha: 0.1),
+              border: Border.all(color: color.withValues(alpha: 0.3), width: 1.5),
             ),
             child: Icon(icon, color: color, size: 18),
           ),
@@ -1854,7 +1853,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
             child: AppText(
               title,
               style: TextStyle(
-                color: Colors.white.withOpacity(0.8),
+                color: Colors.white.withValues(alpha: 0.8),
                 fontSize: 10,
               ),
               textAlign: TextAlign.center,
@@ -1882,7 +1881,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
               child: AppText(
                 subtitle,
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.6),
+                  color: Colors.white.withValues(alpha: 0.6),
                   fontSize: 8,
                 ),
                 textAlign: TextAlign.center,
@@ -1910,7 +1909,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
           AppText(
             label,
             style: TextStyle(
-              color: Colors.white.withOpacity(isTotal ? 0.9 : 0.7),
+              color: Colors.white.withValues(alpha: isTotal ? 0.9 : 0.7),
               fontSize: isTotal ? 16 : 14,
               fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
             ),
@@ -1942,9 +1941,9 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withOpacity(0.3), width: 1),
+            border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -2169,3 +2168,4 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
     );
   }
 }
+

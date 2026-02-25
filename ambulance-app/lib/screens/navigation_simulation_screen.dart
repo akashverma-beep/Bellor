@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -444,7 +444,7 @@ class _NavigationSimulationScreenState extends State<NavigationSimulationScreen>
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Colors.black.withValues(alpha: 0.1),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -463,7 +463,7 @@ class _NavigationSimulationScreenState extends State<NavigationSimulationScreen>
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -563,8 +563,8 @@ class _NavigationSimulationScreenState extends State<NavigationSimulationScreen>
                 circleId: const CircleId('ambulance_pulse'),
                 center: _currentPosition!,
                 radius: 48 * _pulseAnimationValue.value,
-                fillColor: Colors.red.withOpacity(0.14),
-                strokeColor: Colors.red.withOpacity(0.32),
+                fillColor: Colors.red.withValues(alpha: 0.14),
+                strokeColor: Colors.red.withValues(alpha: 0.32),
                 strokeWidth: 2,
               ),
             },
@@ -635,7 +635,7 @@ class _NavigationSimulationScreenState extends State<NavigationSimulationScreen>
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 20,
                     offset: const Offset(0, 5),
                   ),
@@ -816,7 +816,7 @@ class _NavigationSimulationScreenState extends State<NavigationSimulationScreen>
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 20,
                     offset: const Offset(0, 5),
                   ),
@@ -945,3 +945,4 @@ class _NavigationSimulationScreenState extends State<NavigationSimulationScreen>
 
   double _radToDeg(double rad) => rad * (180.0 / pi);
 }
+

@@ -40,7 +40,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   late Animation<double> _pulseAnimation;
   late AnimationController _pulseController;
 
-  // âœ… NEW: Flags for GREEN flow
+  // ✅ NEW: Flags for GREEN flow
   bool _showPatientForm = false;
   Map<String, dynamic>? _greenSelectedHospital;
 
@@ -146,24 +146,24 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
   Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
   Color get _textSecondary =>
-      _isDarkMode ? Colors.white.withOpacity(0.74) : _lightTextSecondary;
+      _isDarkMode ? Colors.white.withValues(alpha: 0.74) : _lightTextSecondary;
   Color get _glassWhite => _isDarkMode
-      ? Colors.white.withOpacity(0.08)
-      : Colors.white.withOpacity(0.9);
+      ? Colors.white.withValues(alpha: 0.08)
+      : Colors.white.withValues(alpha: 0.9);
   Color get _glassBorder => _isDarkMode
-      ? Colors.white.withOpacity(0.19)
-      : _lightBorder.withOpacity(0.95);
+      ? Colors.white.withValues(alpha: 0.19)
+      : _lightBorder.withValues(alpha: 0.95);
   Color get _sectionCardColor =>
-      _isDarkMode ? _cardBg.withOpacity(0.56) : _lightCardBg.withOpacity(0.92);
+      _isDarkMode ? _cardBg.withValues(alpha: 0.56) : _lightCardBg.withValues(alpha: 0.92);
   Color get _inputFill =>
-      _isDarkMode ? Colors.white.withOpacity(0.05) : const Color(0xFFF7FBFF);
+      _isDarkMode ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF7FBFF);
   Color get _inputTextColor => _isDarkMode ? Colors.white : _lightTextPrimary;
   Color get _inputHintColor => _isDarkMode
       ? const Color(0xFFE3E8F0)
-      : _lightTextSecondary.withOpacity(0.9);
+      : _lightTextSecondary.withValues(alpha: 0.9);
   Color get _softShadow => _isDarkMode
-      ? Colors.black.withOpacity(0.22)
-      : const Color(0xFF8BAED0).withOpacity(0.2);
+      ? Colors.black.withValues(alpha: 0.22)
+      : const Color(0xFF8BAED0).withValues(alpha: 0.2);
   Color get _validationErrorColor =>
       _isDarkMode ? const Color(0xFFFF8A8A) : const Color(0xFFD32F2F);
   List<Color> get _pageGradient => _isDarkMode
@@ -184,13 +184,13 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
   void initState() {
     super.initState();
 
-    // âœ… Initialize filtered conditions
+    // ✅ Initialize filtered conditions
     _filteredConditions = _currentConditions;
 
-    // âœ… GREEN second step (hospital already selected from EmergencyLevelScreen)
+    // ✅ GREEN second step (hospital already selected from EmergencyLevelScreen)
     if (widget.emergencyType == "GREEN" && widget.selectedHospital != null) {
       _greenSelectedHospital = widget.selectedHospital;
-      _showPatientForm = true; // âœ… Directly show patient form for second step
+      _showPatientForm = true; // ✅ Directly show patient form for second step
 
       // Optional: condition prefill from hospital if available
       final cid =
@@ -321,7 +321,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     final isPhoneValid = _relativePhoneController.text.trim().length >= 10;
     final isConditionValid = _selectedCondition != null;
 
-    // âœ… RED: Always require patient + condition
+    // ✅ RED: Always require patient + condition
     if (widget.emergencyType == "RED") {
       setState(() {
         _isContinueVisible = isNameValid && isPhoneValid && isConditionValid;
@@ -329,7 +329,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       return;
     }
 
-    // âœ… GREEN: Depends on flow step
+    // ✅ GREEN: Depends on flow step
     if (widget.emergencyType == "GREEN") {
       // if (!_showPatientForm) {
       //   // Step 1: Only condition needed (hospital not selected yet)
@@ -364,7 +364,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       orElse: () => _currentConditions.first,
     );
 
-    // âœ… Prepare patient data
+    // ✅ Prepare patient data
     final patientData = {
       'patientName': _patientNameController.text.trim(),
       'relativePhone': _relativePhoneController.text.trim(),
@@ -374,21 +374,21 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
       'symptoms': _symptomsController.text.trim(),
     };
 
-    // âœ… RED flow: trip immediately create (backend auto hospital select)
+    // ✅ RED flow: trip immediately create (backend auto hospital select)
     if (widget.emergencyType == 'RED') {
       await _createTripAndNavigate(selected, patientData, null);
       return;
     }
 
-    // âœ… GREEN flow
+    // ✅ GREEN flow
     if (widget.emergencyType == 'GREEN') {
       if (!_showPatientForm) {
-        // âœ… Step 1: Only condition selected, go to hospital selection
+        // ✅ Step 1: Only condition selected, go to hospital selection
         setState(() => _isLoading = false);
         _navigateToHospitalSelection(selected, patientData);
         return;
       } else {
-        // âœ… Step 2: Hospital already selected, create trip
+        // ✅ Step 2: Hospital already selected, create trip
         await _createTripAndNavigate(
           selected,
           patientData,
@@ -407,7 +407,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     Map<String, dynamic>? selectedHospital,
   ) async {
     try {
-      // âœ… Location permission check
+      // ✅ Location permission check
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
@@ -422,14 +422,14 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         return;
       }
 
-      // âœ… Get current GPS
+      // ✅ Get current GPS
       final pos = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );
 
-      // âœ… Resolve hospital ID for GREEN
-      String? hospitalId; // âœ… only UUID
-      Map<String, dynamic>? selectedHospitalPayload; // âœ… for OSM/Google
+      // ✅ Resolve hospital ID for GREEN
+      String? hospitalId; // ✅ only UUID
+      Map<String, dynamic>? selectedHospitalPayload; // ✅ for OSM/Google
 
       if (selectedHospital != null) {
         final rawId =
@@ -457,7 +457,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         }
       }
 
-      // âœ… Call backend: create trip
+      // ✅ Call backend: create trip
       final pd = patientData;
 
       final res = await TripApi.createTrip(
@@ -561,7 +561,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     );
 
     if (result != null) {
-      // âœ… Hospital selected, update state and show patient form
+      // ✅ Hospital selected, update state and show patient form
       setState(() {
         _greenSelectedHospital = result;
         _showPatientForm = true;
@@ -579,7 +579,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
               ),
               child: const Icon(
                 Icons.error_outline,
@@ -625,11 +625,11 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               end: Alignment.bottomRight,
               colors: _isDarkMode
                   ? <Color>[
-                      _primaryColor.withOpacity(0.2),
-                      _accentCyan.withOpacity(0.1),
+                      _primaryColor.withValues(alpha: 0.2),
+                      _accentCyan.withValues(alpha: 0.1),
                     ]
                   : <Color>[
-                      Colors.white.withOpacity(0.96),
+                      Colors.white.withValues(alpha: 0.96),
                       const Color(0xFFE9F5FF),
                     ],
             ),
@@ -656,13 +656,13 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
                           colors: [
-                            _primaryColor.withOpacity(0.9),
-                            _secondaryBlue.withOpacity(0.72),
+                            _primaryColor.withValues(alpha: 0.9),
+                            _secondaryBlue.withValues(alpha: 0.72),
                           ],
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: _primaryColor.withOpacity(0.45),
+                            color: _primaryColor.withValues(alpha: 0.45),
                             blurRadius: 14,
                             spreadRadius: 2,
                           ),
@@ -775,7 +775,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                             color: _primaryColor,
                             boxShadow: [
                               BoxShadow(
-                                color: _primaryColor.withOpacity(0.65),
+                                color: _primaryColor.withValues(alpha: 0.65),
                                 blurRadius: 8,
                               ),
                             ],
@@ -860,7 +860,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: _primaryColor.withOpacity(0.2),
+                  color: _primaryColor.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: AppText(
@@ -913,8 +913,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     return Container(
       decoration: BoxDecoration(
         color: _isDarkMode
-            ? Colors.white.withOpacity(0.03)
-            : Colors.white.withOpacity(0.72),
+            ? Colors.white.withValues(alpha: 0.03)
+            : Colors.white.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: _glassBorder),
       ),
@@ -931,8 +931,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: _isDarkMode
-                    ? Colors.white.withOpacity(0.05)
-                    : Colors.white.withOpacity(0.86),
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : Colors.white.withValues(alpha: 0.86),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(12),
                   topRight: const Radius.circular(12),
@@ -975,7 +975,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                     ),
                     decoration: BoxDecoration(
                       color: _isDarkMode
-                          ? Colors.white.withOpacity(0.1)
+                          ? Colors.white.withValues(alpha: 0.1)
                           : const Color(0xFFE9F4FF),
                       borderRadius: BorderRadius.circular(4),
                     ),
@@ -1066,7 +1066,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                       AppText(
                         context.isHindi ? 'लिंग' : 'Gender',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.8),
+                          color: Colors.white.withValues(alpha: 0.8),
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
@@ -1147,7 +1147,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
             boxShadow: hasError
                 ? [
                     BoxShadow(
-                      color: _validationErrorColor.withOpacity(0.14),
+                      color: _validationErrorColor.withValues(alpha: 0.14),
                       blurRadius: 10,
                       spreadRadius: 1,
                     ),
@@ -1206,7 +1206,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
         height: isHindiTypography ? 48 : 45,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? _primaryColor.withOpacity(0.3) : _inputFill,
+          color: isSelected ? _primaryColor.withValues(alpha: 0.3) : _inputFill,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? _primaryColor : _glassBorder,
@@ -1404,9 +1404,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: _primaryColor.withOpacity(0.1),
+              color: _primaryColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _primaryColor.withOpacity(0.3)),
+              border: Border.all(color: _primaryColor.withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
@@ -1465,13 +1465,13 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: isButtonEnabled
-                      ? <Color>[_primaryColor, _primaryColor.withOpacity(0.8)]
+                      ? <Color>[_primaryColor, _primaryColor.withValues(alpha: 0.8)]
                       : [
                           _isDarkMode
-                              ? Colors.grey.withOpacity(0.3)
+                              ? Colors.grey.withValues(alpha: 0.3)
                               : const Color(0xFFB6CADB),
                           _isDarkMode
-                              ? Colors.grey.withOpacity(0.2)
+                              ? Colors.grey.withValues(alpha: 0.2)
                               : const Color(0xFF9FBAD0),
                         ],
                 ),
@@ -1479,7 +1479,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                 boxShadow: isButtonEnabled
                     ? [
                         BoxShadow(
-                          color: _primaryColor.withOpacity(
+                          color: _primaryColor.withValues(alpha: 
                             _isDarkMode ? 0.5 : 0.36,
                           ),
                           blurRadius: 20,
@@ -1490,9 +1490,9 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                     : [],
                 border: Border.all(
                   color: isButtonEnabled
-                      ? _primaryColor.withOpacity(0.5)
+                      ? _primaryColor.withValues(alpha: 0.5)
                       : (_isDarkMode
-                            ? Colors.grey.withOpacity(0.3)
+                            ? Colors.grey.withValues(alpha: 0.3)
                             : const Color(0xFF97B2C9)),
                   width: 1,
                 ),
@@ -1520,8 +1520,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                                 color: isButtonEnabled
                                     ? Colors.white
                                     : (_isDarkMode
-                                          ? Colors.white.withOpacity(0.5)
-                                          : _lightTextPrimary.withOpacity(0.6)),
+                                          ? Colors.white.withValues(alpha: 0.5)
+                                          : _lightTextPrimary.withValues(alpha: 0.6)),
                                 letterSpacing: 0.5,
                               ),
                               textAlign: TextAlign.center,
@@ -1533,8 +1533,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                             color: isButtonEnabled
                                 ? Colors.white
                                 : (_isDarkMode
-                                      ? Colors.white.withOpacity(0.5)
-                                      : _lightTextPrimary.withOpacity(0.6)),
+                                      ? Colors.white.withValues(alpha: 0.5)
+                                      : _lightTextPrimary.withValues(alpha: 0.6)),
                             size: 20,
                           ),
                         ],
@@ -1551,7 +1551,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 color: (_isDarkMode ? Colors.black : const Color(0xFF5F86AA))
-                    .withOpacity(0.26),
+                    .withValues(alpha: 0.26),
               ),
             ),
           ),
@@ -1603,7 +1603,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withValues(alpha: 0.2),
                 ),
                 child: const Icon(
                   Icons.warning_amber_rounded,
@@ -1702,7 +1702,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               height: 260,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+                color: (_isDarkMode ? _accentCyan : _primaryBlue).withValues(alpha: 
                   _isDarkMode ? 0.1 : 0.12,
                 ),
               ),
@@ -1716,7 +1716,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               height: 280,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+                color: (_isDarkMode ? _primaryBlue : _accentCyan).withValues(alpha: 
                   _isDarkMode ? 0.08 : 0.1,
                 ),
               ),
@@ -1778,8 +1778,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  _emergencyRed.withOpacity(_pulseController.value * 0.15),
-                  _emergencyRed.withOpacity(0),
+                  _emergencyRed.withValues(alpha: _pulseController.value * 0.15),
+                  _emergencyRed.withValues(alpha: 0),
                 ],
               ),
             ),
@@ -1789,3 +1789,4 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
     );
   }
 }
+

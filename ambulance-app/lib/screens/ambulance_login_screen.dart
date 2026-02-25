@@ -21,10 +21,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
 
   // Animations
   late Animation<double> _fadeInAnimation;
-  late Animation<double> _scaleInAnimation;
   late Animation<double> _slideUpAnimation;
-  late Animation<double> _logoBreathAnimation;
-  late Animation<Color?> _ambulanceGlowAnimation;
   late Animation<double> _fieldRevealAnimation;
 
   // Controllers
@@ -41,10 +38,8 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
   static const Color _primaryBlue = Color(0xFF0066CC);
   static const Color _secondaryBlue = Color(0xFF0099FF);
   static const Color _accentCyan = Color(0xFF00D4FF);
-  static const Color _emergencyRed = Color(0xFFFF3366);
   static const Color _warningAmber = Color(0xFFFF3366);
   static const Color _darkBg = Color(0xFF0A192F);
-  static const Color _cardBg = Color(0xFF112240);
   static const List<String> _hindiFontFallbacks = <String>[
     'Hind',
     'Noto Sans Devanagari',
@@ -54,17 +49,14 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
     'Mangal',
     'sans-serif',
   ];
-  static final Color _glassWhite = Colors.white.withOpacity(0.08);
-  static final Color _glassBorder = Colors.white.withOpacity(0.19);
+  static final Color _glassWhite = Colors.white.withValues(alpha: 0.08);
+  static final Color _glassBorder = Colors.white.withValues(alpha: 0.19);
 
   bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
-
-  Color get _textSecondary =>
-      _isDarkMode ? Colors.white.withOpacity(0.82) : const Color(0xFF5A7896);
   Color get _fieldFillColor =>
-      _isDarkMode ? _glassWhite : const Color(0xFFFFFFFF).withOpacity(0.88);
+      _isDarkMode ? _glassWhite : const Color(0xFFFFFFFF).withValues(alpha: 0.88);
   Color get _fieldBorderColor =>
-      _isDarkMode ? _glassBorder : const Color(0xFFBFD6EC).withOpacity(0.92);
+      _isDarkMode ? _glassBorder : const Color(0xFFBFD6EC).withValues(alpha: 0.92);
   List<Color> get _backgroundGradient => _isDarkMode
       ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
       : <Color>[
@@ -97,34 +89,12 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
       ),
     );
 
-    _scaleInAnimation = Tween<double>(begin: 0.9, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _masterAnimationController,
-        curve: Curves.easeOutBack,
-      ),
-    );
-
     _slideUpAnimation = Tween<double>(begin: 50, end: 0).animate(
       CurvedAnimation(
         parent: _masterAnimationController,
         curve: Curves.easeOut,
       ),
     );
-
-    _logoBreathAnimation = Tween<double>(begin: 1, end: 1.05).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOutSine),
-    );
-
-    _ambulanceGlowAnimation =
-        ColorTween(
-          begin: _primaryBlue.withOpacity(0.7),
-          end: _accentCyan.withOpacity(0.9),
-        ).animate(
-          CurvedAnimation(
-            parent: _pulseController,
-            curve: Curves.easeInOutSine,
-          ),
-        );
 
     _fieldRevealAnimation = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(
@@ -171,14 +141,14 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
         final String role = authResult['role'];
 
         if (role == "AMBULANCE_STAFF" || role == "RELATIVE") {
-          // âœ… Login success: close login screen and return to home directly.
+          // ✅ Login success: close login screen and return to home directly.
           if (!mounted) {
             return;
           }
           Navigator.of(context).pop(true);
           return;
         } else {
-          // âŒ Other roles not allowed in mobile app
+          // ❌ Other roles not allowed in mobile app
           _showSnackBar("Access not allowed for role: $role", _warningAmber);
         }
       } else {
@@ -299,7 +269,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
               ),
               child: const Icon(
                 Icons.error_outline,
@@ -359,7 +329,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
             height: 300,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+              color: (_isDarkMode ? _accentCyan : _primaryBlue).withValues(alpha: 
                 _isDarkMode ? 0.12 : 0.14,
               ),
             ),
@@ -373,7 +343,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
             height: 280,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+              color: (_isDarkMode ? _primaryBlue : _accentCyan).withValues(alpha: 
                 _isDarkMode ? 0.1 : 0.12,
               ),
             ),
@@ -391,7 +361,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                   (_isDarkMode
                           ? const Color(0xFF3E92CC)
                           : const Color(0xFF7EB7E5))
-                      .withOpacity(_isDarkMode ? 0.08 : 0.1),
+                      .withValues(alpha: _isDarkMode ? 0.08 : 0.1),
             ),
           ),
         ),
@@ -416,7 +386,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                 const Color(0xFF74B6E2),
               ];
         final coreSurface = _isDarkMode
-            ? <Color>[Colors.white, Colors.white.withOpacity(0.9)]
+            ? <Color>[Colors.white, Colors.white.withValues(alpha: 0.9)]
             : <Color>[const Color(0xFFFFFFFF), const Color(0xFFF3FAFF)];
 
         return Transform.scale(
@@ -428,8 +398,8 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  outerGlowColor.withOpacity(glowOpacity),
-                  ringGradient.first.withOpacity(glowOpacity * 0.58),
+                  outerGlowColor.withValues(alpha: glowOpacity),
+                  ringGradient.first.withValues(alpha: glowOpacity * 0.58),
                   Colors.transparent,
                 ],
                 stops: const [0.1, 0.3, 0.8],
@@ -448,7 +418,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: outerGlowColor.withOpacity(
+                      color: outerGlowColor.withValues(alpha: 
                         _isDarkMode ? 0.58 : 0.45,
                       ),
                       blurRadius: 30,
@@ -457,7 +427,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                     BoxShadow(
                       color:
                           (_isDarkMode ? Colors.black : const Color(0xFF7FA6C8))
-                              .withOpacity(0.26),
+                              .withValues(alpha: 0.26),
                       blurRadius: 15,
                       offset: const Offset(0, 8),
                     ),
@@ -474,7 +444,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
                           : const Color(0xFFF7FCFF),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.white.withOpacity(
+                          color: Colors.white.withValues(alpha: 
                             _isDarkMode ? 0.9 : 0.7,
                           ),
                           blurRadius: 25,
@@ -563,10 +533,10 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
         : (hasError ? const Color(0xFFC62828) : const Color(0xFF234D74));
     final fieldTextColor = _isDarkMode ? Colors.white : const Color(0xFF163F66);
     final fieldHintColor = _isDarkMode
-        ? Colors.white.withOpacity(0.6)
+        ? Colors.white.withValues(alpha: 0.6)
         : const Color(0xFF6D8AA7);
     final iconColor = _isDarkMode
-        ? (hasError ? const Color(0xFFFFB3B3) : Colors.white.withOpacity(0.82))
+        ? (hasError ? const Color(0xFFFFB3B3) : Colors.white.withValues(alpha: 0.82))
         : (hasError ? const Color(0xFFC62828) : const Color(0xFF4A7197));
 
     return AnimatedBuilder(
@@ -729,7 +699,7 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
               if (!_isLoading)
                 BoxShadow(
                   color: (_isDarkMode ? _primaryBlue : const Color(0xFF2D8DD8))
-                      .withOpacity(_isHovering ? 0.55 : 0.38),
+                      .withValues(alpha: _isHovering ? 0.55 : 0.38),
                   blurRadius: _isHovering ? 22 : 12,
                   offset: Offset(0, _isHovering ? 9 : 5),
                 ),
@@ -798,17 +768,17 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
     final formTopPadding = isCompactHeight ? 18.0 : 20.0;
     final formBottomPadding = isCompactHeight ? 18.0 : 20.0;
     final formCardGradient = _isDarkMode
-        ? <Color>[Colors.white.withOpacity(0.1), Colors.white.withOpacity(0.04)]
+        ? <Color>[Colors.white.withValues(alpha: 0.1), Colors.white.withValues(alpha: 0.04)]
         : <Color>[
-            Colors.white.withOpacity(0.96),
-            Colors.white.withOpacity(0.86),
+            Colors.white.withValues(alpha: 0.96),
+            Colors.white.withValues(alpha: 0.86),
           ];
     final formCardBorder = _isDarkMode
         ? _glassBorder
-        : const Color(0xFFBCD3EA).withOpacity(0.95);
+        : const Color(0xFFBCD3EA).withValues(alpha: 0.95);
     final formCardShadow = _isDarkMode
-        ? Colors.black.withOpacity(0.35)
-        : const Color(0xFF7EA5C8).withOpacity(0.28);
+        ? Colors.black.withValues(alpha: 0.35)
+        : const Color(0xFF7EA5C8).withValues(alpha: 0.28);
 
     return Scaffold(
       // Keyboard aane par layout ko "squeeze" hone se bachane ke liye
@@ -912,3 +882,4 @@ class _AmbulanceLoginScreenV2State extends State<AmbulanceLoginScreenV2>
     );
   }
 }
+

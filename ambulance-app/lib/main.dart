@@ -262,7 +262,7 @@ class BellorApp extends StatelessWidget {
           animation: Listenable.merge([languageController, themeController]),
           builder: (context, _) {
             return MaterialApp(
-              title: 'BELLOR Emergency System',
+              title: 'Bellor Emergency System',
               theme: _lightTheme,
               darkTheme: _darkTheme,
               themeMode: themeController.themeMode,

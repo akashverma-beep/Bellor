@@ -2,7 +2,6 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../services/realtime_service.dart';
@@ -37,8 +36,6 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
   static const Color _cardDark = Color(0xFF242834);
   static const Color _accentBlue = Color(0xFF3B82F6);
   static const Color _success = Color(0xFF10B981);
-  static const Color _warning = Color(0xFFEF4444);
-  static const Color _textLight = Color(0xFFF9FAFB);
   static const Color _textMuted = Color(0xFF9CA3AF);
 
   GoogleMapController? _mapController;
@@ -168,7 +165,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
           rotation: _bearing,
           flat: true,
           anchor: const Offset(0.5, 0.5),
-          zIndex: 2,
+          zIndexInt: 2,
         ),
       );
     }
@@ -178,7 +175,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
         markerId: const MarkerId("hospital"),
         position: _hospital,
         icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
-        zIndex: 1,
+        zIndexInt: 1,
       ),
     );
   }
@@ -305,9 +302,6 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final isSmallScreen = size.height < 700;
-
     if (_ambulance == null) {
       return _buildLoadingScreen();
     }
@@ -351,7 +345,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
+                        color: Colors.black.withValues(alpha: 0.3),
                         blurRadius: 10,
                       ),
                     ],
@@ -371,7 +365,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
+                        color: Colors.black.withValues(alpha: 0.3),
                         blurRadius: 10,
                       ),
                     ],
@@ -380,7 +374,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                     children: [
                       ScaleTransition(
                         scale: _pulseController,
-                        child: const Text('🚑', style: TextStyle(fontSize: 16)),
+                        child: const Text('ðŸš‘', style: TextStyle(fontSize: 16)),
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -409,7 +403,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
+                    color: Colors.black.withValues(alpha: 0.3),
                     blurRadius: 10,
                   ),
                 ],
@@ -443,7 +437,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Text('📍', style: TextStyle(fontSize: 16)),
+                      const Text('ðŸ“', style: TextStyle(fontSize: 16)),
                       const SizedBox(width: 8),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,14 +479,14 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
+                        color: Colors.black.withValues(alpha: 0.3),
                         blurRadius: 10,
                       ),
                     ],
                   ),
                   child: Row(
                     children: [
-                      const Text('🚑', style: TextStyle(fontSize: 16)),
+                      const Text('ðŸš‘', style: TextStyle(fontSize: 16)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Stack(
@@ -500,7 +494,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                           children: [
                             LinearProgressIndicator(
                               value: _progress,
-                              backgroundColor: Colors.white.withOpacity(0.1),
+                              backgroundColor: Colors.white.withValues(alpha: 0.1),
                               valueColor: const AlwaysStoppedAnimation(_success),
                               minHeight: 4,
                             ),
@@ -508,7 +502,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                               Positioned(
                                 left: (_progress * (MediaQuery.of(context).size.width - 120)) - 8,
                                 top: -6,
-                                child: const Text('🚑', style: TextStyle(fontSize: 14)),
+                                child: const Text('ðŸš‘', style: TextStyle(fontSize: 14)),
                               ),
                           ],
                         ),
@@ -532,7 +526,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.3),
+                              color: Colors.black.withValues(alpha: 0.3),
                               blurRadius: 10,
                             ),
                           ],
@@ -556,7 +550,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                           borderRadius: BorderRadius.circular(30),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.3),
+                              color: Colors.black.withValues(alpha: 0.3),
                               blurRadius: 10,
                             ),
                           ],
@@ -564,10 +558,10 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            _buildMiniStat('🕒', _formatETA(_etaText)),
-                            Container(width: 1, height: 20, color: _textMuted.withOpacity(0.3)),
-                            _buildMiniStat('📏', _distanceText),
-                            Container(width: 1, height: 20, color: _textMuted.withOpacity(0.3)),
+                            _buildMiniStat('ðŸ•’', _formatETA(_etaText)),
+                            Container(width: 1, height: 20, color: _textMuted.withValues(alpha: 0.3)),
+                            _buildMiniStat('ðŸ“', _distanceText),
+                            Container(width: 1, height: 20, color: _textMuted.withValues(alpha: 0.3)),
                             _buildMiniStat('⚡', '${_speedKmph.round()}'),
                           ],
                         ),
@@ -591,7 +585,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
+                        color: Colors.black.withValues(alpha: 0.3),
                         blurRadius: 10,
                       ),
                     ],
@@ -603,7 +597,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                         onPressed: () => _mapController?.animateCamera(CameraUpdate.zoomIn()),
                         constraints: const BoxConstraints.tightFor(width: 44, height: 44),
                       ),
-                      Container(height: 1, width: 24, color: _textMuted.withOpacity(0.3)),
+                      Container(height: 1, width: 24, color: _textMuted.withValues(alpha: 0.3)),
                       IconButton(
                         icon: const Icon(Icons.remove, color: Colors.white),
                         onPressed: () => _mapController?.animateCamera(CameraUpdate.zoomOut()),
@@ -635,7 +629,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                   color: _cardDark,
                   shape: BoxShape.circle,
                 ),
-                child: const Text('🚑', style: TextStyle(fontSize: 48)),
+                child: const Text('ðŸš‘', style: TextStyle(fontSize: 48)),
               ),
             ),
             const SizedBox(height: 24),

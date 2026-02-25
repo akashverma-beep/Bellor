@@ -54,9 +54,9 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
 
   // Filter states
   bool _showFilters = false;
-  Set<String> _selectedHospitalTypes = {};
-  Set<String> _selectedDepartments = {};
-  Set<String> _selectedEquipment = {};
+  final Set<String> _selectedHospitalTypes = {};
+  final Set<String> _selectedDepartments = {};
+  final Set<String> _selectedEquipment = {};
 
   // State variables for backend integration
   List<Map<String, dynamic>> _allHospitals = [];
@@ -122,24 +122,24 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
   Color get _textPrimary => _isDarkMode ? Colors.white : _lightTextPrimary;
   Color get _textSecondary =>
-      _isDarkMode ? Colors.white.withOpacity(0.74) : _lightTextSecondary;
+      _isDarkMode ? Colors.white.withValues(alpha: 0.74) : _lightTextSecondary;
   Color get _glassWhite => _isDarkMode
-      ? Colors.white.withOpacity(0.08)
-      : Colors.white.withOpacity(0.92);
+      ? Colors.white.withValues(alpha: 0.08)
+      : Colors.white.withValues(alpha: 0.92);
   Color get _glassBorder => _isDarkMode
-      ? Colors.white.withOpacity(0.19)
-      : _lightBorder.withOpacity(0.95);
+      ? Colors.white.withValues(alpha: 0.19)
+      : _lightBorder.withValues(alpha: 0.95);
   Color get _sectionCardColor =>
-      _isDarkMode ? _cardBg.withOpacity(0.56) : _lightCardBg.withOpacity(0.92);
+      _isDarkMode ? _cardBg.withValues(alpha: 0.56) : _lightCardBg.withValues(alpha: 0.92);
   Color get _inputFill =>
-      _isDarkMode ? Colors.white.withOpacity(0.05) : const Color(0xFFF7FBFF);
+      _isDarkMode ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF7FBFF);
   Color get _inputTextColor => _isDarkMode ? Colors.white : _lightTextPrimary;
   Color get _inputHintColor => _isDarkMode
       ? const Color(0xFFE3E8F0)
-      : _lightTextSecondary.withOpacity(0.9);
+      : _lightTextSecondary.withValues(alpha: 0.9);
   Color get _softShadow => _isDarkMode
-      ? Colors.black.withOpacity(0.22)
-      : const Color(0xFF8BAED0).withOpacity(0.2);
+      ? Colors.black.withValues(alpha: 0.22)
+      : const Color(0xFF8BAED0).withValues(alpha: 0.2);
   List<Color> get _pageGradient => _isDarkMode
       ? <Color>[_darkBg, const Color(0xFF0D1B2A), const Color(0xFF1B263B)]
       : <Color>[
@@ -208,7 +208,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
   void _onSearchChanged() {
     _searchDebounce?.cancel();
     _searchDebounce = Timer(_searchDebounceDuration, () {
-      _filterHospitals();
+      _searchRemote(_searchController.text.trim());
     });
   }
 
@@ -718,6 +718,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
       'emergencyLevel': _normalizedEmergencyLevel,
     };
 
+    if (!mounted) return;
+
     // Navigate back with selected hospital
     Navigator.pop(context, hospitalData);
   }
@@ -731,7 +733,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
               ),
               child: const Icon(
                 Icons.error_outline,
@@ -790,8 +792,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
       widget.emergencyType,
     );
     final gradientColors = _isDarkMode
-        ? <Color>[_successGreen.withOpacity(0.2), _accentCyan.withOpacity(0.1)]
-        : <Color>[Colors.white.withOpacity(0.92), const Color(0xFFE9F4FF)];
+        ? <Color>[_successGreen.withValues(alpha: 0.2), _accentCyan.withValues(alpha: 0.1)]
+        : <Color>[Colors.white.withValues(alpha: 0.92), const Color(0xFFE9F4FF)];
     return SlideTransition(
       position: _slideAnimation,
       child: FadeTransition(
@@ -819,13 +821,13 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   shape: BoxShape.circle,
                   gradient: LinearGradient(
                     colors: [
-                      _successGreen.withOpacity(0.8),
-                      _secondaryBlue.withOpacity(0.6),
+                      _successGreen.withValues(alpha: 0.8),
+                      _secondaryBlue.withValues(alpha: 0.6),
                     ],
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: _successGreen.withOpacity(
+                      color: _successGreen.withValues(alpha: 
                         _isDarkMode ? 0.35 : 0.24,
                       ),
                       blurRadius: 20,
@@ -1008,7 +1010,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
                       colors: _showFilters
-                          ? [_successGreen, _successGreen.withOpacity(0.7)]
+                          ? [_successGreen, _successGreen.withValues(alpha: 0.7)]
                           : [_inputFill, _inputFill],
                     ),
                   ),
@@ -1091,12 +1093,12 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: _successGreen.withOpacity(
+                        color: _successGreen.withValues(alpha: 
                           _isDarkMode ? 0.2 : 0.12,
                         ),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: _successGreen.withOpacity(
+                          color: _successGreen.withValues(alpha: 
                             _isDarkMode ? 0.32 : 0.22,
                           ),
                         ),
@@ -1159,7 +1161,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? _successGreen.withOpacity(_isDarkMode ? 0.3 : 0.14)
+                      ? _successGreen.withValues(alpha: _isDarkMode ? 0.3 : 0.14)
                       : _inputFill,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
@@ -1242,17 +1244,17 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                 end: Alignment.bottomRight,
                 colors: isSelected
                     ? [
-                        cardColor.withOpacity(_isDarkMode ? 0.3 : 0.18),
-                        cardColor.withOpacity(_isDarkMode ? 0.1 : 0.08),
+                        cardColor.withValues(alpha: _isDarkMode ? 0.3 : 0.18),
+                        cardColor.withValues(alpha: _isDarkMode ? 0.1 : 0.08),
                         _isDarkMode
-                            ? _cardBg.withOpacity(0.5)
-                            : _lightCardBg.withOpacity(0.95),
+                            ? _cardBg.withValues(alpha: 0.5)
+                            : _lightCardBg.withValues(alpha: 0.95),
                       ]
                     : [
                         _isDarkMode ? _cardBg : _sectionCardColor,
                         _isDarkMode
-                            ? _cardBg.withOpacity(0.7)
-                            : _lightCardBg.withOpacity(0.98),
+                            ? _cardBg.withValues(alpha: 0.7)
+                            : _lightCardBg.withValues(alpha: 0.98),
                       ],
               ),
               borderRadius: BorderRadius.circular(20),
@@ -1265,7 +1267,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
               boxShadow: isSelected
                   ? [
                       BoxShadow(
-                        color: cardColor.withOpacity(0.3),
+                        color: cardColor.withValues(alpha: 0.3),
                         blurRadius: 20,
                         spreadRadius: 3,
                         offset: const Offset(0, 8),
@@ -1274,7 +1276,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   : showSelectionError
                   ? [
                       BoxShadow(
-                        color: _validationRed.withOpacity(0.14),
+                        color: _validationRed.withValues(alpha: 0.14),
                         blurRadius: 12,
                         spreadRadius: 1,
                         offset: const Offset(0, 4),
@@ -1301,12 +1303,12 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: _successGreen.withOpacity(
+                        color: _successGreen.withValues(alpha: 
                           _isDarkMode ? 0.25 : 0.12,
                         ),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: _successGreen.withOpacity(
+                          color: _successGreen.withValues(alpha: 
                             _isDarkMode ? 0.4 : 0.25,
                           ),
                         ),
@@ -1371,7 +1373,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: LinearGradient(
-                                colors: [cardColor, cardColor.withOpacity(0.7)],
+                                colors: [cardColor, cardColor.withValues(alpha: 0.7)],
                               ),
                             ),
                             child: Icon(icon, color: Colors.white, size: 24),
@@ -1420,14 +1422,14 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                         ),
                                         margin: const EdgeInsets.only(right: 4),
                                         decoration: BoxDecoration(
-                                          color: _successGreen.withOpacity(
+                                          color: _successGreen.withValues(alpha: 
                                             _isDarkMode ? 0.2 : 0.12,
                                           ),
                                           borderRadius: BorderRadius.circular(
                                             4,
                                           ),
                                           border: Border.all(
-                                            color: _successGreen.withOpacity(
+                                            color: _successGreen.withValues(alpha: 
                                               _isDarkMode ? 0.3 : 0.2,
                                             ),
                                           ),
@@ -1486,7 +1488,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                                             .toDouble() >
                                                         0)
                                                 ? _warningAmber
-                                                : _textSecondary.withOpacity(
+                                                : _textSecondary.withValues(alpha: 
                                                     0.45,
                                                   ),
                                             size: 12,
@@ -1544,12 +1546,12 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: _primaryBlue.withOpacity(
+                              color: _primaryBlue.withValues(alpha: 
                                 _isDarkMode ? 0.2 : 0.12,
                               ),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: _primaryBlue.withOpacity(
+                                color: _primaryBlue.withValues(alpha: 
                                   _isDarkMode ? 0.3 : 0.2,
                                 ),
                               ),
@@ -1586,12 +1588,12 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: openColor.withOpacity(
+                              color: openColor.withValues(alpha: 
                                 _isDarkMode ? 0.2 : 0.12,
                               ),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: openColor.withOpacity(
+                                color: openColor.withValues(alpha: 
                                   _isDarkMode ? 0.35 : 0.25,
                                 ),
                               ),
@@ -1623,12 +1625,12 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: _accentCyan.withOpacity(
+                              color: _accentCyan.withValues(alpha: 
                                 _isDarkMode ? 0.2 : 0.12,
                               ),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: _accentCyan.withOpacity(
+                                color: _accentCyan.withValues(alpha: 
                                   _isDarkMode ? 0.35 : 0.25,
                                 ),
                               ),
@@ -1663,14 +1665,14 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color: hasPhone
-                                    ? _successGreen.withOpacity(
+                                    ? _successGreen.withValues(alpha: 
                                         _isDarkMode ? 0.2 : 0.12,
                                       )
                                     : _inputFill,
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: hasPhone
-                                      ? _successGreen.withOpacity(
+                                      ? _successGreen.withValues(alpha: 
                                           _isDarkMode ? 0.35 : 0.25,
                                         )
                                       : _glassBorder,
@@ -1692,12 +1694,12 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                             child: Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: _primaryBlue.withOpacity(
+                                color: _primaryBlue.withValues(alpha: 
                                   _isDarkMode ? 0.2 : 0.12,
                                 ),
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: _primaryBlue.withOpacity(
+                                  color: _primaryBlue.withValues(alpha: 
                                     _isDarkMode ? 0.35 : 0.25,
                                   ),
                                 ),
@@ -1842,12 +1844,12 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                         vertical: 4,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: _successGreen.withOpacity(
+                                        color: _successGreen.withValues(alpha: 
                                           _isDarkMode ? 0.1 : 0.12,
                                         ),
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
-                                          color: _successGreen.withOpacity(
+                                          color: _successGreen.withValues(alpha: 
                                             _isDarkMode ? 0.2 : 0.24,
                                           ),
                                         ),
@@ -1897,8 +1899,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
         ? <Color>[const Color(0xFF4A5568), const Color(0xFF2D3748)]
         : <Color>[const Color(0xFFD7E5F4), const Color(0xFFC6DAEE)];
     final disabledTextColor = _isDarkMode
-        ? Colors.white.withOpacity(0.72)
-        : _lightTextSecondary.withOpacity(0.9);
+        ? Colors.white.withValues(alpha: 0.72)
+        : _lightTextSecondary.withValues(alpha: 0.9);
 
     return Container(
       decoration: BoxDecoration(
@@ -1906,7 +1908,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
         boxShadow: isEnabled
             ? [
                 BoxShadow(
-                  color: _successGreen.withOpacity(_isDarkMode ? 0.5 : 0.32),
+                  color: _successGreen.withValues(alpha: _isDarkMode ? 0.5 : 0.32),
                   blurRadius: 20,
                   spreadRadius: 3,
                   offset: const Offset(0, 8),
@@ -1931,13 +1933,13 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: isEnabled
-                  ? [_successGreen, _successGreen.withOpacity(0.8)]
+                  ? [_successGreen, _successGreen.withValues(alpha: 0.8)]
                   : disabledColors,
             ),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isEnabled
-                  ? _successGreen.withOpacity(_isDarkMode ? 0.45 : 0.3)
+                  ? _successGreen.withValues(alpha: _isDarkMode ? 0.45 : 0.3)
                   : (_showHospitalSelectionError
                         ? _validationRed
                         : _glassBorder),
@@ -2137,10 +2139,10 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: _successGreen.withOpacity(_isDarkMode ? 0.2 : 0.12),
+                    color: _successGreen.withValues(alpha: _isDarkMode ? 0.2 : 0.12),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: _successGreen.withOpacity(
+                      color: _successGreen.withValues(alpha: 
                         _isDarkMode ? 0.3 : 0.22,
                       ),
                     ),
@@ -2188,7 +2190,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
               height: 260,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (_isDarkMode ? _accentCyan : _primaryBlue).withOpacity(
+                color: (_isDarkMode ? _accentCyan : _primaryBlue).withValues(alpha: 
                   _isDarkMode ? 0.1 : 0.12,
                 ),
               ),
@@ -2202,7 +2204,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
               height: 280,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (_isDarkMode ? _primaryBlue : _accentCyan).withOpacity(
+                color: (_isDarkMode ? _primaryBlue : _accentCyan).withValues(alpha: 
                   _isDarkMode ? 0.08 : 0.1,
                 ),
               ),
@@ -2369,3 +2371,4 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
     );
   }
 }
+
