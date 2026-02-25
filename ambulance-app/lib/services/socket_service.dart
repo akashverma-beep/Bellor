@@ -5,9 +5,11 @@ import 'session.dart';
 class SocketService {
   static socket_io.Socket? _socket;
 
-  static Future<IO.Socket> connect({String? token}) async {
+  static Future<socket_io.Socket> connect({String? token}) async {
+    if (_socket != null) return _socket!;
+
     final base = ApiConstants.baseUrl.replaceFirst(RegExp(r"^https?://"), "");
-    final uri = "http://$base"; // ensure websocket connects to same host:port
+    final uri = "http://$base"; 
 
     final resolvedToken = token ?? await Session.token();
 
@@ -22,7 +24,7 @@ class SocketService {
       options['extraHeaders'] = {'Authorization': 'Bearer $resolvedToken'};
     }
 
-    _socket ??= IO.io(uri, options);
+    _socket = socket_io.io(uri, options);
     return _socket!;
   }
 
