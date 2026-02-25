@@ -150,9 +150,7 @@ export default function Dashboard() {
   }, []);
 
   const hardLoginRedirect = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    window.location.href = "/login";
+    setError("Session needs refresh. You are still logged in until you click logout.");
   };
 
   const logout = () => {
@@ -204,7 +202,7 @@ export default function Dashboard() {
         await loadMe();
         await loadDashboardData(false);
       } catch {
-        hardLoginRedirect();
+        setError("Unable to refresh dashboard data.");
       }
     })();
   }, []);

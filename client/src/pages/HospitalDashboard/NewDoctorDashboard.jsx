@@ -296,9 +296,7 @@ export default function NewDoctorDashboard() {
       setTimeout(() => navigate(-1), 2500);
     } catch (err) {
       if (err?.response?.status === 401) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        navigate("/login", { replace: true });
+        setError("Session needs refresh. You are still logged in until you click logout.");
         return;
       }
       setError(err?.response?.data?.message || "❌ Failed to register doctor. Please try again.");
