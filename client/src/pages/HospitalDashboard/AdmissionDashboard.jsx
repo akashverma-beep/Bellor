@@ -273,8 +273,9 @@ export default function AdmissionDashboard() {
       : "bg-emerald-900/30 text-emerald-300 border-emerald-700";
 
   return (
+    <>
     <div className={`relative min-h-screen ${
-      isLight ? "bg-slate-50" : "bg-slate-950"
+      isLight ? "bg-blue-100" : "bg-slate-950"
     }`}>
 
       {/* Main Content */}
@@ -401,7 +402,7 @@ export default function AdmissionDashboard() {
                       onClick={() => handleStepClick(step)}
                       onMouseEnter={() => setHoveredStep(step)}
                       onMouseLeave={() => setHoveredStep(null)}
-                      className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-colors ${
+                      className={`step-item ${step < activeStep ? "step-item-done" : ""} ${step === activeStep ? "step-item-active" : ""} flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-colors ${
                         activeStep === step
                           ? isLight ? "bg-slate-100" : "bg-slate-800"
                           : hoveredStep === step
@@ -409,7 +410,7 @@ export default function AdmissionDashboard() {
                             : ""
                       }`}
                     >
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
+                      <div className={`step-badge ${step < activeStep ? "step-badge-done" : ""} ${step === activeStep ? "step-badge-active" : ""} w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
                         step < activeStep
                           ? "bg-emerald-500 text-white"
                           : step === activeStep
@@ -691,7 +692,7 @@ export default function AdmissionDashboard() {
                   }`}>
                     <button
                       onClick={onAssignDoctor}
-                      className="w-full sm:w-auto flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 text-white font-semibold text-sm transition-colors hover:bg-blue-700"
+                      className="btn-glow btn-blue w-full sm:w-auto flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 text-white font-semibold text-sm transition-colors hover:bg-blue-700"
                     >
                       <MedicalServicesIcon sx={{ fontSize: 18 }} />
                       Assign Doctor
@@ -699,7 +700,7 @@ export default function AdmissionDashboard() {
                     
                     <button
                       onClick={back}
-                      className={`w-full sm:w-auto flex items-center gap-2 px-5 py-3 rounded-xl border text-sm font-semibold transition-colors ${
+                      className={`btn-glow btn-neutral w-full sm:w-auto flex items-center gap-2 px-5 py-3 rounded-xl border text-sm font-semibold transition-colors ${
                         isLight 
                           ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50" 
                           : "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
@@ -712,7 +713,7 @@ export default function AdmissionDashboard() {
                     <button
                       onClick={saveAdmission}
                       disabled={saving}
-                      className="col-span-1 w-full sm:w-auto flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-sm transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                      className="btn-glow btn-emerald col-span-1 w-full sm:w-auto flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-sm transition-colors hover:bg-emerald-700 disabled:opacity-50"
                     >
                       <SaveIcon sx={{ fontSize: 18 }} />
                       {saving ? "Saving..." : "Save Admission"}
@@ -884,5 +885,262 @@ export default function AdmissionDashboard() {
       )}
 
     </div>
+    <style jsx>{`
+      @keyframes sheenSweep {
+        0% {
+          transform: rotate(14deg) translateX(-160%);
+          opacity: 0;
+        }
+        12% {
+          opacity: 0.9;
+        }
+        55% {
+          opacity: 0.9;
+        }
+        100% {
+          transform: rotate(14deg) translateX(240%);
+          opacity: 0;
+        }
+      }
+
+      .btn-glow {
+        --btn-glow: rgba(59, 130, 246, 0.25);
+        --btn-sheen: rgba(255, 255, 255, 0.65);
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        transform: translateZ(0);
+        box-shadow:
+          0 10px 20px rgba(15, 23, 42, 0.10),
+          0 0 0 1px rgba(15, 23, 42, 0.06) inset;
+        transition:
+          transform 160ms ease,
+          box-shadow 220ms ease,
+          filter 220ms ease;
+      }
+
+      .btn-glow::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        opacity: 0.95;
+        background:
+          radial-gradient(70% 140% at 10% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
+          radial-gradient(70% 120% at 95% 100%, var(--btn-glow), rgba(255, 255, 255, 0) 62%),
+          linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%);
+        mix-blend-mode: soft-light;
+      }
+
+      .btn-glow::after {
+        content: "";
+        position: absolute;
+        top: -55%;
+        left: -75%;
+        width: 60%;
+        height: 220%;
+        z-index: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0),
+          var(--btn-sheen),
+          rgba(255, 255, 255, 0)
+        );
+        transform: rotate(14deg) translateX(-160%);
+        opacity: 0;
+        transition: opacity 180ms ease;
+        mix-blend-mode: soft-light;
+      }
+
+      .btn-glow > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .btn-glow:hover {
+        transform: translateY(-1px);
+        filter: saturate(1.06);
+        box-shadow:
+          0 16px 32px rgba(15, 23, 42, 0.14),
+          0 0 0 1px rgba(255, 255, 255, 0.22) inset,
+          0 0 22px var(--btn-glow);
+      }
+
+      .btn-glow:hover::after {
+        opacity: 0.9;
+        animation: sheenSweep 900ms ease both;
+      }
+
+      .btn-glow:active {
+        transform: translateY(0px) scale(0.99);
+        box-shadow:
+          0 12px 24px rgba(15, 23, 42, 0.14),
+          0 0 16px var(--btn-glow);
+      }
+
+      .btn-glow:focus-visible {
+        outline: none;
+        box-shadow:
+          0 0 0 3px rgba(59, 130, 246, 0.25),
+          0 16px 32px rgba(15, 23, 42, 0.14),
+          0 0 22px var(--btn-glow);
+      }
+
+      .btn-glow:disabled {
+        transform: none;
+        filter: none;
+      }
+
+      .btn-glow:disabled::after {
+        animation: none;
+        opacity: 0;
+      }
+
+      .btn-blue {
+        --btn-glow: rgba(37, 99, 235, ${isLight ? "0.26" : "0.38"});
+      }
+
+      .btn-emerald {
+        --btn-glow: rgba(16, 185, 129, ${isLight ? "0.22" : "0.34"});
+      }
+
+      .btn-neutral {
+        --btn-glow: rgba(148, 163, 184, ${isLight ? "0.18" : "0.20"});
+        --btn-sheen: rgba(255, 255, 255, 0.75);
+      }
+
+      @keyframes stepCompletePop {
+        0% {
+          transform: translateY(0) scale(1);
+          filter: saturate(1);
+        }
+        45% {
+          transform: translateY(-1px) scale(1.01);
+          filter: saturate(1.08);
+        }
+        100% {
+          transform: translateY(0) scale(1);
+          filter: saturate(1.02);
+        }
+      }
+
+      @keyframes badgePulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+        }
+        55% {
+          box-shadow:
+            0 0 0 2px rgba(16, 185, 129, ${isLight ? "0.20" : "0.28"}),
+            0 0 16px rgba(16, 185, 129, ${isLight ? "0.22" : "0.34"});
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+        }
+      }
+
+      .step-item {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        transform: translateZ(0);
+        transition:
+          transform 160ms ease,
+          box-shadow 220ms ease,
+          filter 220ms ease;
+      }
+
+      .step-item::after {
+        content: "";
+        position: absolute;
+        inset: -2px;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0;
+        background:
+          radial-gradient(70% 90% at 90% 100%, var(--step-glow), rgba(255, 255, 255, 0) 65%);
+        filter: blur(14px);
+        transition: opacity 200ms ease;
+      }
+
+      .step-item > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .step-item:hover {
+        transform: translateY(-1px);
+        filter: saturate(1.03);
+        box-shadow: 0 16px 30px rgba(15, 23, 42, 0.10);
+      }
+
+      .step-item-done {
+        --step-glow: rgba(16, 185, 129, ${isLight ? "0.22" : "0.34"});
+        animation: stepCompletePop 520ms ease both;
+      }
+
+      .step-item-active {
+        --step-glow: rgba(37, 99, 235, ${isLight ? "0.18" : "0.30"});
+      }
+
+      .step-item-done::after,
+      .step-item-active::after {
+        opacity: 0.95;
+      }
+
+      .step-badge {
+        position: relative;
+        transform: translateZ(0);
+      }
+
+      .step-badge::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+        border-radius: 9999px;
+        pointer-events: none;
+        opacity: 0;
+        background:
+          radial-gradient(60% 80% at 30% 20%, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0) 60%),
+          radial-gradient(70% 90% at 90% 100%, var(--badge-glow), rgba(255, 255, 255, 0) 65%);
+        filter: blur(10px);
+        transition: opacity 200ms ease;
+      }
+
+      .step-badge-done {
+        --badge-glow: rgba(16, 185, 129, ${isLight ? "0.28" : "0.44"});
+        animation: badgePulse 1800ms ease-in-out infinite;
+      }
+
+      .step-badge-active {
+        --badge-glow: rgba(37, 99, 235, ${isLight ? "0.24" : "0.42"});
+      }
+
+      .step-badge-done::after,
+      .step-badge-active::after {
+        opacity: 0.9;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .btn-glow,
+        .btn-glow::after,
+        .step-item,
+        .step-item-done,
+        .step-badge-done {
+          animation: none !important;
+          transition: none !important;
+        }
+        .btn-glow:hover,
+        .btn-glow:active,
+        .step-item:hover {
+          transform: none !important;
+        }
+        .btn-glow::after {
+          opacity: 0 !important;
+        }
+      }
+    `}</style>
+    </>
   );
 }
