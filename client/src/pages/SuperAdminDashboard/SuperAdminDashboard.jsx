@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
 
@@ -47,8 +48,6 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-
-const LS_THEME = "bellor_theme";
 
 // ---------- helpers ----------
 function uid(prefix = "ID") {
@@ -340,13 +339,11 @@ function Drawer({ open, title, children, onClose, isLight }) {
 // ---------- main ----------
 export default function SuperAdminDashboard() {
   const navigate = useNavigate();
-  const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem(LS_THEME);
-    return saved === "dark" ? "dark" : "light";
-  });
+  const [theme, setTheme] = useState(() => getStoredTheme());
 
   const [editingEnabled] = useState(true);
   const [isPageLoaded, setIsPageLoaded] = useState(false);
+  const [language, setLanguage] = useState(localStorage.getItem("dashboard-lang") || "EN");
 
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -383,9 +380,18 @@ export default function SuperAdminDashboard() {
     setTheme((t) => (t === "dark" ? "light" : "dark"));
   }, []);
   useEffect(() => {
-    localStorage.setItem(LS_THEME, theme);
-    document.body.className = theme;
+    const normalized = setStoredTheme(theme);
+    applyTheme(normalized);
   }, [theme]);
+
+  const onChatClick = () => {
+    window.alert(language === "HI" ? "Chat support jald aa raha hai." : "Chat support is coming soon.");
+  };
+
+  const onLanguageChange = (lang) => {
+    setLanguage(lang);
+    localStorage.setItem("dashboard-lang", lang);
+  };
 
   const [db, setDb] = useState(() => loadInitial());
   const [loading, setLoading] = useState(true);
@@ -763,11 +769,21 @@ export default function SuperAdminDashboard() {
           } backdrop-blur-sm border-b ${isLight ? "border-slate-200" : "border-slate-800"}`}>
             <DashboardHeader
               isLight={isLight}
+              language={language}
+              onLanguageChange={onLanguageChange}
+              onChatClick={onChatClick}
               onMenuClick={() => setIsMobileMenuOpen((prev) => !prev)}
               onToggleTheme={toggleTheme}
               isMobileMenuOpen={isMobileMenuOpen}
               compactMode={isCompactViewport}
-              showBrand={false}
+              accountMenuItems={[
+                {
+                  id: "profile",
+                  label: "My Profile",
+                  icon: <PersonIcon sx={{ fontSize: 18 }} />,
+                  onClick: () => window.alert("My Profile is coming soon."),
+                },
+              ]}
             />
           </div>
 
@@ -1139,7 +1155,10 @@ export default function SuperAdminDashboard() {
                               ? 'bg-amber-100 border-amber-300 dark:bg-amber-500/20 dark:border-amber-500/40'
                               : a.status === "IN_SERVICE"
                               ? 'bg-blue-100 border-blue-300 dark:bg-blue-500/20 dark:border-blue-500/40'
+                              : a.status === "OFFLINE"
+                              ? 'bg-slate-800 border-slate-900 !text-white dark:bg-slate-700 dark:border-slate-500 dark:!text-slate-100'
                               : 'bg-slate-100 border-slate-300 dark:bg-slate-800 dark:border-slate-600'
+                              
                           }`}>
                             {String(a.status || "UNKNOWN").replaceAll("_", " ")}
                           </span>
