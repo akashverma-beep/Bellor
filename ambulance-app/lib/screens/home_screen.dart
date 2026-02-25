@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ambulance_app/screens/ambulance_login_screen.dart';
-import 'package:ambulance_app/screens/ambulance_selection_screen.dar.dart';
+import 'package:ambulance_app/screens/ambulance_selection_screen.dart';
 import 'package:ambulance_app/services/auth_api.dart';
 import 'package:ambulance_app/services/session.dart';
 import 'package:share_plus/share_plus.dart';
