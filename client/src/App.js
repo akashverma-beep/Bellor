@@ -10,6 +10,7 @@ import AdmissionDashboard from "./pages/HospitalDashboard/AdmissionDashboard.jsx
 import SuperAdminDashboard from "./pages/SuperAdminDashboard/SuperAdminDashboard.jsx";
 import SuperAdminHospitalDetail from "./pages/SuperAdminDashboard/SuperAdminHospitalDetail.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import TrackTrip from "./pages/TrackTrip/TrackTrip.jsx";
 
 function App() {
   return (
@@ -18,6 +19,8 @@ function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
 
         <Route path="/login" element={<Login />} />
+        {/* Public live tracking link for relatives */}
+        <Route path="/track/:id" element={<TrackTrip />} />
 
         <Route
           path="/dashboard"

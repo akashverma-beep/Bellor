@@ -84,15 +84,12 @@ const Login = () => {
       });
 
       const user = res.data?.user;
-      const token = res.data?.token;
-
-      if (token) {
-        localStorage.setItem("token", token);
-        if (rememberMe) {
-          localStorage.setItem("rememberedIdentifier", formData.identifier);
-        } else {
-          localStorage.removeItem("rememberedIdentifier");
-        }
+      // Token is now stored in HttpOnly cookie by the backend; avoid persisting in JS storage
+      localStorage.removeItem("token");
+      if (rememberMe) {
+        localStorage.setItem("rememberedIdentifier", formData.identifier);
+      } else {
+        localStorage.removeItem("rememberedIdentifier");
       }
       
       if (user) {

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'session.dart';
 
 import '../config/api_constants.dart';
 
@@ -54,9 +55,9 @@ class AuthApi {
     required String token,
     required Map<String, dynamic> user,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
+    await Session.save(token, jsonEncode(user));
 
-    await prefs.setString(_kToken, token);
+    final prefs = await SharedPreferences.getInstance();
 
     if (user["role"] != null) {
       await prefs.setString(_kRole, user["role"].toString());
@@ -74,8 +75,7 @@ class AuthApi {
 
   /// ✅ Get saved token
   static Future<String?> getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    final t = prefs.getString(_kToken);
+    final t = await Session.token();
     if (t == null || t.trim().isEmpty) return null;
     return t;
   }
@@ -114,8 +114,8 @@ class AuthApi {
 
   /// ✅ Logout (clear auth keys only)
   static Future<void> logout() async {
+    await Session.clear();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_kToken);
     await prefs.remove(_kRole);
     await prefs.remove(_kUserId);
     await prefs.remove(_kUserName);

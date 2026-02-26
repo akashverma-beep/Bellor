@@ -702,12 +702,19 @@ export default function SuperAdminDashboard() {
     []
   );
 
+  const clearSession = useCallback(async () => {
+    try {
+      await api.post("/auth/logout");
+    } catch (_) {}
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/login";
+  }, []);
+
   const onSidebarSelect = useCallback(
     (id) => {
       if (id === "logout") {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        window.location.href = "/login";
+        clearSession();
         return;
       }
       if (id === "overview" || id === "hospitals" || id === "ambulances") {
@@ -715,7 +722,7 @@ export default function SuperAdminDashboard() {
       }
       if (!isCompactViewport) setIsMobileMenuOpen(false);
     },
-    [isCompactViewport]
+    [isCompactViewport, clearSession]
   );
 
   return (

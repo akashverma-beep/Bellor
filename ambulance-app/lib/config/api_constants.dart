@@ -1,8 +1,14 @@
 class ApiConstants {
   ApiConstants._();
 
-  static const String baseUrl = "http://192.168.68.116:5000";
-  // static const String baseUrl = "http://192.168.1.8:5000";
+  /// Base API URL is provided at build time:
+  /// flutter run --dart-define=API_BASE_URL=https://api.example.com
+  /// Defaults to emulator-friendly localhost.
+  static const String baseUrl = String.fromEnvironment(
+    "API_BASE_URL",
+    // Use LAN IP so physical devices can reach the backend on your network.
+    defaultValue: "http://192.168.68.114:5000",
+  );
 
   // Example endpoints
   static const String login = "$baseUrl/api/auth/login";

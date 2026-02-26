@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ambulance_app/widgets/app_text.dart';
-import 'package:ambulance_app/screens/ambulance_selection_screen.dar.dart';
+import 'package:ambulance_app/screens/ambulance_selection_screen.dart';
 import 'package:ambulance_app/localization/language_scope.dart';
 
 class TripCompletionScreen extends StatefulWidget {

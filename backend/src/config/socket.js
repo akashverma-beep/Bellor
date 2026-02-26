@@ -2,8 +2,10 @@ const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 const { env } = require("./env");
 const { User, Hospital, EmergencyTrip } = require("../models");
+const { verifyTrackToken } = require("../utils/trackToken");
 
 let io;
+const AUTH_COOKIE_NAME = process.env.AUTH_COOKIE_NAME || "auth_token";
 
 function buildCorsOrigins() {
   const raw = env.CORS_ORIGIN;
@@ -41,10 +43,32 @@ function buildCorsOrigins() {
   return { allowed, allowAll, isDev, isLocalhostOrLan };
 }
 
+function readCookie(socket, name) {
+  const raw = socket.handshake?.headers?.cookie || "";
+  const parts = raw.split(";").map((p) => p.trim()).filter(Boolean);
+  for (const part of parts) {
+    const [k, ...rest] = part.split("=");
+    if (k === name) return decodeURIComponent(rest.join("="));
+  }
+  return null;
+}
+
 async function attachSocketUser(socket) {
   // ✅ token can come from:
-  // 1) socket.handshake.auth.token
+  // 1) socket.handshake.auth.token (normal JWT)
   // 2) header: Authorization: Bearer <token>
+  // 3) socket.handshake.auth.trackToken (public tracking guest)
+  const trackToken = socket.handshake?.auth?.trackToken;
+
+  if (trackToken) {
+    const decoded = verifyTrackToken(trackToken);
+    socket.user = {
+      role: "TRACK_GUEST",
+      track_trip_id: decoded.tid,
+    };
+    return;
+  }
+
   const authToken =
     socket.handshake?.auth?.token ||
     (() => {
@@ -52,14 +76,16 @@ async function attachSocketUser(socket) {
       const [scheme, token] = header.split(" ");
       if (scheme === "Bearer" && token) return token;
       return null;
-    })();
+    })() ||
+    readCookie(socket, AUTH_COOKIE_NAME);
 
   if (!authToken) throw new Error("Missing token");
 
   let decoded;
   try {
     decoded = jwt.verify(authToken, env.JWT_SECRET);
-  } catch {
+  } catch (err) {
+    if (err?.name === "TokenExpiredError") throw new Error("Token expired");
     throw new Error("Unauthorized");
   }
 
@@ -79,6 +105,9 @@ async function attachSocketUser(socket) {
 async function canJoinTrip(user, tripId) {
   // Admins can see everything
   const role = String(user?.role || "").toUpperCase();
+  if (role === "TRACK_GUEST") {
+    return String(user?.track_trip_id || "") === String(tripId || "");
+  }
   if (role === "SUPER_ADMIN" || role === "ADMIN") return true;
 
   const trip = await EmergencyTrip.findByPk(tripId, {
@@ -125,12 +154,19 @@ function initSocket(server) {
       await attachSocketUser(socket);
       return next();
     } catch (e) {
-      return next(e);
+      const err = new Error(e.message || "Unauthorized");
+      err.data = { code: "AUTH_FAILED", message: err.message };
+      return next(err);
     }
   });
 
   io.on("connection", (socket) => {
     console.log("✅ Socket connected:", socket.id, "user:", socket.user?.id);
+
+    // Public tracking link auto-joins its trip room
+    if (socket.user?.role === "TRACK_GUEST" && socket.user?.track_trip_id) {
+      socket.join(`trip:${socket.user.track_trip_id}`);
+    }
 
     // ✅ Auto-join hospital room if user belongs to a hospital
     if (socket.user?.hospital_id) {
@@ -166,6 +202,7 @@ function initSocket(server) {
 
     // ✅ Location update: broadcast to trip room (DB save should be throttled in REST/controller)
     socket.on("location:update", async ({ tripId, lat, lng }) => {
+      if (socket.user?.role === "TRACK_GUEST") return; // read-only
       const tid = String(tripId || "");
       if (!tid) return;
 

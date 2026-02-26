@@ -1,10 +1,10 @@
 const express = require("express");
 const router = express.Router();
-const { auth } = require("../middlewares/auth");
+const { auth, requireRole } = require("../middlewares/auth");
 const { createTrip, pushGps, updateTripStatus, completeTrip , getTripById , getSharePayload, } = require("../controllers/trip.controller");
 
 // Create trip (RED auto hospital / GREEN selected hospital)
-router.post("/", auth, createTrip);
+router.post("/", auth, requireRole("AMBULANCE_STAFF"), createTrip);
 
 // Get trip details
 router.get("/:id", auth, getTripById);

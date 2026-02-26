@@ -10,6 +10,31 @@ const {
   AmbulanceStaff,
 } = require("../models");
 
+const AUTH_COOKIE_NAME = process.env.AUTH_COOKIE_NAME || "auth_token";
+const isProd = process.env.NODE_ENV === "production";
+const COOKIE_MAX_AGE_MS = parseInt(process.env.AUTH_COOKIE_MAX_AGE_MS || `${7 * 24 * 60 * 60 * 1000}`, 10);
+
+function setAuthCookie(res, token) {
+  res.cookie(AUTH_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "lax" : "lax",
+    maxAge: COOKIE_MAX_AGE_MS,
+    path: "/",
+  });
+}
+
+function clearAuthCookie(res) {
+  res.cookie(AUTH_COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "lax" : "lax",
+    maxAge: 0,
+    expires: new Date(0),
+    path: "/",
+  });
+}
+
 const ALLOWED_ROLES = new Set([
   "AMBULANCE_STAFF",
   "RELATIVE",
@@ -199,6 +224,8 @@ async function register(req, res, next) {
     });
 
     const token = signToken({ id: user.id, role: user.role });
+    // Issue session cookie for immediate auth on web clients
+    setAuthCookie(res, token);
 
     res.status(201).json({
       success: true,
@@ -238,6 +265,8 @@ async function login(req, res, next) {
     if (!ok) throw new ApiError(401, "Wrong password");
 
     const token = signToken({ id: user.id, role: user.role });
+    // Issue session cookie so frontend doesn't need to persist the token
+    setAuthCookie(res, token);
 
     res.json({
       success: true,
@@ -414,5 +443,10 @@ async function me(req, res) {
   });
 }
 
-module.exports = { register, login, me };
+function logout(req, res) {
+  clearAuthCookie(res);
+  res.json({ success: true });
+}
+
+module.exports = { register, login, me, logout };
 

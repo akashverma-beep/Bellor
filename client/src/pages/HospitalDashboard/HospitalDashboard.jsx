@@ -128,6 +128,8 @@ export default function Dashboard() {
   const [doctorEditSaving, setDoctorEditSaving] = useState(false);
   const socketRef = useRef(null);
   const joinedTripIdsRef = useRef(new Set());
+  const [realtimeStatus, setRealtimeStatus] = useState("connecting"); // connecting | connected | auth_error | disconnected
+  const [realtimeError, setRealtimeError] = useState("");
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -151,17 +153,19 @@ export default function Dashboard() {
     return () => window.removeEventListener('resize', checkScreenSize);
   }, []);
 
-  const hardLoginRedirect = () => {
+  const clearSession = useCallback(async () => {
+    try {
+      await api.post("/auth/logout");
+    } catch (_) {
+      // ignore logout failures; cookie cleared best-effort
+    }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     window.location.href = "/login";
-  };
+  }, []);
 
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    window.location.href = "/login";
-  };
+  const hardLoginRedirect = () => clearSession();
+  const logout = () => clearSession();
 
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";
@@ -209,26 +213,65 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!me?.hospital_id) return;
-    const token = localStorage.getItem("token");
-    if (!token) return;
 
-    const socket = createSocket(token);
+    const socket = createSocket();
     socketRef.current = socket;
+    setRealtimeStatus("connecting");
 
     const joinHospital = () => {
       socket.emit("join:hospital", { hospitalId: me.hospital_id });
     };
 
-    socket.on("connect", joinHospital);
-    if (socket.connected) joinHospital();
+    const rejoinTrips = () => {
+      joinedTripIdsRef.current.forEach((tripId) => {
+        socket.emit("join:trip", { tripId });
+      });
+    };
+
+    const handleConnect = () => {
+      setRealtimeStatus("connected");
+      setRealtimeError("");
+      joinHospital();
+      rejoinTrips();
+    };
+
+    const handleReconnect = () => {
+      setRealtimeStatus("connected");
+      setRealtimeError("");
+      joinHospital();
+      rejoinTrips();
+    };
+
+    const handleConnectError = (err) => {
+      const msg = err?.data?.message || err?.message || "Realtime connection failed";
+      setRealtimeStatus("auth_error");
+      setRealtimeError(msg);
+      if (err?.data?.code === "AUTH_FAILED") clearSession();
+    };
+
+    const handleDisconnect = () => {
+      setRealtimeStatus("disconnected");
+    };
+
+    socket.on("connect", handleConnect);
+    socket.on("reconnect", handleReconnect);
+    socket.on("connect_error", handleConnectError);
+    socket.on("error", handleConnectError);
+    socket.on("disconnect", handleDisconnect);
+
+    if (socket.connected) handleConnect();
 
     return () => {
-      socket.off("connect", joinHospital);
+      socket.off("connect", handleConnect);
+      socket.off("reconnect", handleReconnect);
+      socket.off("connect_error", handleConnectError);
+      socket.off("error", handleConnectError);
+      socket.off("disconnect", handleDisconnect);
       socket.disconnect();
       socketRef.current = null;
       joinedTripIdsRef.current.clear();
     };
-  }, [me?.hospital_id]);
+  }, [me?.hospital_id, clearSession]);
 
   useEffect(() => {
     const socket = socketRef.current;
@@ -757,6 +800,14 @@ export default function Dashboard() {
     <div className={`relative min-h-screen overflow-x-hidden ${
       isLight ? "bg-slate-50" : "bg-slate-950"
     }`}>
+      {/* Realtime status banner (only show hard auth failures, stay silent on reconnects) */}
+      {realtimeStatus === "auth_error" && (
+        <div className="z-30 px-4 py-2 text-sm font-semibold bg-red-600 text-white">
+          {"Realtime auth failed. Please login again."}
+          {realtimeError ? ` (${realtimeError})` : ""}
+        </div>
+      )}
+
       {/* Main Content */}
       <div className="relative z-10 flex h-screen overflow-hidden">
         {/* Sidebar */}
@@ -1536,14 +1587,14 @@ export default function Dashboard() {
                                     <CheckCircleIcon sx={{ fontSize: screenSize.isMobile ? 12 : 14, mr: 0.2 }} />
                                     {screenSize.isMobile ? 'Done' : 'Done'}
                                   </span>
-                                ) : (
+                                ) : viewMode === "ARRIVED" ? (
                                   <button
                                     className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium bg-emerald-500 text-white hover:bg-emerald-600 transition-colors"
                                     onClick={(e) => { e.stopPropagation(); onStartAdmission(x); }}
                                   >
                                     {screenSize.isMobile ? 'Admit' : 'Admit'}
                                   </button>
-                                )}
+                                ) : null}
                               </div>
                             </div>
                           </div>

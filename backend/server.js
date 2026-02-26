@@ -4,12 +4,15 @@ const { env } = require("./src/config/env");
 const { logger } = require("./src/config/logger");
 const sequelize = require("./src/config/db");
 const { initSocket } = require("./src/config/socket");
+const { runStartupChecks } = require("./src/config/startupChecks");
 
 // Load all models
 require("./src/models");
 
 async function start() {
   try {
+    runStartupChecks();
+
     // Connect database
     await sequelize.connectDB();
     logger.info("✅ Database connected successfully");

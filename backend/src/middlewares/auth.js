@@ -3,14 +3,29 @@ const { ApiError } = require("../utils/ApiError");
 const { env } = require("../config/env");
 const { User, Hospital } = require("../models");
 
+const AUTH_COOKIE_NAME = process.env.AUTH_COOKIE_NAME || "auth_token";
+
+function readCookie(req, name) {
+  const raw = req.headers?.cookie || "";
+  const parts = raw.split(";").map((p) => p.trim()).filter(Boolean);
+  for (const part of parts) {
+    const [k, ...rest] = part.split("=");
+    if (k === name) {
+      return decodeURIComponent(rest.join("="));
+    }
+  }
+  return null;
+}
+
 async function auth(req, res, next) {
   try {
     const header = req.headers.authorization || "";
-    const [scheme, token] = header.split(" ");
+    const [scheme, bearerToken] = header.split(" ");
 
-    if (scheme !== "Bearer" || !token) {
-      throw new ApiError(401, "Missing Authorization token");
-    }
+    const cookieToken = readCookie(req, AUTH_COOKIE_NAME);
+    const token = scheme === "Bearer" && bearerToken ? bearerToken : cookieToken;
+
+    if (!token) throw new ApiError(401, "Missing Authorization token");
 
     let decoded;
     try {

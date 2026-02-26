@@ -218,17 +218,17 @@ export default function DoctorDashboard() {
     return () => clearInterval(t);
   }, []);
 
-  const hardLoginRedirect = () => {
+  const clearSession = useCallback(async () => {
+    try {
+      await api.post("/auth/logout");
+    } catch (_) {}
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     window.location.href = "/login";
-  };
+  }, []);
 
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    window.location.href = "/login";
-  };
+  const hardLoginRedirect = () => clearSession();
+  const logout = () => clearSession();
 
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";

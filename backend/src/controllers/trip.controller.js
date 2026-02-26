@@ -12,6 +12,9 @@ const {
 const { sendSms, sendWhatsapp, voiceCall } = require("../utils/notify");
 const { env } = require("../config/env");
 const crypto = require("crypto");
+const { signTrackToken } = require("../utils/trackToken");
+const { Op } = require("sequelize");
+const sequelize = require("../config/db");
 
 // ✅ Use switchable Places (GOOGLE/OSM/AUTO + cache + limiter)
 const { nearbyHospitals: placesNearby } = require("../services/places.service");
@@ -81,14 +84,12 @@ async function upsertExternalHospital(place) {
 // ✅ IMPORTANT: match your DB enum values
 function normalizeAmbulanceStatus(kind) {
   // kind: "ON_DUTY" | "AVAILABLE"
-  if (kind === "ON_DUTY")
-    return process.env.AMBULANCE_STATUS_ON_DUTY || "On Duty";
-  return process.env.AMBULANCE_STATUS_AVAILABLE || "Available";
+  if (kind === "ON_DUTY") return env.AMBULANCE_STATUS_ON_DUTY;
+  return env.AMBULANCE_STATUS_AVAILABLE;
 }
 function normalizeDriverStatus(kind) {
-  if (kind === "ON_DUTY")
-    return process.env.DRIVER_STATUS_ON_DUTY || "On Duty";
-  return process.env.DRIVER_STATUS_AVAILABLE || "Available";
+  if (kind === "ON_DUTY") return env.DRIVER_STATUS_ON_DUTY;
+  return env.DRIVER_STATUS_AVAILABLE;
 }
 
 const ALLOWED_TRIP_STATUS = new Set([
@@ -117,7 +118,128 @@ function makeTrackingUrl(tripId) {
     /\/$/,
     ""
   );
-  return base ? `${base}/track/${tripId}` : `/track/${tripId}`;
+  const token = signTrackToken(tripId);
+  const path = `/track/${encodeURIComponent(token)}`;
+  return base ? `${base}${path}` : path;
+}
+
+function buildRelativeMessage({ patientName, emergencyLevel, hospitalName, trackingUrl }) {
+  const level = String(emergencyLevel || "").toUpperCase();
+  const levelLabel = level === "RED" ? "Critical" : level === "GREEN" ? "Normal" : level;
+
+  return (
+    `🚑 Bellor Live Ambulance Tracking` +
+    `\nPatient: ${patientName || "Patient"}` +
+    `\nEmergency: ${levelLabel}` +
+    `\nHospital: ${hospitalName || "Pending"}` +
+    `\nTrack live: ${trackingUrl}`
+  );
+}
+
+// RBAC helpers
+const HOSPITAL_ROLES = new Set(["HOSPITAL_ADMIN", "HOSPITAL_STAFF"]);
+const HOSPITAL_STATUS_WRITE = new Set(["REACHED_HOSPITAL", "PATIENT_ADMITTED"]);
+const ACTIVE_TRIP_STATUS = ["PATIENT_ONBOARD", "ON_WAY", "REACHED_HOSPITAL"];
+const STATUS_ORDER = {
+  PATIENT_ONBOARD: 1,
+  ON_WAY: 2,
+  REACHED_HOSPITAL: 3,
+  PATIENT_ADMITTED: 4,
+};
+
+function roleOf(user) {
+  return String(user?.role || "").toUpperCase();
+}
+
+function isAmbulanceStaff(user) {
+  return roleOf(user) === "AMBULANCE_STAFF";
+}
+
+function isHospitalUser(user) {
+  return HOSPITAL_ROLES.has(roleOf(user));
+}
+
+function sameId(a, b) {
+  if (a == null || b == null) return false;
+  return String(a) === String(b);
+}
+
+function assertTripActor(trip, user, { allowHospital = false, action = "perform this action" } = {}) {
+  if (isAmbulanceStaff(user) && sameId(trip.staff_id, user?.id)) return "STAFF";
+
+  if (allowHospital && isHospitalUser(user) && sameId(trip.hospital_id, user?.hospital_id)) {
+    return "HOSPITAL";
+  }
+
+  throw new ApiError(403, `Not allowed to ${action} for this trip`);
+}
+
+function assertLatLng(lat, lng, { fieldHint = "lat,lng" } = {}) {
+  const latNum = Number(lat);
+  const lngNum = Number(lng);
+  if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) {
+    throw new ApiError(400, `${fieldHint} must be numbers`);
+  }
+  if (latNum < -90 || latNum > 90 || lngNum < -180 || lngNum > 180) {
+    throw new ApiError(400, `${fieldHint} out of range`);
+  }
+  return { lat: latNum, lng: lngNum };
+}
+
+const GPS_MIN_INTERVAL_MS = 1000;
+const GPS_DUP_DISTANCE_M = 5; // meters
+const GPS_DUP_WINDOW_MS = 5000;
+const GPS_BUCKET_TTL_MS = 5 * 60 * 1000;
+const gpsRateMemory = new Map(); // key: tripId:userId -> lastTs
+const gpsTripLast = new Map(); // key: tripId -> {ts,lat,lng}
+
+function cleanupGpsMemory(now = Date.now()) {
+  if (gpsRateMemory.size > 5000) {
+    for (const [k, ts] of gpsRateMemory) {
+      if (now - ts > GPS_BUCKET_TTL_MS) gpsRateMemory.delete(k);
+    }
+  }
+  if (gpsTripLast.size > 5000) {
+    for (const [k, v] of gpsTripLast) {
+      if (now - (v?.ts || 0) > GPS_BUCKET_TTL_MS) gpsTripLast.delete(k);
+    }
+  }
+}
+
+const distanceMeters = (lat1, lon1, lat2, lon2) => haversineKm(lat1, lon1, lat2, lon2) * 1000;
+
+async function releaseActiveTrip(trip, transaction) {
+  await EmergencyTrip.update(
+    { status: "PATIENT_ADMITTED" },
+    { where: { id: trip.id }, transaction }
+  );
+
+  if (trip.patient_id) {
+    await Patient.update(
+      {
+        // Mark as arrived; full admission is captured via hospital admission flow
+        discharge_status: "HOSPITAL_REACHED",
+        hospital_id: trip.hospital_id,
+        ambulance_id: trip.ambulance_id,
+        registered_by_staff_id: trip.staff_id,
+      },
+      { where: { id: trip.patient_id }, transaction }
+    );
+  }
+
+  if (trip.ambulance_id) {
+    await Ambulance.update(
+      { status: normalizeAmbulanceStatus("AVAILABLE") },
+      { where: { id: trip.ambulance_id }, transaction }
+    );
+  }
+
+  if (trip.driver_id) {
+    await Driver.update(
+      { status: normalizeDriverStatus("AVAILABLE") },
+      { where: { id: trip.driver_id }, transaction }
+    );
+  }
 }
 
 /* ---------------------------------- CONTROLLERS ---------------------------------- */
@@ -127,6 +249,7 @@ async function createTrip(req, res, next) {
   try {
     const staffId = req.user?.id;
     if (!staffId) throw new ApiError(401, "Unauthorized");
+    if (!isAmbulanceStaff(req.user)) throw new ApiError(403, "Only ambulance staff can create trips");
 
     let {
       emergencyLevel, // "RED" | "GREEN"
@@ -145,8 +268,11 @@ async function createTrip(req, res, next) {
       throw new ApiError(400, "ambulanceId and driverId required");
     if (!patient?.name) throw new ApiError(400, "patient.name required");
     if (!relativePhone) throw new ApiError(400, "relativePhone required");
-    if (currentLocation?.lat == null || currentLocation?.lng == null)
-      throw new ApiError(400, "currentLocation required");
+    const { lat: currentLat, lng: currentLng } = assertLatLng(
+      currentLocation?.lat,
+      currentLocation?.lng,
+      { fieldHint: "currentLocation.lat/lng" }
+    );
 
     // ✅ SAFETY: if client mistakenly sends placeId in selectedHospitalId
     if (selectedHospitalId && !isUUID(String(selectedHospitalId))) {
@@ -216,92 +342,172 @@ async function createTrip(req, res, next) {
 
     if (!hospital?.id) throw new ApiError(500, "Hospital resolution failed");
 
-    // ✅ Create Patient
-    const p = await Patient.create({
-      name: patient.name,
-      phone: patient.phone || null,
-      age: patient.age || null,
-      gender: patient.gender || null,
-      notes: patient.notes || null, // ⚠ if your model expects `symptoms`, handle it there
-      relative_phone: relativePhone,
-      ambulance_id: ambulanceId,
-      hospital_id: hospital.id,
-      registered_by_staff_id: staffId,
-    });
+    const busyAmbStatuses = new Set(["ON DUTY", "MAINTENANCE", "OUT OF SERVICE"]);
+    const busyDriverStatuses = new Set(["ON DUTY", "ON BREAK", "OFF DUTY"]);
 
-    // ✅ Create trip
-    const trip = await EmergencyTrip.create({
-      ambulance_id: ambulanceId,
-      driver_id: driverId,
-      patient_id: p.id,
-      hospital_id: hospital.id,
-      staff_id: staffId,
-      emergency_level: emergencyLevel,
-      status: "PATIENT_ONBOARD",
-    });
-
-    // Save first GPS
-    await GPSLog.create({
-      trip_id: trip.id,
-      latitude: Number(currentLocation.lat),
-      longitude: Number(currentLocation.lng),
-    });
-
-    // ✅ Update resources to On Duty
-    await Ambulance.update(
-      { status: normalizeAmbulanceStatus("ON_DUTY") },
-      { where: { id: ambulanceId } }
-    );
-    await Driver.update(
-      { status: normalizeDriverStatus("ON_DUTY") },
-      { where: { id: driverId } }
-    );
-
-    // ✅ Relative user auto-create (SECURE)
-    const relativeUser =
-      (await User.findOne({ where: { phone: relativePhone } })) ||
-      (await User.create({
-        name: "Relative",
-        phone: relativePhone,
-        role: "RELATIVE",
-        // DO NOT use default password
-        password_hash: crypto.randomBytes(32).toString("hex"),
-      }));
-
-    // Create relative profile row
-    if (Relative && relativeUser.role === "RELATIVE") {
-      const existingProfile = await Relative.findOne({
-        where: { user_id: relativeUser.id },
+    const result = await sequelize.transaction(async (t) => {
+      // Lock ambulance + driver rows to avoid double-booking under load
+      const ambulance = await Ambulance.findByPk(ambulanceId, {
+        transaction: t,
+        lock: t.LOCK.UPDATE,
       });
-      if (!existingProfile) {
-        await Relative.create(
-          {
-            user_id: relativeUser.id,
-            relative_name: relativeUser.name,
-            relative_mobile_no: relativePhone,
-            patient_mobile_no: p?.phone || patient?.phone || null,
-            patient_name: p?.name || patient?.name || null,
-            email: relativeUser.email || null,
-            is_active: relativeUser.is_active,
-            address: null,
-            relation_type: null,
-          },
-          {
-            fields: [
-              "user_id",
-              "relative_name",
-              "relative_mobile_no",
-              "patient_mobile_no",
-              "patient_name",
-              "email",
-              "is_active",
-              "address",
-              "relation_type",
-            ],
-          }
+      if (!ambulance) throw new ApiError(404, "Ambulance not found");
+      if (ambulance.is_active === false) throw new ApiError(409, "Ambulance is inactive");
+      const ambStatus = String(ambulance.status || "").toUpperCase();
+      if (busyAmbStatuses.has(ambStatus)) {
+        throw new ApiError(409, "Ambulance is not available");
+      }
+
+      const driver = await Driver.findByPk(driverId, {
+        transaction: t,
+        lock: t.LOCK.UPDATE,
+      });
+      if (!driver) throw new ApiError(404, "Driver not found");
+      if (driver.is_active === false) throw new ApiError(409, "Driver is inactive");
+      const driverStatus = String(driver.status || "").toUpperCase();
+      if (busyDriverStatuses.has(driverStatus)) {
+        throw new ApiError(409, "Driver is not available");
+      }
+      // Allow remapping available driver to the selected ambulance when no active trips
+      if (!driver.ambulance_id || String(driver.ambulance_id) !== String(ambulanceId)) {
+        await Driver.update(
+          { ambulance_id: ambulanceId },
+          { where: { id: driverId }, transaction: t }
         );
       }
-    }
+
+      // Existing active assignments?
+      const activeAmbTrip = await EmergencyTrip.findOne({
+        where: { ambulance_id: ambulanceId, status: { [Op.in]: ACTIVE_TRIP_STATUS } },
+        transaction: t,
+        lock: t.LOCK.UPDATE,
+      });
+      if (activeAmbTrip) {
+        if (!sameId(activeAmbTrip.staff_id, staffId)) {
+          throw new ApiError(409, "Ambulance already has an active trip");
+        }
+        // Auto-complete previous trip for same staff to free resources
+        await releaseActiveTrip(activeAmbTrip, t);
+      }
+
+      const activeDriverTrip = await EmergencyTrip.findOne({
+        where: { driver_id: driverId, status: { [Op.in]: ACTIVE_TRIP_STATUS } },
+        transaction: t,
+        lock: t.LOCK.UPDATE,
+      });
+      if (activeDriverTrip && activeDriverTrip.id !== activeAmbTrip?.id) {
+        if (!sameId(activeDriverTrip.staff_id, staffId)) {
+          throw new ApiError(409, "Driver already has an active trip");
+        }
+        await releaseActiveTrip(activeDriverTrip, t);
+      }
+
+      // ✅ Create Patient
+      const p = await Patient.create(
+        {
+          name: patient.name,
+          phone: patient.phone || null,
+          age: patient.age || null,
+          gender: patient.gender || null,
+          notes: patient.notes || null, // ⚠ if your model expects `symptoms`, handle it there
+          relative_phone: relativePhone,
+          ambulance_id: ambulanceId,
+          hospital_id: hospital.id,
+          registered_by_staff_id: staffId,
+        },
+        { transaction: t }
+      );
+
+      // ✅ Create trip
+      const trip = await EmergencyTrip.create(
+        {
+          ambulance_id: ambulanceId,
+          driver_id: driverId,
+          patient_id: p.id,
+          hospital_id: hospital.id,
+          staff_id: staffId,
+          emergency_level: emergencyLevel,
+          status: "PATIENT_ONBOARD",
+        },
+        { transaction: t }
+      );
+
+      // Save first GPS
+      await GPSLog.create(
+        {
+          trip_id: trip.id,
+          latitude: currentLat,
+          longitude: currentLng,
+        },
+        { transaction: t }
+      );
+
+      // ✅ Update resources to On Duty
+      await Ambulance.update(
+        { status: normalizeAmbulanceStatus("ON_DUTY") },
+        { where: { id: ambulanceId }, transaction: t }
+      );
+      await Driver.update(
+        { status: normalizeDriverStatus("ON_DUTY") },
+        { where: { id: driverId }, transaction: t }
+      );
+
+      // ✅ Relative user auto-create (SECURE)
+      const relativeUser =
+        (await User.findOne({ where: { phone: relativePhone }, transaction: t, lock: t.LOCK.UPDATE })) ||
+        (await User.create(
+          {
+            name: "Relative",
+            phone: relativePhone,
+            role: "RELATIVE",
+            // DO NOT use default password
+            password_hash: crypto.randomBytes(32).toString("hex"),
+          },
+          { transaction: t }
+        ));
+
+      // Create relative profile row
+      if (Relative && relativeUser.role === "RELATIVE") {
+        const existingProfile = await Relative.findOne({
+          where: { user_id: relativeUser.id },
+          transaction: t,
+          lock: t.LOCK.UPDATE,
+        });
+        if (!existingProfile) {
+          await Relative.create(
+            {
+              user_id: relativeUser.id,
+              relative_name: relativeUser.name,
+              relative_mobile_no: relativePhone,
+              patient_mobile_no: p?.phone || patient?.phone || null,
+              patient_name: p?.name || patient?.name || null,
+              email: relativeUser.email || null,
+              is_active: relativeUser.is_active,
+              address: null,
+              relation_type: null,
+            },
+            {
+              transaction: t,
+              fields: [
+                "user_id",
+                "relative_name",
+                "relative_mobile_no",
+                "patient_mobile_no",
+                "patient_name",
+                "email",
+                "is_active",
+                "address",
+                "relation_type",
+              ],
+            }
+          );
+        }
+      }
+
+      return { trip, patient: p, relativeUser };
+    });
+
+    const { trip, patient: p, relativeUser } = result;
 
     // ✅ Notify hospital + realtime
     try {
@@ -332,6 +538,24 @@ async function createTrip(req, res, next) {
       }
     } catch (err) {
       console.error("Notification send error:", err.message);
+    }
+
+    // ✅ Notify relative with live tracking
+    try {
+      const trackingUrl = makeTrackingUrl(trip.id);
+      const msg = buildRelativeMessage({
+        patientName: p?.name,
+        emergencyLevel,
+        hospitalName: hospital?.name,
+        trackingUrl,
+      });
+
+      if (relativePhone) {
+        await sendSms(relativePhone, msg);
+        await sendWhatsapp(relativePhone, msg);
+      }
+    } catch (err) {
+      console.error("Relative notification error:", err.message);
     }
 
     return res.json({
@@ -375,6 +599,25 @@ async function updateTripStatus(req, res, next) {
     const trip = await EmergencyTrip.findByPk(id);
     if (!trip) throw new ApiError(404, "Trip not found");
 
+    const actor = assertTripActor(trip, req.user, {
+      allowHospital: true,
+      action: "update status",
+    });
+
+    if (actor === "HOSPITAL" && !HOSPITAL_STATUS_WRITE.has(status)) {
+      throw new ApiError(
+        403,
+        "Hospital users can only mark trip as REACHED_HOSPITAL or PATIENT_ADMITTED"
+      );
+    }
+
+    // Prevent status regression (e.g., ADMITTED -> REACHED_HOSPITAL)
+    const currentOrder = STATUS_ORDER[normalizeTripStatus(trip.status)] || 0;
+    const nextOrder = STATUS_ORDER[status] || 0;
+    if (nextOrder < currentOrder) {
+      throw new ApiError(409, "Cannot move trip status backwards");
+    }
+
     trip.status = status;
     await trip.save();
 
@@ -395,6 +638,7 @@ async function updateTripStatus(req, res, next) {
     if (status === "PATIENT_ADMITTED" && trip.patient_id) {
       await Patient.update(
         {
+          // Default to arrived; hospital admission flow will set ADMITTED
           discharge_status: "HOSPITAL_REACHED",
           hospital_id: trip.hospital_id,
           ambulance_id: trip.ambulance_id,
@@ -470,6 +714,21 @@ async function completeTrip(req, res, next) {
     const trip = await EmergencyTrip.findByPk(id);
     if (!trip) throw new ApiError(404, "Trip not found");
 
+    const actor = assertTripActor(trip, req.user, {
+      allowHospital: true,
+      action: "complete this trip",
+    });
+
+    if (actor === "HOSPITAL") {
+      const currentStatus = normalizeTripStatus(trip.status);
+      if (!HOSPITAL_STATUS_WRITE.has(currentStatus)) {
+        throw new ApiError(
+          403,
+          "Hospital users can complete only trips that have reached your hospital"
+        );
+      }
+    }
+
     trip.status = "PATIENT_ADMITTED";
     await trip.save();
 
@@ -477,7 +736,8 @@ async function completeTrip(req, res, next) {
     if (trip.patient_id) {
       await Patient.update(
         {
-          discharge_status: "PATIENT_REACHED",
+          // Trip completion marks arrival; admission handled separately
+          discharge_status: "HOSPITAL_REACHED",
           hospital_id: trip.hospital_id,
           ambulance_id: trip.ambulance_id,
           registered_by_staff_id: trip.staff_id,
@@ -529,35 +789,68 @@ async function completeTrip(req, res, next) {
 async function pushGps(req, res, next) {
   try {
     const { id } = req.params;
-    const { lat, lng } = req.body;
-    if (lat == null || lng == null) throw new ApiError(400, "lat,lng required");
+    const { lat, lng, speed } = req.body || {};
+    const { lat: latNum, lng: lngNum } = assertLatLng(lat, lng, { fieldHint: "lat,lng" });
+
+    // Optional speed validation (not persisted yet)
+    if (speed != null) {
+      const s = Number(speed);
+      if (!Number.isFinite(s) || s < 0 || s > 300) {
+        throw new ApiError(400, "speed must be between 0-300 km/h if provided");
+      }
+    }
+
+    const trip = await EmergencyTrip.findByPk(id, {
+      attributes: ["id", "staff_id", "hospital_id"],
+    });
+    if (!trip) throw new ApiError(404, "Trip not found");
+
+    assertTripActor(trip, req.user, { action: "push GPS updates" });
+
+    const now = Date.now();
+    const bucketKey = `${trip.id}:${req.user?.id || "anon"}`;
+    const lastHit = gpsRateMemory.get(bucketKey);
+    if (lastHit && now - lastHit < GPS_MIN_INTERVAL_MS) {
+      throw new ApiError(429, "Too many GPS updates. Limit 1/sec per user per trip.");
+    }
+    gpsRateMemory.set(bucketKey, now);
+
+    const last = gpsTripLast.get(trip.id);
+    if (last && now - last.ts < GPS_DUP_WINDOW_MS) {
+      const deltaM = distanceMeters(latNum, lngNum, last.lat, last.lng);
+      if (deltaM < GPS_DUP_DISTANCE_M) {
+        // silently accept but avoid DB flood
+        gpsTripLast.set(trip.id, { ts: now, lat: latNum, lng: lngNum });
+        cleanupGpsMemory(now);
+        return res.json({ success: true, skipped: "duplicate" });
+      }
+    }
+    gpsTripLast.set(trip.id, { ts: now, lat: latNum, lng: lngNum });
 
     await GPSLog.create({
       trip_id: id,
-      latitude: Number(lat),
-      longitude: Number(lng),
+      latitude: latNum,
+      longitude: lngNum,
     });
 
     const io = getIO(req);
     if (io) {
       const payload = {
         tripId: id,
-        lat: Number(lat),
-        lng: Number(lng),
+        lat: latNum,
+        lng: lngNum,
         ts: new Date().toISOString(),
       };
 
       io.to(`trip:${id}`).emit("trip:location", payload);
 
       // Optional: hospital room too (keeps hospital dashboard live even without joining trip room)
-      const trip = await EmergencyTrip.findByPk(id, {
-        attributes: ["hospital_id"],
-      });
       if (trip?.hospital_id) {
         io.to(`hospital:${trip.hospital_id}`).emit("trip:location", payload);
       }
     }
 
+    cleanupGpsMemory();
     res.json({ success: true });
   } catch (e) {
     next(e);

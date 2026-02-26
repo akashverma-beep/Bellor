@@ -72,6 +72,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
   bool _isNavigating = false;
   bool _isSharingLink = false;
   bool _isCalling = false;
+  bool _isCompleting = false;
 
   // Hospital data loaded from DB
   Map<String, dynamic>? _hospital;
@@ -743,30 +744,50 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
     }
   }
 
-  void _completeTrip() {
-    Navigator.pushReplacement(
-      context,
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 800),
-        pageBuilder: (context, animation, secondaryAnimation) {
-          return FadeTransition(
-            opacity: animation,
-            child: TripCompletionScreen(
-              emergencyType: widget.emergencyType,
-              condition: widget.condition,
-              selectedAmbulance: widget.selectedAmbulance,
-              selectedDriver: widget.selectedDriver,
-              staffName: widget.staffName,
-              staffRole: widget.staffRole,
-              patientName: widget.patientName,
-              relativeMobile: widget.relativeMobile,
-              tripDuration: _elapsedSeconds,
-              selectedHospital: _hospital ?? widget.selectedHospital,
-            ),
-          );
-        },
-      ),
-    );
+  Future<void> _completeTrip() async {
+    if (_isCompleting) return;
+    setState(() => _isCompleting = true);
+
+    try {
+      // Ensure server marks trip as done so ambulance/driver free up
+      await _patchTripStatus("PATIENT_ADMITTED");
+      if (!mounted) return;
+      setState(() => _currentStatus = 'Patient Admitted');
+
+      Navigator.pushReplacement(
+        context,
+        PageRouteBuilder(
+          transitionDuration: const Duration(milliseconds: 800),
+          pageBuilder: (context, animation, secondaryAnimation) {
+            return FadeTransition(
+              opacity: animation,
+              child: TripCompletionScreen(
+                emergencyType: widget.emergencyType,
+                condition: widget.condition,
+                selectedAmbulance: widget.selectedAmbulance,
+                selectedDriver: widget.selectedDriver,
+                staffName: widget.staffName,
+                staffRole: widget.staffRole,
+                patientName: widget.patientName,
+                relativeMobile: widget.relativeMobile,
+                tripDuration: _elapsedSeconds,
+                selectedHospital: _hospital ?? widget.selectedHospital,
+              ),
+            );
+          },
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText("Could not complete trip: ${e.toString()}"),
+          backgroundColor: _warningAmber,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isCompleting = false);
+    }
   }
 
   Widget _buildHeader() {
@@ -1868,7 +1889,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                 Padding(
                   padding: const EdgeInsets.only(top: 16),
                   child: GestureDetector(
-                    onTap: _completeTrip,
+                    onTap: _isCompleting ? null : _completeTrip,
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
@@ -1916,11 +1937,21 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                             ),
                           ),
                           const SizedBox(width: 8),
-                          const Icon(
-                            Icons.arrow_forward,
-                            color: Colors.white,
-                            size: 18,
-                          ),
+                          _isCompleting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor:
+                                        AlwaysStoppedAnimation<Color>(Colors.white),
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.arrow_forward,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
                         ],
                       ),
                     ),

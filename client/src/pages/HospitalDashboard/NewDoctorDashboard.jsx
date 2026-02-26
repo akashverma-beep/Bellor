@@ -295,6 +295,9 @@ export default function NewDoctorDashboard() {
       setTimeout(() => navigate(-1), 2500);
     } catch (err) {
       if (err?.response?.status === 401) {
+        try {
+          await api.post("/auth/logout");
+        } catch (_) {}
         localStorage.removeItem("token");
         localStorage.removeItem("user");
         navigate("/login", { replace: true });
