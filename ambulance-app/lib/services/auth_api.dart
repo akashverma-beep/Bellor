@@ -7,7 +7,6 @@ import '../config/api_constants.dart';
 
 class AuthApi {
   /// Keys for SharedPreferences
-  static const String _kToken = "token";
   static const String _kRole = "role";
   static const String _kUserId = "userId";
   static const String _kUserName = "userName";
