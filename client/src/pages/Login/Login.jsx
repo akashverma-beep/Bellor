@@ -64,11 +64,7 @@ const Login = () => {
       const user = res.data?.user;
       // Token is now stored in HttpOnly cookie by the backend; avoid persisting in JS storage
       localStorage.removeItem("token");
-      if (rememberMe) {
-        localStorage.setItem("rememberedIdentifier", formData.identifier);
-      } else {
-        localStorage.removeItem("rememberedIdentifier");
-      }
+      localStorage.removeItem("rememberedIdentifier");
       if (user) {
         localStorage.setItem("user", JSON.stringify(user));
       }

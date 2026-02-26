@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
 import { createSocket } from "../../utils/socket";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
 import {

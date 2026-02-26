@@ -17,6 +17,7 @@ const env = {
   ? process.env.CORS_ORIGIN.split(",").map(s => s.trim())
   : ["http://localhost:3000"],
 
+  REQUIRE_HTTPS: String(process.env.REQUIRE_HTTPS || "").toLowerCase() === "true",
 
   DB_HOST: required("DB_HOST"),
   DB_PORT: parseInt(process.env.DB_PORT || "5432", 10),
@@ -34,6 +35,9 @@ const env = {
   JWT_SECRET: required("JWT_SECRET"),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "7d",
   BCRYPT_SALT_ROUNDS: parseInt(process.env.BCRYPT_SALT_ROUNDS || "10", 10),
+  COOKIE_SECURE: String(process.env.COOKIE_SECURE || "").toLowerCase() === "true",
+  COOKIE_SAMESITE: process.env.COOKIE_SAMESITE || "",
+  COOKIE_DOMAIN: process.env.COOKIE_DOMAIN || "",
 
   TRACK_BASE_URL: process.env.TRACK_BASE_URL || "",
   TRACK_TOKEN_SECRET: process.env.TRACK_TOKEN_SECRET || process.env.JWT_SECRET,

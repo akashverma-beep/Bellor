@@ -7,6 +7,7 @@ const path = require("path");
 const { env } = require("./config/env");
 const { logger, morganStream } = require("./config/logger");
 const { rateLimiter } = require("./middlewares/rateLimiter");
+const { enforceHttps } = require("./middlewares/enforceHttps");
 const routes = require("./routes");
 const { notFound } = require("./middlewares/notFound");
 const { errorHandler } = require("./middlewares/errorHandler");
@@ -15,6 +16,7 @@ const app = express();
 
 app.set("trust proxy", 1);
 app.use(helmet());
+app.use(enforceHttps);
 
 
 const allowedOrigins = Array.isArray(env.CORS_ORIGIN) ? env.CORS_ORIGIN : [];
