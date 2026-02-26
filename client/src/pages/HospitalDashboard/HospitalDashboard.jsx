@@ -479,7 +479,6 @@ export default function Dashboard() {
 
   const hospitalName = me?.hospitalName || "Hospital";
   const isLight = theme === "light";
-  const isCompactViewport = screenSize.isMobile;
 
   const fmtEta = (sec) => {
     if (typeof sec !== "number") return null;
@@ -553,14 +552,14 @@ export default function Dashboard() {
           "Incoming Ambulances";
 
   const sidebarSubtitle = `${now.toLocaleDateString(undefined, {
-    weekday: screenSize.isMobile ? undefined : "short",
-    year: screenSize.isMobile ? undefined : "numeric",
-    month: screenSize.isMobile ? "short" : "short",
+    weekday: "short",
+    year: "numeric",
+    month: "short",
     day: "numeric"
-  })} ${screenSize.isMobile ? '' : '|'} ${now.toLocaleTimeString(undefined, { 
+  })} | ${now.toLocaleTimeString(undefined, {
     hour: "2-digit", 
     minute: "2-digit",
-    hour12: !screenSize.isDesktop
+    hour12: true
   })}`;
 
   const sidebarActiveItem = viewMode === "DASHBOARD" ? "dashboard" :
@@ -625,11 +624,11 @@ export default function Dashboard() {
   const chipBaseCls = (selected) => `px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
     selected
       ? isLight
-        ? "bg-green-500 text-white border-green-500"
-        : "bg-green-600 text-white border-green-600"
+        ? "bg-[#1a87d8] text-white border-[#1a87d8]"
+        : "bg-blue-600 text-white border-blue-600"
       : isLight
-        ? "bg-white text-slate-600 border-slate-200 hover:bg-green-50"
-        : "bg-slate-800 text-slate-300 border-slate-600 hover:bg-green-900/30"
+        ? "bg-white/85 text-slate-600 border-[#c8dbef] hover:bg-[#eef6ff]"
+        : "bg-slate-800 text-slate-300 border-slate-600 hover:bg-slate-700/80"
   }`;
 
   // Responsive column counts
@@ -648,12 +647,12 @@ export default function Dashboard() {
   // Enhanced Stat Card Component with responsive design
   const StatCard = ({ title, value, icon: Icon, trend, color, subtitle, onClick, details, joined = false }) => (
     <div
-      className={`relative overflow-hidden transition-all cursor-pointer group ${
+      className={`hospital-stat-card relative overflow-hidden transition-all cursor-pointer group ${
         joined
-          ? `${isLight ? "bg-blue-50" : "bg-slate-900"}`
+          ? `${isLight ? "bg-white/70 border border-[#cfe2f4]" : "bg-slate-900"}`
           : `rounded-lg sm:rounded-xl border ${
               isLight
-                ? "bg-blue-50 border-blue-200 hover:border-blue-300 hover:shadow-md"
+                ? "bg-white/80 border-[#cfe2f4] hover:border-[#b8d4ec] hover:shadow-md"
                 : "bg-slate-800/90 border-slate-700 hover:border-slate-600 hover:shadow-md"
             }`
       }`}
@@ -677,7 +676,7 @@ export default function Dashboard() {
             )}
           </div>
           <div className={`p-2 sm:p-2.5 lg:p-3 rounded-lg transition-all ${
-            isLight ? "bg-blue-100" : "bg-slate-700"
+            isLight ? "bg-[#e8f2fb]" : "bg-slate-700"
           }`}>
             <Icon sx={{ fontSize: screenSize.isMobile ? 16 : 20, color: color }} />
           </div>
@@ -713,31 +712,70 @@ export default function Dashboard() {
   }, []);
 
   return (
-    <div className={`relative min-h-screen overflow-x-hidden ${
+    <div className={`hospital-dashboard-root ${isLight ? "hospital-theme-light" : "hospital-theme-dark"} relative h-screen flex flex-col overflow-x-hidden ${
       isLight ? "bg-blue-100" : "bg-slate-950"
     }`}>
+      <div className={`hospital-topbar relative z-30 ${
+        isLight ? "bg-blue-50/90" : "bg-slate-950/90"
+      } backdrop-blur-sm border-b ${isLight ? "border-blue-200" : "border-slate-800"}`}>
+        <DashboardHeader
+          isLight={isLight}
+          language={language}
+          onLanguageChange={onLanguageChange}
+          onChatClick={onChatClick}
+          onMenuClick={() => {
+            if (screenSize.isMobile || screenSize.isTablet) {
+              setIsMobileMenuOpen((prev) => !prev);
+            } else {
+              setIsSidebarCollapsed((prev) => !prev);
+            }
+          }}
+          onToggleTheme={toggleTheme}
+          isMobileMenuOpen={isMobileMenuOpen}
+          showMenuButton={screenSize.isMobile || screenSize.isTablet}
+          showBrand
+          highlightBrandTitle
+          brandTitle={hospitalName}
+          brandSubtitle={sidebarSubtitle}
+          brandTitleTruncate
+          compactMode={screenSize.isMobile}
+          accountMenuItems={[
+            {
+              id: "profile",
+              label: "My Profile",
+              icon: <PersonIcon sx={{ fontSize: 18 }} />,
+              onClick: () => window.alert("My Profile is coming soon."),
+            },
+          ]}
+        />
+      </div>
+
       {/* Main Content */}
-      <div className="relative z-10 flex h-screen overflow-hidden">
+      <div className="hospital-main-shell relative z-10 flex flex-1 overflow-hidden">
         {/* Sidebar */}
         <div className={`
-          fixed lg:relative inset-y-0 left-0 z-30 transform transition-transform duration-300 ease-in-out
+          fixed lg:relative left-0 z-30 transform transition-transform duration-300 ease-in-out
+          top-16 sm:top-[84px] bottom-0 lg:top-auto lg:bottom-auto
           w-[88vw] max-w-[360px] sm:w-[72vw] sm:max-w-[340px] md:w-[58vw] md:max-w-[320px] lg:w-auto lg:max-w-none
           ${
-            screenSize.isMobile
+            screenSize.isMobile || screenSize.isTablet
               ? (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full")
-              : (isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")
+              : "translate-x-0"
           }
         `}>
           <Sidebar
-            title={screenSize.isMobile ? hospitalName.substring(0, 15) + (hospitalName.length > 15 ? '...' : '') : hospitalName}
+            title={hospitalName}
             subtitle={sidebarSubtitle}
             isLight={isLight}
             sections={sidebarSections}
             activeItem={sidebarActiveItem}
             onSelect={onSidebarSelect}
+            showBrandRow={false}
+            showFeatureSection
+            featureTitle="Feature"
             collapsed={screenSize.isMobile ? false : isSidebarCollapsed}
             onToggleCollapse={() => {
-              if (screenSize.isMobile) {
+              if (screenSize.isMobile || screenSize.isTablet) {
                 setIsMobileMenuOpen((prev) => !prev);
               } else {
                 setIsSidebarCollapsed((prev) => !prev);
@@ -747,39 +785,16 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Mobile Menu Overlay */}
-        {screenSize.isMobile && isMobileMenuOpen && (
+        {/* Mobile/Tablet Menu Overlay */}
+        {(screenSize.isMobile || screenSize.isTablet) && isMobileMenuOpen && (
           <div
-            className="fixed inset-0 bg-black/50 z-20"
+            className="fixed inset-x-0 bottom-0 top-16 sm:top-[84px] bg-black/50 z-20"
             onClick={() => setIsMobileMenuOpen(false)}
           />
         )}
 
         {/* Main Content Area */}
-        <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${isCompactViewport && isMobileMenuOpen ? "pl-[72px]" : ""}`}>
-          <div className={`sticky top-0 z-20 ${
-            isLight ? "bg-blue-50/90" : "bg-slate-950/90"
-          } backdrop-blur-sm border-b ${isLight ? "border-blue-200" : "border-slate-800"}`}>
-            <DashboardHeader
-              isLight={isLight}
-              language={language}
-              onLanguageChange={onLanguageChange}
-              onChatClick={onChatClick}
-              onMenuClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              onToggleTheme={toggleTheme}
-              isMobileMenuOpen={isMobileMenuOpen}
-              compactMode={screenSize.isMobile}
-              accountMenuItems={[
-                {
-                  id: "profile",
-                  label: "My Profile",
-                  icon: <PersonIcon sx={{ fontSize: 18 }} />,
-                  onClick: () => window.alert("My Profile is coming soon."),
-                },
-              ]}
-            />
-          </div>
-
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           <div className="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4 lg:p-6 space-y-4 sm:space-y-6">
             {/* KPI Cards - Dashboard only with responsive grid */}
             {viewMode === "DASHBOARD" && (
@@ -915,7 +930,7 @@ export default function Dashboard() {
                 {/* Main Charts Row - Responsive */}
                 <div className={`grid ${screenSize.isMobile ? 'grid-cols-1' : 'lg:grid-cols-2'} gap-4 sm:gap-6`}>
                   {/* Main Chart */}
-                  <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
+                  <div className={`hospital-surface-panel rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
                     isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                   }`}>
                     <div className="flex items-center justify-between mb-3 sm:mb-4">
@@ -995,7 +1010,7 @@ export default function Dashboard() {
 
                   {/* Distribution Chart - Hide on smallest mobile if needed */}
                   {(!screenSize.isMobile || screenSize.isTablet) && (
-                    <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
+                    <div className={`hospital-surface-panel rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
                       isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                     }`}>
                       <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
@@ -1038,7 +1053,7 @@ export default function Dashboard() {
                   
                   {/* Performance Radar - Hide on small mobile */}
                   {(!screenSize.isMobile || screenSize.isTablet) && (
-                    <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
+                    <div className={`hospital-surface-panel rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
                       isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                     }`}>
                       <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
@@ -1058,7 +1073,7 @@ export default function Dashboard() {
                   )}
 
                   {/* Department Occupancy - Always show */}
-                  <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
+                  <div className={`hospital-surface-panel rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
                     isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                   }`}>
                     <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
@@ -1097,7 +1112,7 @@ export default function Dashboard() {
                   </div>
 
                   {/* Quick Stats - Always show */}
-                  <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
+                  <div className={`hospital-surface-panel rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
                     isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                   }`}>
                     <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
@@ -1147,7 +1162,7 @@ export default function Dashboard() {
                     </div>
 
                     <button
-                      className={`w-full mt-3 sm:mt-4 py-2 sm:py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-medium transition-colors
+                      className={`hospital-primary-btn w-full mt-3 sm:mt-4 py-2 sm:py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-medium transition-colors
                         bg-blue-500 text-white hover:bg-blue-600
                       `}
                     >
@@ -1158,7 +1173,7 @@ export default function Dashboard() {
 
                 {/* Daily Overview Chart - Hide on small mobile if needed */}
                 {(!screenSize.isMobile || screenSize.isTablet) && (
-                  <div className={`rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
+                  <div className={`hospital-surface-panel rounded-lg sm:rounded-xl border p-3 sm:p-4 lg:p-5 ${
                     isLight ? "bg-white border-blue-200" : "bg-slate-800/90 border-slate-700"
                   }`}>
                     <h3 className={`font-medium text-xs sm:text-sm mb-3 sm:mb-4 ${
@@ -1185,7 +1200,7 @@ export default function Dashboard() {
 
             {/* Doctors List */}
             {showDoctorsData && (
-              <main className={`rounded-xl border shadow-sm overflow-hidden ${
+              <main className={`hospital-surface-main rounded-xl border shadow-sm overflow-hidden ${
                 isLight ? "border-blue-200 bg-white" : "border-slate-700 bg-slate-800"
               }`}>
                 <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b p-4 ${
@@ -1201,7 +1216,7 @@ export default function Dashboard() {
                   </div>
                   <div className="relative w-full sm:w-[320px]">
                     <input
-                      className={`w-full rounded-lg border px-4 py-2 pl-9 text-sm outline-none transition-colors ${
+                      className={`hospital-input w-full rounded-lg border px-4 py-2 pl-9 text-sm outline-none transition-colors ${
                         isLight
                           ? "border-blue-200 bg-white text-slate-900 focus:border-blue-300"
                           : "border-slate-700 bg-slate-900 text-slate-100 focus:border-slate-500"
@@ -1286,7 +1301,7 @@ export default function Dashboard() {
                                 <button
                                   type="button"
                                   onClick={() => openEditDoctor(d)}
-                                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                                  className={`hospital-soft-btn inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                                     isLight
                                       ? "bg-blue-100 text-slate-700 hover:bg-blue-200"
                                       : "bg-slate-700 text-slate-200 hover:bg-slate-600"
@@ -1308,7 +1323,7 @@ export default function Dashboard() {
 
             {/* Main Content Area - Patient List */}
             {showPatientData && (
-              <main className={`rounded-lg sm:rounded-xl border shadow-sm overflow-hidden ${
+              <main className={`hospital-surface-main rounded-lg sm:rounded-xl border shadow-sm overflow-hidden ${
                 isLight ? "border-blue-200 bg-white" : "border-slate-700 bg-slate-800"
               }`}>
                 {/* Header - Responsive */}
@@ -1326,7 +1341,7 @@ export default function Dashboard() {
                     <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                       <div className="relative flex-1 sm:min-w-[200px] lg:min-w-[260px]">
                         <input
-                          className={`w-full rounded-lg border px-3 sm:px-4 py-1.5 sm:py-2 pl-8 sm:pl-9 text-xs sm:text-sm outline-none transition-colors ${
+                          className={`hospital-input w-full rounded-lg border px-3 sm:px-4 py-1.5 sm:py-2 pl-8 sm:pl-9 text-xs sm:text-sm outline-none transition-colors ${
                             isLight
                               ? "border-blue-200 bg-white text-slate-900 focus:border-blue-300"
                               : "border-slate-700 bg-slate-900 text-slate-100 focus:border-slate-500"
@@ -1351,7 +1366,7 @@ export default function Dashboard() {
                           setDraftFilters(appliedFilters);
                           setShowFilters(true);
                         }}
-                        className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 sm:gap-2 ${
+                        className={`hospital-soft-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 sm:gap-2 ${
                           isLight
                             ? "bg-blue-100 text-slate-600 hover:bg-blue-200"
                             : "bg-slate-700 text-slate-300 hover:bg-slate-600"
@@ -1484,7 +1499,7 @@ export default function Dashboard() {
 
                                 {viewMode === "ADMITTED" ? (
                                   <button
-                                    className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium bg-amber-500 text-white hover:bg-amber-600 transition-colors disabled:opacity-50"
+                                    className="hospital-primary-btn px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium bg-amber-500 text-white hover:bg-amber-600 transition-colors disabled:opacity-50"
                                     onClick={(e) => { e.stopPropagation(); askDischargeConfirmation(x); }}
                                     disabled={dischargeBusyId === x.patientId}
                                   >
@@ -1524,7 +1539,7 @@ export default function Dashboard() {
           onClick={() => setEditingDoctor(null)}
         >
           <div
-            className={`w-full max-w-3xl rounded-xl border shadow-lg ${
+            className={`hospital-modal-surface w-full max-w-3xl rounded-xl border shadow-lg ${
               isLight ? "bg-white border-blue-200" : "bg-slate-900 border-slate-700"
             }`}
             onClick={(e) => e.stopPropagation()}
@@ -1538,7 +1553,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => setEditingDoctor(null)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                className={`hospital-soft-btn px-3 py-1.5 rounded-lg text-xs font-medium ${
                   isLight ? "bg-blue-100 text-slate-700 hover:bg-blue-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                 }`}
               >
@@ -1555,7 +1570,7 @@ export default function Dashboard() {
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <input
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  className={`hospital-input w-full rounded-lg border px-3 py-2 text-sm ${
                     isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Doctor name"
@@ -1563,7 +1578,7 @@ export default function Dashboard() {
                   onChange={(e) => setDoctorForm((p) => ({ ...p, name: e.target.value }))}
                 />
                 <input
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  className={`hospital-input w-full rounded-lg border px-3 py-2 text-sm ${
                     isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Mobile (10 digits)"
@@ -1571,7 +1586,7 @@ export default function Dashboard() {
                   onChange={(e) => setDoctorForm((p) => ({ ...p, mobile: e.target.value }))}
                 />
                 <input
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  className={`hospital-input w-full rounded-lg border px-3 py-2 text-sm ${
                     isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Email"
@@ -1579,7 +1594,7 @@ export default function Dashboard() {
                   onChange={(e) => setDoctorForm((p) => ({ ...p, email: e.target.value }))}
                 />
                 <input
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  className={`hospital-input w-full rounded-lg border px-3 py-2 text-sm ${
                     isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Department"
@@ -1587,7 +1602,7 @@ export default function Dashboard() {
                   onChange={(e) => setDoctorForm((p) => ({ ...p, department: e.target.value }))}
                 />  
                 <input
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  className={`hospital-input w-full rounded-lg border px-3 py-2 text-sm ${
                     isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Specialization"
@@ -1595,7 +1610,7 @@ export default function Dashboard() {
                   onChange={(e) => setDoctorForm((p) => ({ ...p, specialization: e.target.value }))}
                 />
                 <input
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  className={`hospital-input w-full rounded-lg border px-3 py-2 text-sm ${
                     isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Qualification"
@@ -1603,7 +1618,7 @@ export default function Dashboard() {
                   onChange={(e) => setDoctorForm((p) => ({ ...p, qualification: e.target.value }))}
                 />
                 <input
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  className={`hospital-input w-full rounded-lg border px-3 py-2 text-sm ${
                     isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Experience (years)"
@@ -1611,7 +1626,7 @@ export default function Dashboard() {
                   onChange={(e) => setDoctorForm((p) => ({ ...p, experience_years: e.target.value }))}
                 />
                 <input
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  className={`hospital-input w-full rounded-lg border px-3 py-2 text-sm ${
                     isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   placeholder="Availability days"
@@ -1620,7 +1635,7 @@ export default function Dashboard() {
                 />
                 <input
                   type="time"
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  className={`hospital-input w-full rounded-lg border px-3 py-2 text-sm ${
                     isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   value={doctorForm.availability_from}
@@ -1628,7 +1643,7 @@ export default function Dashboard() {
                 />
                 <input
                   type="time"
-                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  className={`hospital-input w-full rounded-lg border px-3 py-2 text-sm ${
                     isLight ? "border-blue-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"
                   }`}
                   value={doctorForm.availability_to}
@@ -1639,7 +1654,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setEditingDoctor(null)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                  className={`hospital-soft-btn px-3 py-1.5 rounded-lg text-xs font-medium ${
                     isLight ? "bg-blue-100 text-slate-700 hover:bg-blue-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                   }`}
                 >
@@ -1649,7 +1664,7 @@ export default function Dashboard() {
                   type="button"
                   onClick={saveDoctorEdit}
                   disabled={doctorEditSaving}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-60"
+                  className="hospital-primary-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-60"
                 >
                   {doctorEditSaving ? "Saving..." : "Save Changes"}
                 </button>
@@ -1709,7 +1724,7 @@ export default function Dashboard() {
                 </div>
               </div>
               <button
-                className="px-2 sm:px-4 py-1 sm:py-2 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs sm:text-sm hover:bg-slate-200 transition-colors"
+                className="hospital-soft-btn px-2 sm:px-4 py-1 sm:py-2 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs sm:text-sm hover:bg-slate-200 transition-colors"
                 onClick={() => setOpenItem(null)}
               >
                 Close
@@ -1838,7 +1853,7 @@ export default function Dashboard() {
           onClick={() => setDischargeConfirmItem(null)}
         >
           <div
-            className={`w-full max-w-sm rounded-xl border shadow-lg p-3 sm:p-4 ${
+            className={`hospital-modal-surface w-full max-w-sm rounded-xl border shadow-lg p-3 sm:p-4 ${
               isLight ? "bg-white border-blue-200" : "bg-slate-900 border-slate-700"
             }`}
             onClick={(e) => e.stopPropagation()}
@@ -1851,7 +1866,7 @@ export default function Dashboard() {
             </p>
             <div className="mt-3 sm:mt-4 flex items-center justify-end gap-2">
               <button
-                className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`hospital-soft-btn px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   isLight ? "bg-blue-100 text-slate-700 hover:bg-blue-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                 }`}
                 onClick={() => setDischargeConfirmItem(null)}
@@ -1859,7 +1874,7 @@ export default function Dashboard() {
                 Cancel
               </button>
               <button
-                className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium bg-amber-500 text-white hover:bg-amber-600 transition-colors"
+                className="hospital-primary-btn px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium bg-amber-500 text-white hover:bg-amber-600 transition-colors"
                 onClick={confirmDischarge}
               >
                 Discharge
@@ -1876,7 +1891,7 @@ export default function Dashboard() {
           onClick={() => setShowFilters(false)}
         >
           <div
-            className={`w-full max-w-md max-h-[88vh] overflow-y-auto rounded-xl sm:rounded-2xl border shadow-xl p-3 sm:p-4 ${
+            className={`hospital-modal-surface w-full max-w-md max-h-[88vh] overflow-y-auto rounded-xl sm:rounded-2xl border shadow-xl p-3 sm:p-4 ${
               isLight ? "bg-white border-blue-200" : "bg-slate-900 border-slate-700"
             }`}
             onClick={(e) => e.stopPropagation()}
@@ -1892,7 +1907,7 @@ export default function Dashboard() {
               </div>
               <button
                 type="button"
-                className={`px-2 py-1 rounded-lg text-xs font-medium ${
+                className={`hospital-soft-btn px-2 py-1 rounded-lg text-xs font-medium ${
                   isLight ? "bg-blue-100 text-slate-600 hover:bg-blue-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                 }`}
                 onClick={() => setShowFilters(false)}
@@ -1980,7 +1995,7 @@ export default function Dashboard() {
               <div className="flex items-center gap-1 sm:gap-2">
                 <button
                   type="button"
-                  className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium ${
+                  className={`hospital-soft-btn px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium ${
                     isLight ? "bg-blue-100 text-slate-700 hover:bg-blue-200" : "bg-slate-700 text-slate-200 hover:bg-slate-600"
                   }`}
                   onClick={() => setShowFilters(false)}
@@ -1989,7 +2004,7 @@ export default function Dashboard() {
                 </button>
                 <button
                   type="button"
-                  className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium ${
+                  className={`hospital-primary-btn px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium ${
                     isLight ? "bg-blue-500 text-white hover:bg-blue-600" : "bg-emerald-600 text-white hover:bg-emerald-700"
                   }`}
                   onClick={() => {
@@ -2015,6 +2030,123 @@ export default function Dashboard() {
             opacity: 1;
             transform: translateY(0);
           }
+        }
+
+        .hospital-dashboard-root {
+          isolation: isolate;
+        }
+
+        .hospital-dashboard-root.hospital-theme-light {
+          background:
+            radial-gradient(circle at 14% 10%, rgba(169, 210, 243, 0.52) 0%, rgba(169, 210, 243, 0) 34%),
+            radial-gradient(circle at 86% 12%, rgba(142, 195, 236, 0.34) 0%, rgba(142, 195, 236, 0) 36%),
+            linear-gradient(135deg, #eaf5ff 0%, #d8edff 50%, #c7e3ff 100%);
+        }
+
+        .hospital-dashboard-root.hospital-theme-light::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.2) 0%,
+            rgba(255, 255, 255, 0) 52%,
+            rgba(64, 121, 168, 0.08) 100%
+          );
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        .hospital-dashboard-root.hospital-theme-light::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background-image:
+            linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+          background-size: 44px 44px;
+          opacity: 0.2;
+          mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.55) 0%, transparent 74%);
+          -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.55) 0%, transparent 74%);
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        .hospital-main-shell {
+          isolation: isolate;
+        }
+
+        .hospital-theme-light .hospital-topbar {
+          background: linear-gradient(170deg, rgba(244, 250, 255, 0.78) 0%, rgba(228, 241, 253, 0.62) 100%) !important;
+          border-bottom-color: rgba(190, 214, 235, 0.82) !important;
+          box-shadow: 0 8px 20px rgba(88, 126, 160, 0.08);
+          backdrop-filter: blur(14px) saturate(130%);
+        }
+
+        .hospital-theme-light .hospital-surface-panel,
+        .hospital-theme-light .hospital-surface-main,
+        .hospital-theme-light .hospital-modal-surface,
+        .hospital-theme-light .hospital-stat-card {
+          background: linear-gradient(
+            165deg,
+            rgba(255, 255, 255, 0.82) 0%,
+            rgba(235, 245, 253, 0.7) 48%,
+            rgba(217, 232, 246, 0.62) 100%
+          ) !important;
+          border-color: rgba(196, 218, 238, 0.9) !important;
+          box-shadow: 0 14px 30px rgba(58, 98, 132, 0.12);
+          backdrop-filter: blur(12px) saturate(128%);
+        }
+
+        .hospital-theme-light .hospital-stat-card:hover,
+        .hospital-theme-light .hospital-surface-panel:hover {
+          border-color: rgba(168, 201, 229, 0.95) !important;
+          box-shadow: 0 18px 34px rgba(58, 98, 132, 0.16);
+        }
+
+        .hospital-theme-light .hospital-input {
+          border-color: rgba(189, 212, 234, 0.9) !important;
+          background: linear-gradient(
+            155deg,
+            rgba(255, 255, 255, 0.82) 0%,
+            rgba(232, 243, 252, 0.68) 100%
+          ) !important;
+        }
+
+        .hospital-theme-light .hospital-input:focus {
+          border-color: #2f83c8 !important;
+          box-shadow: 0 0 0 3px rgba(61, 141, 206, 0.18);
+        }
+
+        .hospital-theme-light .hospital-soft-btn {
+          background: linear-gradient(
+            150deg,
+            rgba(233, 244, 253, 0.92) 0%,
+            rgba(212, 230, 246, 0.86) 100%
+          ) !important;
+          color: #2a5f8a !important;
+          border: 1px solid rgba(183, 208, 229, 0.78);
+          box-shadow: 0 6px 14px rgba(87, 129, 166, 0.12);
+        }
+
+        .hospital-theme-light .hospital-soft-btn:hover {
+          background: linear-gradient(
+            150deg,
+            rgba(220, 237, 251, 0.96) 0%,
+            rgba(197, 220, 240, 0.92) 100%
+          ) !important;
+          color: #1f527d !important;
+        }
+
+        .hospital-theme-light .hospital-primary-btn {
+          background: linear-gradient(135deg, #066dcf 0%, #1f8ddc 54%, #38a6e7 100%) !important;
+          color: #ffffff !important;
+          box-shadow: 0 10px 22px rgba(53, 140, 211, 0.32);
+        }
+
+        .hospital-theme-light .hospital-primary-btn:hover {
+          background: linear-gradient(135deg, #0772d5 0%, #2397e4 52%, #43b1ee 100%) !important;
+          box-shadow: 0 14px 26px rgba(53, 140, 211, 0.38);
         }
 
         .btn-glow {

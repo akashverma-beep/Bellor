@@ -99,7 +99,12 @@ const Login = () => {
       <div className="bellor-bg-shape bellor-bg-shape-three" />
 
       <main className="bellor-login-layout">
+        <span className="bellor-card-glow bellor-card-glow-a" aria-hidden="true" />
+        <span className="bellor-card-glow bellor-card-glow-b" aria-hidden="true" />
+        <span className="bellor-card-glow bellor-card-glow-c" aria-hidden="true" />
         <section className="bellor-layout-card">
+          <span className="bellor-layout-aura" aria-hidden="true" />
+          <span className="bellor-layout-spark" aria-hidden="true" />
           <section className="bellor-visual-panel">
             <div className="bellor-visual-copy">
               <span className="bellor-visual-chip">BELLOR EMERGENCY CARE</span>
@@ -313,6 +318,88 @@ const Login = () => {
           z-index: 1;
           width: min(1220px, 100%);
           animation: bellorShellEnter 560ms ease-out both;
+          isolation: isolate;
+        }
+
+        .bellor-card-glow {
+          position: absolute;
+          border-radius: 999px;
+          pointer-events: none;
+          z-index: -1;
+          filter: blur(30px);
+          mix-blend-mode: screen;
+          opacity: 0.74;
+        }
+
+        .bellor-card-glow-a {
+          width: 320px;
+          height: 320px;
+          top: -70px;
+          left: -56px;
+          background: radial-gradient(circle, rgba(130, 194, 237, 0.72) 0%, rgba(130, 194, 237, 0) 70%);
+          animation: bellorOrbFloatOne 9.5s ease-in-out infinite;
+        }
+
+        .bellor-card-glow-b {
+          width: 360px;
+          height: 360px;
+          right: -74px;
+          bottom: -84px;
+          background: radial-gradient(circle, rgba(112, 150, 190, 0.62) 0%, rgba(112, 150, 190, 0) 72%);
+          animation: bellorOrbFloatTwo 11.6s ease-in-out infinite;
+        }
+
+        .bellor-card-glow-c {
+          width: 220px;
+          height: 220px;
+          left: 42%;
+          top: -110px;
+          background: radial-gradient(circle, rgba(224, 236, 248, 0.7) 0%, rgba(224, 236, 248, 0) 74%);
+          animation: bellorOrbFloatThree 8.4s ease-in-out infinite;
+        }
+
+        .bellor-login-layout::before {
+          content: "";
+          position: absolute;
+          inset: -60px -56px -64px;
+          z-index: -2;
+          border-radius: 54px;
+          background: radial-gradient(
+              circle at 16% 18%,
+              rgba(132, 189, 233, 0.52) 0%,
+              rgba(132, 189, 233, 0) 56%
+            ),
+            radial-gradient(
+              circle at 84% 80%,
+              rgba(95, 149, 196, 0.5) 0%,
+              rgba(95, 149, 196, 0) 58%
+            );
+          filter: blur(36px);
+          opacity: 0.72;
+          pointer-events: none;
+          animation: bellorGlowPulse 6.8s ease-in-out infinite;
+        }
+
+        .bellor-login-layout::after {
+          content: "";
+          position: absolute;
+          inset: -84px -70px -92px;
+          z-index: -3;
+          border-radius: 72px;
+          background: radial-gradient(
+              circle at 82% 16%,
+              rgba(232, 240, 249, 0.62) 0%,
+              rgba(232, 240, 249, 0) 52%
+            ),
+            radial-gradient(
+              circle at 24% 84%,
+              rgba(126, 145, 169, 0.44) 0%,
+              rgba(126, 145, 169, 0) 56%
+            );
+          filter: blur(44px);
+          opacity: 0.66;
+          pointer-events: none;
+          animation: bellorBehindDrift 12.4s ease-in-out infinite;
         }
 
         .bellor-layout-card {
@@ -332,6 +419,50 @@ const Login = () => {
           box-shadow: 0 28px 56px rgba(52, 79, 108, 0.28);
           backdrop-filter: blur(16px) saturate(128%);
           isolation: isolate;
+          animation: bellorCardFloat 8s ease-in-out infinite;
+        }
+
+        .bellor-layout-aura {
+          position: absolute;
+          inset: -20% -10% -14%;
+          z-index: 0;
+          border-radius: 40px;
+          background: radial-gradient(
+              circle at 22% 24%,
+              rgba(159, 209, 244, 0.52) 0%,
+              rgba(159, 209, 244, 0) 45%
+            ),
+            radial-gradient(
+              circle at 76% 68%,
+              rgba(157, 176, 202, 0.5) 0%,
+              rgba(157, 176, 202, 0) 48%
+            );
+          filter: blur(34px);
+          opacity: 0.66;
+          pointer-events: none;
+          animation: bellorInnerAuraDrift 10.2s ease-in-out infinite;
+        }
+
+        .bellor-layout-spark {
+          position: absolute;
+          inset: -26% -24%;
+          z-index: 0;
+          border-radius: 44px;
+          background: conic-gradient(
+            from 0deg,
+            rgba(255, 255, 255, 0) 0deg,
+            rgba(206, 230, 250, 0.22) 54deg,
+            rgba(255, 255, 255, 0) 112deg,
+            rgba(158, 198, 229, 0.24) 190deg,
+            rgba(255, 255, 255, 0) 248deg,
+            rgba(221, 238, 252, 0.18) 320deg,
+            rgba(255, 255, 255, 0) 360deg
+          );
+          filter: blur(40px);
+          opacity: 0.46;
+          mix-blend-mode: screen;
+          pointer-events: none;
+          animation: bellorAuraSpin 18s linear infinite;
         }
 
         .bellor-layout-card::before {
@@ -344,6 +475,7 @@ const Login = () => {
             rgba(255, 255, 255, 0) 38%
           );
           pointer-events: none;
+          animation: bellorCardSheen 7s ease-in-out infinite;
         }
 
         .bellor-layout-card::after {
@@ -365,6 +497,7 @@ const Login = () => {
 
         .bellor-visual-panel {
           position: relative;
+          z-index: 1;
           min-height: 100%;
           overflow: hidden;
           background: url("/amb.jpeg") center / cover no-repeat;
@@ -833,7 +966,130 @@ const Login = () => {
           }
         }
 
+        @keyframes bellorCardFloat {
+          0%,
+          100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(-5px);
+          }
+        }
+
+        @keyframes bellorCardSheen {
+          0%,
+          100% {
+            opacity: 0.46;
+          }
+          50% {
+            opacity: 0.82;
+          }
+        }
+
+        @keyframes bellorOrbFloatOne {
+          0%,
+          100% {
+            transform: translate3d(0, 0, 0) scale(0.96);
+            opacity: 0.54;
+          }
+          50% {
+            transform: translate3d(16px, 12px, 0) scale(1.1);
+            opacity: 0.86;
+          }
+        }
+
+        @keyframes bellorOrbFloatTwo {
+          0%,
+          100% {
+            transform: translate3d(0, 0, 0) scale(1);
+            opacity: 0.44;
+          }
+          50% {
+            transform: translate3d(-20px, -14px, 0) scale(1.12);
+            opacity: 0.78;
+          }
+        }
+
+        @keyframes bellorOrbFloatThree {
+          0%,
+          100% {
+            transform: translate3d(0, 0, 0) scale(0.94);
+            opacity: 0.4;
+          }
+          50% {
+            transform: translate3d(10px, -10px, 0) scale(1.08);
+            opacity: 0.66;
+          }
+        }
+
+        @keyframes bellorInnerAuraDrift {
+          0%,
+          100% {
+            transform: translate3d(-3%, -2%, 0) scale(0.96);
+            opacity: 0.44;
+          }
+          50% {
+            transform: translate3d(4%, 2%, 0) scale(1.08);
+            opacity: 0.78;
+          }
+        }
+
+        @keyframes bellorAuraSpin {
+          0% {
+            transform: rotate(0deg) scale(1);
+          }
+          50% {
+            transform: rotate(180deg) scale(1.04);
+          }
+          100% {
+            transform: rotate(360deg) scale(1);
+          }
+        }
+
         @media (max-width: 1080px) {
+          .bellor-card-glow {
+            filter: blur(24px);
+            opacity: 0.58;
+          }
+
+          .bellor-card-glow-a {
+            width: 260px;
+            height: 260px;
+            top: -44px;
+            left: -40px;
+          }
+
+          .bellor-card-glow-b {
+            width: 300px;
+            height: 300px;
+            right: -52px;
+            bottom: -62px;
+          }
+
+          .bellor-card-glow-c {
+            width: 180px;
+            height: 180px;
+            top: -78px;
+          }
+
+          .bellor-layout-aura {
+            inset: -18% -8% -12%;
+            filter: blur(28px);
+          }
+
+          .bellor-layout-spark {
+            inset: -20% -18%;
+            filter: blur(34px);
+          }
+
+          .bellor-login-layout::before {
+            inset: -42px -34px -46px;
+          }
+
+          .bellor-login-layout::after {
+            inset: -56px -42px -62px;
+          }
+
           .bellor-layout-card {
             grid-template-columns: minmax(340px, 1fr) minmax(330px, 0.95fr);
             min-height: 590px;
@@ -861,6 +1117,39 @@ const Login = () => {
 
           .bellor-login-layout {
             max-width: 560px;
+          }
+
+          .bellor-card-glow {
+            filter: blur(18px);
+            opacity: 0.46;
+          }
+
+          .bellor-card-glow-c {
+            display: none;
+          }
+
+          .bellor-layout-aura {
+            inset: -16% -6% -10%;
+            filter: blur(22px);
+            opacity: 0.52;
+          }
+
+          .bellor-layout-spark {
+            inset: -16% -12%;
+            filter: blur(28px);
+            opacity: 0.34;
+          }
+
+          .bellor-login-layout::before {
+            inset: -30px -24px -34px;
+            filter: blur(26px);
+            opacity: 0.62;
+          }
+
+          .bellor-login-layout::after {
+            inset: -40px -30px -48px;
+            filter: blur(34px);
+            opacity: 0.54;
           }
 
           .bellor-layout-card {
@@ -909,6 +1198,10 @@ const Login = () => {
 
           .bellor-bg-shape-two {
             right: -130px;
+          }
+
+          .bellor-card-glow {
+            opacity: 0.34;
           }
 
           .bellor-visual-panel {
@@ -973,8 +1266,24 @@ const Login = () => {
             max-width: 100%;
           }
 
+          .bellor-login-layout::before {
+            inset: -20px -14px -26px;
+            filter: blur(20px);
+          }
+
+          .bellor-login-layout::after {
+            inset: -28px -18px -34px;
+            filter: blur(24px);
+          }
+
           .bellor-layout-card {
             border-radius: 22px;
+          }
+
+          .bellor-layout-aura,
+          .bellor-layout-spark,
+          .bellor-card-glow {
+            display: none;
           }
 
           .bellor-visual-panel {
@@ -984,6 +1293,13 @@ const Login = () => {
 
         @media (prefers-reduced-motion: reduce) {
           .bellor-login-layout,
+          .bellor-login-layout::before,
+          .bellor-login-layout::after,
+          .bellor-card-glow,
+          .bellor-layout-card,
+          .bellor-layout-card::before,
+          .bellor-layout-aura,
+          .bellor-layout-spark,
           .bellor-logo-ring,
           .bellor-logo-ring::before,
           .bellor-logo {

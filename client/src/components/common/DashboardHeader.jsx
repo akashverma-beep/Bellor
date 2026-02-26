@@ -20,7 +20,14 @@ export default function DashboardHeader({
   onToggleTheme,
   isMobileMenuOpen = false,
   brandTitle = "Bellor",
+  brandSubtitle = "Smart Emergency Response",
   showBrand = true,
+  showBrandIcon = true,
+  showMenuButton = true,
+  showDesktopMenuButton = false,
+  brandTitleTruncate = true,
+  showBrandSubtitle = true,
+  highlightBrandTitle = false,
   accountMenuItems = null,
   compactMode = false,
 }) {
@@ -38,6 +45,16 @@ export default function DashboardHeader({
       : "text-slate-400 hover:bg-slate-800"
   }`;
   const useBellorLogo = String(brandTitle || "").toLowerCase().includes("bellor");
+  const brandTitleCls = highlightBrandTitle
+    ? isLight
+      ? "bg-gradient-to-r from-[#124c97] via-[#1f73cf] to-[#12a2e6] bg-clip-text text-transparent drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]"
+      : "bg-gradient-to-r from-sky-300 via-blue-300 to-cyan-200 bg-clip-text text-transparent"
+    : (isLight ? "text-slate-900" : "text-slate-100");
+  const brandSubtitleCls = highlightBrandTitle
+    ? isLight
+      ? "text-black"
+      : "text-slate-200"
+    : (isLight ? "text-black" : "text-slate-300");
 
   useEffect(() => {
     if (!showAccountMenu) return;
@@ -55,40 +72,44 @@ export default function DashboardHeader({
   return (
     <header className={`flex ${compactMode ? "h-16 px-2" : "h-[72px] sm:h-[84px] px-2 sm:px-3 lg:px-4"} items-center justify-between border-b ${containerCls}`}>
       <div className="flex items-center gap-2 lg:gap-3 min-w-0">
-        <button
-          onClick={onMenuClick}
-          className={`lg:hidden p-2 rounded-lg transition-colors ${
-            isLight ? "text-slate-500 hover:bg-blue-100" : "text-slate-400 hover:bg-slate-800"
-          }`}
-          aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-        >
-          <MenuIcon sx={{ fontSize: 20 }} />
-        </button>
+        {showMenuButton && (
+          <button
+            onClick={onMenuClick}
+            className={`${showDesktopMenuButton ? "" : "lg:hidden"} p-2 rounded-lg transition-colors ${
+              isLight ? "text-slate-500 hover:bg-blue-100" : "text-slate-400 hover:bg-slate-800"
+            }`}
+            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+          >
+            <MenuIcon sx={{ fontSize: 20 }} />
+          </button>
+        )}
 
         {showBrand && (
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <div className="relative">
-            {useBellorLogo ? (
-              <img
-                src={bellorLogo}
-                alt="Bellor logo"
-                className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-white p-0.5 object-contain ring-1 ring-blue-300"
-              />
-            ) : (
-              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-blue-100 ring-1 ring-blue-300 flex items-center justify-center">
-                <LocalHospitalIcon sx={{ fontSize: 20, color: "#2563eb" }} />
-              </div>
-            )}
-          </div>
+          {showBrandIcon && (
+            <div className="relative">
+              {useBellorLogo ? (
+                <img
+                  src={bellorLogo}
+                  alt="Bellor logo"
+                  className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-white p-0.5 object-contain ring-1 ring-blue-300"
+                />
+              ) : (
+                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-blue-100 ring-1 ring-blue-300 flex items-center justify-center">
+                  <LocalHospitalIcon sx={{ fontSize: 20, color: "#2563eb" }} />
+                </div>
+              )}
+            </div>
+          )}
           <div className="min-w-0 leading-tight">
-            <div className={`truncate text-sm sm:text-base font-semibold ${isLight ? "text-slate-900" : "text-slate-100"}`}>
+            <div className={`${brandTitleTruncate ? "truncate" : "whitespace-normal break-words"} text-sm sm:text-base font-semibold ${brandTitleCls}`}>
               {brandTitle}
             </div>
-            <div className={`truncate text-[10px] sm:text-xs font-medium flex items-center gap-1 ${
-              isLight ? "text-slate-500" : "text-slate-400"
-            }`}>
-              Smart Emergency Response
-            </div>
+            {showBrandSubtitle && !!brandSubtitle && (
+              <div className={`truncate text-[10px] sm:text-xs font-medium flex items-center gap-1 ${brandSubtitleCls}`}>
+                {brandSubtitle}
+              </div>
+            )}
           </div>
         </div>
         )}
