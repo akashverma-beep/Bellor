@@ -75,6 +75,7 @@ flutter:
     - assets/images/logo_splash.png
     - assets/images/bellor_branding.png
     - assets/images/ambulance_icon.png
+    - assets/images/Ambseva Logo.jpeg
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

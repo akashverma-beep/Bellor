@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 
 // Material UI Icons
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -86,16 +87,16 @@ function InputField({
           required={required}
           maxLength={maxLength}
           pattern={pattern}
-          className={`w-full rounded-xl border px-4 py-3 text-sm font-medium outline-none transition-colors
+          className={`input-fx w-full rounded-xl border px-4 py-3 text-sm font-medium outline-none transition-colors
             focus:ring-2
             ${isLight
               ? 'bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20'
               : 'bg-slate-800 border-slate-700 focus:border-blue-400 focus:ring-blue-400/20 text-white'
             }
             ${getFieldStatus(field) === "error"
-              ? 'border-red-400 focus:ring-red-500/20'
+              ? 'input-fx-error border-red-400 focus:ring-red-500/20'
               : getFieldStatus(field) === "valid"
-                ? 'border-emerald-400 focus:ring-emerald-500/20'
+                ? 'input-fx-valid border-emerald-400 focus:ring-emerald-500/20'
                 : ''
             }`}
         />
@@ -335,7 +336,7 @@ export default function NewDoctorDashboard() {
 
   return (
     <div className={`relative min-h-screen ${
-      isLight ? "bg-slate-50" : "bg-slate-950"
+      isLight ? "bg-blue-100" : "bg-slate-950"
     }`}>
 
       {/* Main Content */}
@@ -347,7 +348,7 @@ export default function NewDoctorDashboard() {
           <div className="mb-6 lg:mb-8 flex flex-wrap items-center justify-between gap-4">
             <button
               onClick={handleCancel}
-              className={`group flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors ${
+              className={`btn-glow group flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors ${
                 isLight 
                   ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' 
                   : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
@@ -415,7 +416,7 @@ export default function NewDoctorDashboard() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => setActiveTab("basic")}
-                    className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                    className={`btn-glow px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
                       activeTab === "basic"
                         ? 'bg-emerald-500 text-white'
                         : isLight
@@ -427,7 +428,7 @@ export default function NewDoctorDashboard() {
                   </button>
                   <button
                     onClick={() => setActiveTab("professional")}
-                    className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                    className={`btn-glow px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
                       activeTab === "professional"
                         ? 'bg-emerald-500 text-white'
                         : isLight
@@ -439,7 +440,7 @@ export default function NewDoctorDashboard() {
                   </button>
                   <button
                     onClick={() => setActiveTab("availability")}
-                    className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                    className={`btn-glow px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
                       activeTab === "availability"
                         ? 'bg-emerald-500 text-white'
                         : isLight
@@ -600,7 +601,7 @@ export default function NewDoctorDashboard() {
                           type="time"
                           value={form.availabilityFrom}
                           onChange={(e) => setField("availabilityFrom", e.target.value)}
-                          className={`w-full rounded-xl border px-4 py-3 text-sm font-medium outline-none transition-colors
+                          className={`input-fx w-full rounded-xl border px-4 py-3 text-sm font-medium outline-none transition-colors
                             focus:ring-2
                             ${isLight 
                               ? 'bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20' 
@@ -619,7 +620,7 @@ export default function NewDoctorDashboard() {
                           type="time"
                           value={form.availabilityTo}
                           onChange={(e) => setField("availabilityTo", e.target.value)}
-                          className={`w-full rounded-xl border px-4 py-3 text-sm font-medium outline-none transition-colors
+                          className={`input-fx w-full rounded-xl border px-4 py-3 text-sm font-medium outline-none transition-colors
                             focus:ring-2
                             ${isLight 
                               ? 'bg-white border-slate-200 focus:border-blue-500 focus:ring-blue-500/20' 
@@ -664,7 +665,7 @@ export default function NewDoctorDashboard() {
                   type="button"
                   onClick={handleCancel}
                   disabled={saving}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-6 py-3 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                  className={`btn-glow flex items-center justify-center gap-2 rounded-xl border px-6 py-3 text-sm font-semibold transition-colors disabled:opacity-50 ${
                     isLight 
                       ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' 
                       : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -677,7 +678,7 @@ export default function NewDoctorDashboard() {
                 <button
                   type="submit"
                   disabled={saving || !form.doctorId || !form.name || !form.mobile || !form.department || !form.email}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                  className="btn-glow flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
                 >
                   {saving ? (
                     <>
@@ -718,6 +719,143 @@ export default function NewDoctorDashboard() {
           )}
         </div>
       </div>
+
+      <style jsx>{`
+        .btn-glow {
+          position: relative;
+          overflow: hidden;
+          isolation: isolate;
+          transform: translateZ(0);
+          transition:
+            transform 160ms ease,
+            box-shadow 200ms ease,
+            filter 200ms ease;
+          box-shadow:
+            0 10px 20px rgba(15, 23, 42, 0.10),
+            0 0 0 1px rgba(15, 23, 42, 0.06) inset;
+        }
+
+        .btn-glow::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: 0;
+          pointer-events: none;
+          opacity: 0.85;
+          background:
+            radial-gradient(70% 120% at 12% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 62%),
+            radial-gradient(70% 110% at 100% 100%, rgba(59, 130, 246, 0.22), rgba(255, 255, 255, 0) 60%);
+          mix-blend-mode: soft-light;
+        }
+
+        .btn-glow::after {
+          content: "";
+          position: absolute;
+          top: -50%;
+          left: -70%;
+          width: 60%;
+          height: 220%;
+          z-index: 0;
+          pointer-events: none;
+          background: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0),
+            rgba(255, 255, 255, 0.55),
+            rgba(255, 255, 255, 0)
+          );
+          transform: rotate(14deg) translateX(-140%);
+          transition: transform 520ms ease;
+          opacity: 0.0;
+          mix-blend-mode: soft-light;
+        }
+
+        .btn-glow > * {
+          position: relative;
+          z-index: 1;
+        }
+
+        .btn-glow:hover {
+          transform: translateY(-1px);
+          filter: saturate(1.06);
+          box-shadow:
+            0 14px 28px rgba(15, 23, 42, 0.14),
+            0 0 0 1px rgba(255, 255, 255, 0.22) inset,
+            0 0 18px rgba(59, 130, 246, ${isLight ? "0.22" : "0.32"});
+        }
+
+        .btn-glow:hover::after {
+          opacity: 0.9;
+          transform: rotate(14deg) translateX(240%);
+        }
+
+        .btn-glow:active {
+          transform: translateY(0px) scale(0.99);
+          box-shadow:
+            0 10px 18px rgba(15, 23, 42, 0.14),
+            0 0 14px rgba(59, 130, 246, ${isLight ? "0.22" : "0.32"});
+        }
+
+        .btn-glow:focus-visible {
+          outline: none;
+          box-shadow:
+            0 0 0 3px rgba(59, 130, 246, 0.25),
+            0 14px 28px rgba(15, 23, 42, 0.14),
+            0 0 18px rgba(59, 130, 246, ${isLight ? "0.22" : "0.32"});
+        }
+
+        .input-fx {
+          transition:
+            box-shadow 200ms ease,
+            border-color 200ms ease,
+            transform 160ms ease,
+            filter 200ms ease;
+          box-shadow:
+            0 8px 16px rgba(15, 23, 42, 0.04),
+            0 0 0 1px rgba(15, 23, 42, 0.03) inset;
+        }
+
+        .input-fx:focus {
+          transform: translateY(-1px);
+          filter: saturate(1.03);
+          box-shadow:
+            0 16px 34px rgba(15, 23, 42, 0.10),
+            0 0 0 1px rgba(59, 130, 246, 0.18) inset,
+            0 0 22px rgba(59, 130, 246, ${isLight ? "0.18" : "0.26"});
+        }
+
+        .input-fx:not(:focus):not(:placeholder-shown) {
+          box-shadow:
+            0 12px 24px rgba(15, 23, 42, 0.08),
+            0 0 0 1px rgba(59, 130, 246, 0.10) inset;
+        }
+
+        .input-fx-valid {
+          box-shadow:
+            0 12px 24px rgba(15, 23, 42, 0.08),
+            0 0 0 1px rgba(16, 185, 129, 0.20) inset,
+            0 0 16px rgba(16, 185, 129, ${isLight ? "0.12" : "0.20"});
+        }
+
+        .input-fx-error {
+          box-shadow:
+            0 12px 24px rgba(15, 23, 42, 0.08),
+            0 0 0 1px rgba(239, 68, 68, 0.22) inset,
+            0 0 16px rgba(239, 68, 68, ${isLight ? "0.12" : "0.20"});
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .btn-glow,
+          .btn-glow::after,
+          .input-fx {
+            transition: none;
+          }
+          .btn-glow:hover,
+          .btn-glow:active,
+          .input-fx:focus {
+            transform: none;
+          }
+        }
+      `}</style>
     </div>
   );
 }

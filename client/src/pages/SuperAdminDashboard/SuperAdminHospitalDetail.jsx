@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 
 const TABS = {
   SUMMARY: "summary",
@@ -88,6 +89,13 @@ function Pagination({ meta, onPage }) {
 export default function SuperAdminHospitalDetail() {
   const navigate = useNavigate();
   const { hospitalId } = useParams();
+  const [theme] = useState(() => getStoredTheme());
+  const isLight = theme === "light";
+
+  useEffect(() => {
+    const normalized = setStoredTheme(theme);
+    applyTheme(normalized);
+  }, [theme]);
 
   const [activeTab, setActiveTab] = useState(TABS.SUMMARY);
   const [summary, setSummary] = useState(null);
@@ -192,13 +200,13 @@ export default function SuperAdminHospitalDetail() {
   const trendRows = useMemo(() => summary?.admissionsTrend || [], [summary]);
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-6">
-      <div className="max-w-7xl mx-auto">
+    <div className={`min-h-screen p-4 md:p-6 ${isLight ? "bg-slate-50" : "bg-slate-950"}`}>
+      <div className={`max-w-7xl mx-auto ${isLight ? "text-slate-900" : "text-slate-100"}`}>
         <div className="flex items-center justify-between gap-4 mb-4">
-          <h1 className="text-xl font-bold text-slate-900">Hospital Drill-Down</h1>
+          <h1 className={`text-xl font-bold ${isLight ? "text-slate-900" : "text-white"}`}>Hospital Drill-Down</h1>
           <button
             type="button"
-            className="px-3 py-1.5 rounded border text-sm bg-white"
+            className={`px-3 py-1.5 rounded border text-sm ${isLight ? "bg-white border-slate-200 text-slate-700" : "bg-slate-900 border-slate-700 text-slate-200"}`}
             onClick={() => navigate("/super-admin")}
           >
             Back to Overview
@@ -209,7 +217,11 @@ export default function SuperAdminHospitalDetail() {
           <button
             type="button"
             className={`px-3 py-1.5 text-sm rounded border ${
-              activeTab === TABS.SUMMARY ? "bg-blue-600 text-white border-blue-600" : "bg-white"
+              activeTab === TABS.SUMMARY
+                ? "bg-blue-600 text-white border-blue-600"
+                : isLight
+                  ? "bg-white border-slate-200 text-slate-700"
+                  : "bg-slate-900 border-slate-700 text-slate-200"
             }`}
             onClick={() => setActiveTab(TABS.SUMMARY)}
           >
@@ -218,7 +230,11 @@ export default function SuperAdminHospitalDetail() {
           <button
             type="button"
             className={`px-3 py-1.5 text-sm rounded border ${
-              activeTab === TABS.DOCTORS ? "bg-blue-600 text-white border-blue-600" : "bg-white"
+              activeTab === TABS.DOCTORS
+                ? "bg-blue-600 text-white border-blue-600"
+                : isLight
+                  ? "bg-white border-slate-200 text-slate-700"
+                  : "bg-slate-900 border-slate-700 text-slate-200"
             }`}
             onClick={() => setActiveTab(TABS.DOCTORS)}
           >
@@ -227,7 +243,11 @@ export default function SuperAdminHospitalDetail() {
           <button
             type="button"
             className={`px-3 py-1.5 text-sm rounded border ${
-              activeTab === TABS.PATIENTS ? "bg-blue-600 text-white border-blue-600" : "bg-white"
+              activeTab === TABS.PATIENTS
+                ? "bg-blue-600 text-white border-blue-600"
+                : isLight
+                  ? "bg-white border-slate-200 text-slate-700"
+                  : "bg-slate-900 border-slate-700 text-slate-200"
             }`}
             onClick={() => setActiveTab(TABS.PATIENTS)}
           >
@@ -236,41 +256,41 @@ export default function SuperAdminHospitalDetail() {
         </div>
 
         {activeTab === TABS.SUMMARY && (
-          <div className="bg-white rounded-xl border p-4">
-            {summaryLoading && <div className="text-sm text-slate-500">Loading summary...</div>}
+          <div className={`rounded-xl border p-4 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"}`}>
+            {summaryLoading && <div className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>Loading summary...</div>}
             {summaryError && <div className="text-sm text-red-600">{summaryError}</div>}
             {!summaryLoading && !summaryError && summary && (
               <>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                  <div className="rounded-lg border p-3">
-                    <div className="text-xs text-slate-500">Total Doctors</div>
-                    <div className="text-xl font-semibold">{summary.totalDoctors || 0}</div>
+                  <div className={`rounded-lg border p-3 ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+                    <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Total Doctors</div>
+                    <div className={`text-xl font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>{summary.totalDoctors || 0}</div>
                   </div>
-                  <div className="rounded-lg border p-3">
-                    <div className="text-xs text-slate-500">On-Duty Doctors</div>
-                    <div className="text-xl font-semibold">{summary.onDutyDoctors || 0}</div>
+                  <div className={`rounded-lg border p-3 ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+                    <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>On-Duty Doctors</div>
+                    <div className={`text-xl font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>{summary.onDutyDoctors || 0}</div>
                   </div>
-                  <div className="rounded-lg border p-3">
-                    <div className="text-xs text-slate-500">Total Patients</div>
-                    <div className="text-xl font-semibold">{summary.totalPatients || 0}</div>
+                  <div className={`rounded-lg border p-3 ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+                    <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Total Patients</div>
+                    <div className={`text-xl font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>{summary.totalPatients || 0}</div>
                   </div>
-                  <div className="rounded-lg border p-3">
-                    <div className="text-xs text-slate-500">Active Patients</div>
-                    <div className="text-xl font-semibold">{summary.activePatients || 0}</div>
+                  <div className={`rounded-lg border p-3 ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+                    <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Active Patients</div>
+                    <div className={`text-xl font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>{summary.activePatients || 0}</div>
                   </div>
-                  <div className="rounded-lg border p-3">
-                    <div className="text-xs text-slate-500">Admitted Today</div>
-                    <div className="text-xl font-semibold">{summary.admittedToday || 0}</div>
+                  <div className={`rounded-lg border p-3 ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+                    <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Admitted Today</div>
+                    <div className={`text-xl font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>{summary.admittedToday || 0}</div>
                   </div>
-                  <div className="rounded-lg border p-3">
-                    <div className="text-xs text-slate-500">Critical Cases</div>
-                    <div className="text-xl font-semibold">{summary.criticalCases || 0}</div>
+                  <div className={`rounded-lg border p-3 ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+                    <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>Critical Cases</div>
+                    <div className={`text-xl font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>{summary.criticalCases || 0}</div>
                   </div>
                 </div>
 
-                <div className="mt-4 rounded-lg border overflow-auto">
+                <div className={`mt-4 rounded-lg border overflow-auto ${isLight ? "border-slate-200" : "border-slate-700"}`}>
                   <table className="w-full text-sm">
-                    <thead className="bg-slate-100">
+                    <thead className={isLight ? "bg-slate-100" : "bg-slate-800"}>
                       <tr>
                         <th className="text-left p-2">Date</th>
                         <th className="text-left p-2">Admissions</th>
@@ -299,10 +319,10 @@ export default function SuperAdminHospitalDetail() {
         )}
 
         {activeTab === TABS.DOCTORS && (
-          <div className="bg-white rounded-xl border p-4">
+          <div className={`rounded-xl border p-4 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"}`}>
             <div className="flex items-center gap-2 mb-3">
               <input
-                className="border rounded px-3 py-2 text-sm w-full md:w-80"
+                className={`border rounded px-3 py-2 text-sm w-full md:w-80 ${isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"}`}
                 placeholder="Search doctor name/phone/specialization"
                 value={doctorQuery.search}
                 onChange={(e) =>
@@ -311,14 +331,14 @@ export default function SuperAdminHospitalDetail() {
               />
             </div>
 
-            {doctorLoading && <div className="text-sm text-slate-500">Loading doctors...</div>}
+            {doctorLoading && <div className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>Loading doctors...</div>}
             {doctorError && <div className="text-sm text-red-600">{doctorError}</div>}
 
             {!doctorLoading && !doctorError && (
               <>
-                <div className="rounded-lg border overflow-auto">
+                <div className={`rounded-lg border overflow-auto ${isLight ? "border-slate-200" : "border-slate-700"}`}>
                   <table className="w-full text-sm">
-                    <thead className="bg-slate-100">
+                    <thead className={isLight ? "bg-slate-100" : "bg-slate-800"}>
                       <tr>
                         <th className="text-left p-2">Name</th>
                         <th className="text-left p-2">Phone</th>
@@ -357,10 +377,10 @@ export default function SuperAdminHospitalDetail() {
         )}
 
         {activeTab === TABS.PATIENTS && (
-          <div className="bg-white rounded-xl border p-4">
+          <div className={`rounded-xl border p-4 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"}`}>
             <div className="flex flex-col md:flex-row items-start md:items-center gap-2 mb-3">
               <input
-                className="border rounded px-3 py-2 text-sm w-full md:w-80"
+                className={`border rounded px-3 py-2 text-sm w-full md:w-80 ${isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"}`}
                 placeholder="Search patient name/phone"
                 value={patientQuery.search}
                 onChange={(e) =>
@@ -368,7 +388,7 @@ export default function SuperAdminHospitalDetail() {
                 }
               />
               <input
-                className="border rounded px-3 py-2 text-sm w-full md:w-56"
+                className={`border rounded px-3 py-2 text-sm w-full md:w-56 ${isLight ? "border-slate-200 bg-white text-slate-900" : "border-slate-700 bg-slate-800 text-slate-100"}`}
                 placeholder="Status (e.g. ADMITTED)"
                 value={patientQuery.status}
                 onChange={(e) =>
@@ -377,14 +397,14 @@ export default function SuperAdminHospitalDetail() {
               />
             </div>
 
-            {patientLoading && <div className="text-sm text-slate-500">Loading patients...</div>}
+            {patientLoading && <div className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>Loading patients...</div>}
             {patientError && <div className="text-sm text-red-600">{patientError}</div>}
 
             {!patientLoading && !patientError && (
               <>
-                <div className="rounded-lg border overflow-auto">
+                <div className={`rounded-lg border overflow-auto ${isLight ? "border-slate-200" : "border-slate-700"}`}>
                   <table className="w-full text-sm">
-                    <thead className="bg-slate-100">
+                    <thead className={isLight ? "bg-slate-100" : "bg-slate-800"}>
                       <tr>
                         <th className="text-left p-2">Name</th>
                         <th className="text-left p-2">Relative Phone</th>

@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
+import { applyTheme, getStoredTheme, setStoredTheme } from "../../utils/theme";
 import Sidebar from "../../components/common/Sidebar";
 import DashboardHeader from "../../components/common/DashboardHeader";
 import himg1 from "../../assets/images/himg1.jpg";
@@ -62,6 +63,43 @@ function useCountUp(value, duration = 600) {
 
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+function formatElapsedMinutes(totalMinutes) {
+  if (!Number.isFinite(totalMinutes) || totalMinutes < 0) return null;
+  const mins = Math.floor(totalMinutes);
+  const hours = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  if (hours <= 0) return `${remMins} min ago`;
+  return remMins === 0 ? `${hours} hr ago` : `${hours} hr ${remMins} min ago`;
+}
+
+function formatLastUpdated(lastUpdated, updatedAt) {
+  if (typeof lastUpdated === "number") {
+    const fromNumber = formatElapsedMinutes(lastUpdated);
+    if (fromNumber) return fromNumber;
+  }
+
+  if (typeof lastUpdated === "string") {
+    const m = lastUpdated.trim().match(/^(\d+)\s*min(?:ute)?s?\s*ago$/i);
+    if (m) {
+      const parsed = Number(m[1]);
+      const fromString = formatElapsedMinutes(parsed);
+      if (fromString) return fromString;
+    }
+    return lastUpdated;
+  }
+
+  if (updatedAt) {
+    const ts = new Date(updatedAt).getTime();
+    if (!Number.isNaN(ts)) {
+      const diffMinutes = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+      const fromTimestamp = formatElapsedMinutes(diffMinutes);
+      if (fromTimestamp) return fromTimestamp;
+    }
+  }
+
+  return null;
+}
+
 function normalizePatientData(p) {
   if (!p) return null;
 
@@ -70,16 +108,7 @@ function normalizePatientData(p) {
   const severity = p.severity || (status === "CRITICAL" ? "CRITICAL" : "NORMAL");
   const gender = p.gender ? p.gender.toUpperCase() : null;
   const updatedAt = p.updatedAt || p.updated_at || null;
-  const lastUpdated =
-    p.lastUpdated ||
-    (updatedAt
-      ? new Date(updatedAt).toLocaleString(undefined, {
-          month: "short",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : null);
+  const lastUpdated = formatLastUpdated(p.lastUpdated, updatedAt);
 
   return {
     ...p,
@@ -165,7 +194,7 @@ export default function DoctorDashboard() {
   const navigate = useNavigate();
   const [me, setMe] = useState(null);
   const [now, setNow] = useState(new Date());
-  const [theme, setTheme] = useState(localStorage.getItem("dashboard-theme") || "light");
+  const [theme, setTheme] = useState(() => getStoredTheme());
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -233,15 +262,21 @@ export default function DoctorDashboard() {
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
-    localStorage.setItem("dashboard-theme", next);
   };
+
+  useEffect(() => {
+    const normalized = setStoredTheme(theme);
+    applyTheme(normalized);
+  }, [theme]);
 
   const loadMe = async () => {
     try {
       const res = await api.get("/auth/me");
       setMe(res.data.user);
     } catch (err) {
-      if (err?.response?.status === 401) hardLoginRedirect();
+      if (err?.response?.status === 401) {
+        hardLoginRedirect();
+      }
     }
   };
 
@@ -268,7 +303,7 @@ export default function DoctorDashboard() {
         await loadMe();
         await loadPatients();
       } catch {
-        hardLoginRedirect();
+        setError("Unable to refresh dashboard data.");
       }
     })();
   }, []);
@@ -417,7 +452,13 @@ export default function DoctorDashboard() {
       });
     } catch (err) {
       if (err?.response?.status === 401) {
-        hardLoginRedirect();
+        setPatientDetails({
+          loading: false,
+          error: "Session needs refresh. You are still logged in until you click logout.",
+          vitals: [],
+          medicines: [],
+          reports: [],
+        });
         return;
       }
       setPatientDetails({

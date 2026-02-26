@@ -220,7 +220,7 @@ class _SplashScreenState extends State<SplashScreen>
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Emergency Medical Response',
+                              'SMART EMERGENCY RESPONSE',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: const Color(

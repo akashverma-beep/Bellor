@@ -28,7 +28,8 @@ function toPositiveInt(value, fallback) {
 }
 
 function likeOpForDialect() {
-  return Op.iLike;
+  const dialect = User?.sequelize?.getDialect?.();
+  return dialect === "postgres" ? Op.iLike : Op.like;
 }
 
 async function assertHospitalExists(hospitalId) {
@@ -389,21 +390,71 @@ async function dashboard(req, res, next) {
   }
 }
 
+function getHospitalIdFromReq(req) {
+  return req?.params?.id || req?.params?.hospitalId;
+}
+
+function getPagination(query) {
+  const page = toPositiveInt(query?.page, 1);
+  const limit = Math.min(toPositiveInt(query?.limit, 20), 100);
+  const offset = (page - 1) * limit;
+  return { page, limit, offset };
+}
+
+function buildMeta(total, page, limit) {
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  return { page, limit, total, totalPages };
+}
+
+function buildStatusFilter(statusInput) {
+  const raw = String(statusInput || "").trim();
+  if (!raw) return null;
+  const normalized = raw.toUpperCase();
+  const underscore = normalized.replace(/\s+/g, "_");
+  const spaced = normalized.replace(/_/g, " ");
+  return { [Op.in]: Array.from(new Set([normalized, underscore, spaced])) };
+}
+
 async function hospitalSummary(req, res, next) {
   try {
-    const { id: hospitalId } = req.params;
+    const hospitalId = getHospitalIdFromReq(req);
     await assertHospitalExists(hospitalId);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
 
-    const trendDays = toPositiveInt(req.query.days, 7);
-    const trendStart = new Date(today);
-    trendStart.setDate(trendStart.getDate() - (trendDays - 1));
+    const trendStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+    const trendRows = await Patient.findAll({
+      where: {
+        hospital_id: hospitalId,
+        createdAt: { [Op.gte]: trendStart },
+      },
+      attributes: ["createdAt"],
+      order: [["createdAt", "ASC"]],
+    });
+    const trendMap = new Map();
+    for (let i = 0; i < 7; i += 1) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      trendMap.set(key, 0);
+    }
+    trendRows.forEach((row) => {
+      const created = row?.createdAt ? new Date(row.createdAt) : null;
+      if (!created || Number.isNaN(created.getTime())) return;
+      const key = created.toISOString().slice(0, 10);
+      if (!trendMap.has(key)) return;
+      trendMap.set(key, (trendMap.get(key) || 0) + 1);
+    });
+    const admissionsTrend = Array.from(trendMap.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([date, admissions]) => ({ date, admissions }));
 
-    const [totalDoctors, totalPatients, activePatients, admittedToday, criticalCases, trips] =
+    const likeOp = likeOpForDialect();
+    const [totalDoctors, onDutyDoctors, totalPatients, activePatients, admittedToday, criticalCases] =
       await Promise.all([
-        User.count({ where: { hospital_id: hospitalId, role: "DOCTOR" } }),
+        DoctorProfile.count({ where: { hospital_id: hospitalId } }),
+        DoctorProfile.count({ where: { hospital_id: hospitalId, is_active: true } }),
         Patient.count({ where: { hospital_id: hospitalId } }),
         Patient.count({
           where: {
@@ -415,50 +466,25 @@ async function hospitalSummary(req, res, next) {
           where: {
             hospital_id: hospitalId,
             discharge_status: "ADMITTED",
-            updatedAt: { [Op.gte]: today },
+            createdAt: { [Op.gte]: startOfToday, [Op.lt]: endOfToday },
           },
         }),
         Patient.count({
           where: {
             hospital_id: hospitalId,
-            discharge_status: { [Op.in]: ["ADMITTED", "UNDER OBSERVATION"] },
+            [Op.or]: [
+              { diagnosis: { [likeOp]: "%critical%" } },
+              { symptoms: { [likeOp]: "%critical%" } },
+            ],
           },
-        }),
-        EmergencyTrip.findAll({
-          where: {
-            hospital_id: hospitalId,
-            status: "PATIENT_ADMITTED",
-            updatedAt: { [Op.gte]: trendStart },
-          },
-          attributes: ["updatedAt"],
-          order: [["updatedAt", "ASC"]],
-          limit: 5000,
         }),
       ]);
-
-    const admissionsByDay = new Map();
-    for (let i = 0; i < trendDays; i += 1) {
-      const d = new Date(trendStart);
-      d.setDate(d.getDate() + i);
-      admissionsByDay.set(d.toISOString().slice(0, 10), 0);
-    }
-    trips.forEach((trip) => {
-      const day = new Date(trip.updatedAt).toISOString().slice(0, 10);
-      if (admissionsByDay.has(day)) {
-        admissionsByDay.set(day, admissionsByDay.get(day) + 1);
-      }
-    });
-
-    const admissionsTrend = Array.from(admissionsByDay.entries()).map(([date, count]) => ({
-      date,
-      admissions: count,
-    }));
 
     res.json({
       success: true,
       data: {
         totalDoctors,
-        onDutyDoctors: 0,
+        onDutyDoctors,
         totalPatients,
         activePatients,
         admittedToday,
@@ -473,66 +499,44 @@ async function hospitalSummary(req, res, next) {
 
 async function listHospitalDoctors(req, res, next) {
   try {
-    const { id: hospitalId } = req.params;
+    const hospitalId = getHospitalIdFromReq(req);
     await assertHospitalExists(hospitalId);
-
-    const page = toPositiveInt(req.query.page, 1);
-    const limit = Math.min(toPositiveInt(req.query.limit, 20), 100);
-    const offset = (page - 1) * limit;
-    const search = String(req.query.search || "").trim();
+    const { page, limit, offset } = getPagination(req.query);
+    const search = String(req.query?.search || "").trim();
     const likeOp = likeOpForDialect();
 
-    const searchFilters = search
-      ? {
-          [Op.or]: [
-            { name: { [likeOp]: `%${search}%` } },
-            { phone: { [likeOp]: `%${search}%` } },
-            { "$doctor_profile.specialization$": { [likeOp]: `%${search}%` } },
-          ],
-        }
-      : {};
+    const where = { hospital_id: hospitalId };
+    if (search) {
+      where[Op.or] = [
+        { doctor_name: { [likeOp]: `%${search}%` } },
+        { doctor_mobile_no: { [likeOp]: `%${search}%` } },
+        { specialization: { [likeOp]: `%${search}%` } },
+        { department: { [likeOp]: `%${search}%` } },
+      ];
+    }
 
-    const { rows, count } = await User.findAndCountAll({
-      where: {
-        hospital_id: hospitalId,
-        role: "DOCTOR",
-        ...searchFilters,
-      },
-      attributes: ["id", "name", "phone", "email", "hospital_id", "is_active", "createdAt"],
-      include: [
-        {
-          model: DoctorProfile,
-          as: "doctor_profile",
-          required: false,
-          attributes: ["specialization", "department", "qualification", "experience_years"],
-        },
-      ],
-      order: [["createdAt", "DESC"]],
-      limit,
+    const result = await DoctorProfile.findAndCountAll({
+      where,
       offset,
-      distinct: true,
-      subQuery: false,
+      limit,
+      order: [["createdAt", "DESC"]],
     });
 
-    const total = Number(count) || 0;
-    const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+    const data = result.rows.map((row) => ({
+      id: row.id,
+      name: row.doctor_name || row.name || null,
+      phone: row.doctor_mobile_no || row.phone || null,
+      specialization: row.specialization || null,
+      department: row.department || null,
+      is_active: Boolean(row.is_active),
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }));
 
     res.json({
       success: true,
-      data: rows.map((row) => ({
-        id: row.id,
-        name: row.name || null,
-        phone: row.phone || null,
-        email: row.email || null,
-        hospital_id: row.hospital_id || null,
-        is_active: row.is_active,
-        specialization: row.doctor_profile?.specialization || null,
-        department: row.doctor_profile?.department || null,
-        qualification: row.doctor_profile?.qualification || null,
-        experience_years: row.doctor_profile?.experience_years ?? null,
-        createdAt: row.createdAt || null,
-      })),
-      meta: { page, limit, total, totalPages },
+      data,
+      meta: buildMeta(result.count, page, limit),
     });
   } catch (err) {
     next(err);
@@ -541,50 +545,46 @@ async function listHospitalDoctors(req, res, next) {
 
 async function listHospitalPatients(req, res, next) {
   try {
-    const { id: hospitalId } = req.params;
+    const hospitalId = getHospitalIdFromReq(req);
     await assertHospitalExists(hospitalId);
-
-    const page = toPositiveInt(req.query.page, 1);
-    const limit = Math.min(toPositiveInt(req.query.limit, 20), 100);
-    const offset = (page - 1) * limit;
-    const status = String(req.query.status || "").trim();
-    const search = String(req.query.search || "").trim();
+    const { page, limit, offset } = getPagination(req.query);
+    const search = String(req.query?.search || "").trim();
+    const statusFilter = buildStatusFilter(req.query?.status);
     const likeOp = likeOpForDialect();
 
     const where = { hospital_id: hospitalId };
-    if (status) where.discharge_status = status;
     if (search) {
       where[Op.or] = [
         { name: { [likeOp]: `%${search}%` } },
         { relative_phone: { [likeOp]: `%${search}%` } },
       ];
     }
+    if (statusFilter) {
+      where.discharge_status = statusFilter;
+    }
 
-    const { rows, count } = await Patient.findAndCountAll({
+    const result = await Patient.findAndCountAll({
       where,
-      attributes: [
-        "id",
-        "name",
-        "relative_phone",
-        "age",
-        "gender",
-        "discharge_status",
-        "doctor_id",
-        "createdAt",
-        "updatedAt",
-      ],
-      order: [["updatedAt", "DESC"]],
-      limit,
       offset,
+      limit,
+      order: [["createdAt", "DESC"]],
     });
 
-    const total = Number(count) || 0;
-    const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+    const data = result.rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      relative_phone: row.relative_phone,
+      age: row.age,
+      gender: row.gender,
+      discharge_status: row.discharge_status,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }));
 
     res.json({
       success: true,
-      data: rows,
-      meta: { page, limit, total, totalPages },
+      data,
+      meta: buildMeta(result.count, page, limit),
     });
   } catch (err) {
     next(err);
@@ -593,32 +593,31 @@ async function listHospitalPatients(req, res, next) {
 
 async function updateHospital(req, res, next) {
   try {
-    const { id } = req.params;
-    const hospital = await assertHospitalExists(id);
+    const hospitalId = getHospitalIdFromReq(req);
+    const hospital = await assertHospitalExists(hospitalId);
     const {
       name,
       phone,
       address,
+      is_registered,
       latitude,
       longitude,
-      is_registered,
       rating,
       user_rating_count,
     } = req.body || {};
 
-    await hospital.update({
-      name: name ?? hospital.name,
-      phone: phone ?? hospital.phone,
-      address: address ?? hospital.address,
-      latitude: latitude ?? hospital.latitude,
-      longitude: longitude ?? hospital.longitude,
-      is_registered:
-        typeof is_registered === "boolean" ? is_registered : hospital.is_registered,
-      rating: rating ?? hospital.rating,
-      user_rating_count: user_rating_count ?? hospital.user_rating_count,
-    });
+    const updates = {};
+    if (name !== undefined) updates.name = name;
+    if (phone !== undefined) updates.phone = phone;
+    if (address !== undefined) updates.address = address;
+    if (is_registered !== undefined) updates.is_registered = Boolean(is_registered);
+    if (latitude !== undefined) updates.latitude = latitude;
+    if (longitude !== undefined) updates.longitude = longitude;
+    if (rating !== undefined) updates.rating = rating;
+    if (user_rating_count !== undefined) updates.user_rating_count = user_rating_count;
 
-    res.json({ success: true, hospital });
+    await hospital.update(updates);
+    res.json({ success: true, data: hospital });
   } catch (err) {
     next(err);
   }
@@ -626,10 +625,10 @@ async function updateHospital(req, res, next) {
 
 async function deactivateHospital(req, res, next) {
   try {
-    const { id } = req.params;
-    const hospital = await assertHospitalExists(id);
+    const hospitalId = getHospitalIdFromReq(req);
+    const hospital = await assertHospitalExists(hospitalId);
     await hospital.update({ is_registered: false });
-    res.json({ success: true, hospital });
+    res.json({ success: true, data: hospital });
   } catch (err) {
     next(err);
   }
@@ -637,88 +636,58 @@ async function deactivateHospital(req, res, next) {
 
 async function updateDoctor(req, res, next) {
   try {
-    const { doctorId } = req.params;
-    const doctorUser = await User.findOne({
-      where: { id: doctorId, role: "DOCTOR" },
-      include: [{ model: DoctorProfile, as: "doctor_profile", required: false }],
-    });
-    if (!doctorUser) throw new ApiError(404, "Doctor not found");
+    const doctorId = req.params?.doctorId;
+    if (!doctorId) throw new ApiError(400, "doctor id is required");
+    const doctor = await DoctorProfile.findByPk(doctorId);
+    if (!doctor) throw new ApiError(404, "Doctor not found");
 
     const {
       name,
       phone,
       email,
-      hospital_id,
+      is_active,
       specialization,
       department,
       qualification,
       experience_years,
+      license_number,
       availability_days,
       availability_from,
       availability_to,
+      consultation_fee,
+      address,
     } = req.body || {};
 
-    if (phone) {
-      const normalizedPhone = String(phone).trim();
-      const duplicatePhone = await User.findOne({
-        where: { phone: normalizedPhone, id: { [Op.ne]: doctorUser.id } },
-      });
-      if (duplicatePhone) throw new ApiError(409, "Phone already registered");
+    const updates = {};
+    if (name !== undefined) updates.doctor_name = name;
+    if (phone !== undefined) updates.doctor_mobile_no = phone;
+    if (email !== undefined) updates.email = email;
+    if (is_active !== undefined) updates.is_active = Boolean(is_active);
+    if (specialization !== undefined) updates.specialization = specialization;
+    if (department !== undefined) updates.department = department;
+    if (qualification !== undefined) updates.qualification = qualification;
+    if (experience_years !== undefined) updates.experience_years = experience_years;
+    if (license_number !== undefined) updates.license_number = license_number;
+    if (availability_days !== undefined) updates.availability_days = availability_days;
+    if (availability_from !== undefined) updates.availability_from = availability_from;
+    if (availability_to !== undefined) updates.availability_to = availability_to;
+    if (consultation_fee !== undefined) updates.consultation_fee = consultation_fee;
+    if (address !== undefined) updates.address = address;
+
+    await doctor.update(updates);
+
+    if (doctor.user_id) {
+      const userUpdates = {};
+      if (name !== undefined) userUpdates.name = name;
+      if (phone !== undefined) userUpdates.phone = phone;
+      if (email !== undefined) userUpdates.email = email;
+      if (is_active !== undefined) userUpdates.is_active = Boolean(is_active);
+      if (Object.keys(userUpdates).length) {
+        await User.update(userUpdates, { where: { id: doctor.user_id } });
+      }
     }
 
-    await doctorUser.update({
-      name: name ?? doctorUser.name,
-      phone: phone ?? doctorUser.phone,
-      email: email ?? doctorUser.email,
-      hospital_id: hospital_id ?? doctorUser.hospital_id,
-    });
-
-    await DoctorProfile.update(
-      {
-        hospital_id: hospital_id ?? doctorUser.hospital_id,
-        specialization:
-          specialization !== undefined
-            ? specialization
-            : doctorUser.doctor_profile?.specialization ?? null,
-        department:
-          department !== undefined ? department : doctorUser.doctor_profile?.department ?? null,
-        qualification:
-          qualification !== undefined
-            ? qualification
-            : doctorUser.doctor_profile?.qualification ?? null,
-        experience_years:
-          experience_years !== undefined
-            ? experience_years
-            : doctorUser.doctor_profile?.experience_years ?? null,
-        availability_days:
-          availability_days !== undefined
-            ? availability_days
-            : doctorUser.doctor_profile?.availability_days ?? null,
-        availability_from:
-          availability_from !== undefined
-            ? availability_from
-            : doctorUser.doctor_profile?.availability_from ?? null,
-        availability_to:
-          availability_to !== undefined
-            ? availability_to
-            : doctorUser.doctor_profile?.availability_to ?? null,
-      },
-      { where: { user_id: doctorUser.id } }
-    );
-
-    const fresh = await User.findByPk(doctorUser.id, {
-      attributes: ["id", "name", "phone", "email", "role", "hospital_id", "is_active"],
-      include: [
-        {
-          model: DoctorProfile,
-          as: "doctor_profile",
-          required: false,
-          attributes: ["specialization", "department", "qualification", "experience_years"],
-        },
-      ],
-    });
-
-    res.json({ success: true, doctor: fresh });
+    res.json({ success: true, data: doctor });
   } catch (err) {
     next(err);
   }
@@ -726,11 +695,15 @@ async function updateDoctor(req, res, next) {
 
 async function deactivateDoctor(req, res, next) {
   try {
-    const { doctorId } = req.params;
-    const doctorUser = await User.findOne({ where: { id: doctorId, role: "DOCTOR" } });
-    if (!doctorUser) throw new ApiError(404, "Doctor not found");
-    await doctorUser.update({ is_active: false });
-    res.json({ success: true, doctor: { id: doctorUser.id, is_active: false } });
+    const doctorId = req.params?.doctorId;
+    if (!doctorId) throw new ApiError(400, "doctor id is required");
+    const doctor = await DoctorProfile.findByPk(doctorId);
+    if (!doctor) throw new ApiError(404, "Doctor not found");
+    await doctor.update({ is_active: false });
+    if (doctor.user_id) {
+      await User.update({ is_active: false }, { where: { id: doctor.user_id } });
+    }
+    res.json({ success: true, data: doctor });
   } catch (err) {
     next(err);
   }
@@ -738,37 +711,33 @@ async function deactivateDoctor(req, res, next) {
 
 async function updatePatient(req, res, next) {
   try {
-    const { patientId } = req.params;
+    const patientId = req.params?.patientId;
+    if (!patientId) throw new ApiError(400, "patient id is required");
     const patient = await Patient.findByPk(patientId);
     if (!patient) throw new ApiError(404, "Patient not found");
 
-    const {
-      name,
-      relative_phone,
-      age,
-      gender,
-      symptoms,
-      diagnosis,
-      treatment_summary,
-      discharge_status,
-      doctor_id,
-      hospital_id,
-    } = req.body || {};
-
-    await patient.update({
-      name: name ?? patient.name,
-      relative_phone: relative_phone ?? patient.relative_phone,
-      age: age ?? patient.age,
-      gender: gender ?? patient.gender,
-      symptoms: symptoms ?? patient.symptoms,
-      diagnosis: diagnosis ?? patient.diagnosis,
-      treatment_summary: treatment_summary ?? patient.treatment_summary,
-      discharge_status: discharge_status ?? patient.discharge_status,
-      doctor_id: doctor_id ?? patient.doctor_id,
-      hospital_id: hospital_id ?? patient.hospital_id,
+    const allowed = [
+      "name",
+      "relative_phone",
+      "age",
+      "gender",
+      "symptoms",
+      "diagnosis",
+      "treatment_summary",
+      "discharge_status",
+      "hospital_id",
+      "doctor_id",
+      "ambulance_id",
+      "id_card_type",
+      "id_card_number",
+    ];
+    const updates = {};
+    allowed.forEach((field) => {
+      if (req.body?.[field] !== undefined) updates[field] = req.body[field];
     });
 
-    res.json({ success: true, patient });
+    await patient.update(updates);
+    res.json({ success: true, data: patient });
   } catch (err) {
     next(err);
   }
@@ -776,15 +745,12 @@ async function updatePatient(req, res, next) {
 
 async function deactivatePatient(req, res, next) {
   try {
-    const { patientId } = req.params;
+    const patientId = req.params?.patientId;
+    if (!patientId) throw new ApiError(400, "patient id is required");
     const patient = await Patient.findByPk(patientId);
     if (!patient) throw new ApiError(404, "Patient not found");
-
     await patient.update({ discharge_status: "DISCHARGED" });
-    res.json({
-      success: true,
-      patient: { id: patient.id, discharge_status: patient.discharge_status },
-    });
+    res.json({ success: true, data: patient });
   } catch (err) {
     next(err);
   }
