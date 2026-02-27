@@ -24,6 +24,7 @@ import EmailIcon from '@mui/icons-material/Email';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import GetAppIcon from '@mui/icons-material/GetApp';
 import FilterListIcon from '@mui/icons-material/FilterList';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import StarIcon from '@mui/icons-material/Star';
@@ -57,6 +58,34 @@ import EditIcon from '@mui/icons-material/Edit';
 const REFRESH_MS = 7000;
 const U = (v) => String(v || "").toUpperCase();
 const prettyStatus = (s) => String(s || "").replaceAll("_", " ");
+const STATUS_FLOW_STEPS = [
+  "PATIENT_ONBOARD",
+  "ON_THE_WAY",
+  "REACHED_HOSPITAL",
+  "PATIENT_ADMITTED",
+];
+
+const normalizePatientStatus = (status) => {
+  const s = U(status);
+  if (!s) return "PATIENT_ONBOARD";
+  if ([
+    "PATIENT_ONBOARD",
+    "ONBOARD",
+    "ON_BOARDED",
+    "PATIENT_ON_BOARD",
+    "PATIENT_BOARDING",
+  ].includes(s)) return "PATIENT_ONBOARD";
+  if (["ON_WAY", "ON_THE_WAY", "EN_ROUTE", "ENROUTE"].includes(s)) return "ON_THE_WAY";
+  if (["REACHED_HOSPITAL", "ARRIVED", "AT_HOSPITAL", "REACHED"].includes(s)) return "REACHED_HOSPITAL";
+  if (["PATIENT_ADMITTED", "ADMITTED"].includes(s)) return "PATIENT_ADMITTED";
+  return s;
+};
+
+const getStatusFlowIndex = (status) => {
+  const normalized = normalizePatientStatus(status);
+  const idx = STATUS_FLOW_STEPS.indexOf(normalized);
+  return idx >= 0 ? idx : 0;
+};
 
 export default function Dashboard() {
   const nav = useNavigate();
@@ -127,10 +156,18 @@ export default function Dashboard() {
   });
   const [doctorEditError, setDoctorEditError] = useState("");
   const [doctorEditSaving, setDoctorEditSaving] = useState(false);
-  const socketRef = useRef(null);
-  const joinedTripIdsRef = useRef(new Set());
-  const [realtimeStatus, setRealtimeStatus] = useState("connecting"); // connecting | connected | auth_error | disconnected
-  const [realtimeError, setRealtimeError] = useState("");
+  const [incomingPatientIds, setIncomingPatientIds] = useState([]);
+  const [statusTransitionById, setStatusTransitionById] = useState({});
+  const [exitingPatientById, setExitingPatientById] = useState({});
+  const seenPatientIdsRef = useRef(new Set());
+  const hasInitializedSeenRef = useRef(false);
+  const previousViewModeRef = useRef(viewMode);
+  const previousStatusByPatientRef = useRef(new Map());
+  const hasInitializedStatusRef = useRef(false);
+  const previousStatusViewModeRef = useRef(viewMode);
+  const previousIncomingByIdRef = useRef(new Map());
+  const previousIncomingVisibleOrderRef = useRef([]);
+  const exitAnimationTimersRef = useRef(new Map());
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -411,6 +448,17 @@ export default function Dashboard() {
     if (viewMode === "DISCHARGED") return "DISCHARGED";
     return U(item?.status);
   }, [viewMode]);
+
+  const getPatientItemKey = useCallback((item) => {
+    const primary = item?.id ?? item?.patientId;
+    if (primary != null && primary !== "") return String(primary);
+
+    return [
+      item?.patientName || item?.name || "unknown",
+      item?.vehicleNumber || item?.vehicle || "na",
+      item?.driverName || "na",
+    ].join("|");
+  }, []);
 
   const sorted = useMemo(() => {
     const list = [...selectedItems];
@@ -711,6 +759,190 @@ export default function Dashboard() {
 
   const showPatientData = viewMode !== "DASHBOARD" && viewMode !== "DOCTORS";
   const showDoctorsData = viewMode === "DOCTORS";
+
+  useEffect(() => {
+    if (!showPatientData || loading) return;
+
+    const currentIds = selectedItems
+      .map(getPatientItemKey)
+      .filter(Boolean);
+
+    if (viewMode !== previousViewModeRef.current) {
+      previousViewModeRef.current = viewMode;
+      seenPatientIdsRef.current = new Set(currentIds);
+      hasInitializedSeenRef.current = true;
+      setIncomingPatientIds([]);
+      return;
+    }
+
+    if (!hasInitializedSeenRef.current) {
+      seenPatientIdsRef.current = new Set(currentIds);
+      hasInitializedSeenRef.current = true;
+      return;
+    }
+
+    const newIds = currentIds.filter((id) => !seenPatientIdsRef.current.has(id));
+    if (!newIds.length) return;
+
+    setIncomingPatientIds((prev) => Array.from(new Set([...prev, ...newIds])));
+    newIds.forEach((id) => seenPatientIdsRef.current.add(id));
+
+    const timer = setTimeout(() => {
+      setIncomingPatientIds((prev) => prev.filter((id) => !newIds.includes(id)));
+    }, 1700);
+
+    return () => clearTimeout(timer);
+  }, [selectedItems, viewMode, showPatientData, loading, getPatientItemKey]);
+
+  useEffect(() => {
+    if (!showPatientData || loading) return;
+
+    const currentStatusById = new Map(
+      selectedItems
+        .map((item) => {
+          const key = getPatientItemKey(item);
+          if (!key) return null;
+          return [key, normalizePatientStatus(getDisplayStatus(item))];
+        })
+        .filter(Boolean)
+    );
+
+    if (viewMode !== previousStatusViewModeRef.current) {
+      previousStatusViewModeRef.current = viewMode;
+      previousStatusByPatientRef.current = currentStatusById;
+      hasInitializedStatusRef.current = true;
+      setStatusTransitionById({});
+      return;
+    }
+
+    if (!hasInitializedStatusRef.current) {
+      previousStatusByPatientRef.current = currentStatusById;
+      hasInitializedStatusRef.current = true;
+      return;
+    }
+
+    const previousStatusById = previousStatusByPatientRef.current;
+    const changed = [];
+
+    currentStatusById.forEach((nextStatus, key) => {
+      const prevStatus = previousStatusById.get(key);
+      if (prevStatus && prevStatus !== nextStatus) {
+        changed.push({ key, from: prevStatus, to: nextStatus });
+      }
+    });
+
+    previousStatusByPatientRef.current = currentStatusById;
+    if (!changed.length) return;
+
+    setStatusTransitionById((prev) => {
+      const next = { ...prev };
+      changed.forEach(({ key, from, to }) => {
+        next[key] = { from, to };
+      });
+      return next;
+    });
+
+    const timer = setTimeout(() => {
+      setStatusTransitionById((prev) => {
+        const next = { ...prev };
+        changed.forEach(({ key }) => delete next[key]);
+        return next;
+      });
+    }, 2300);
+
+    return () => clearTimeout(timer);
+  }, [
+    selectedItems,
+    viewMode,
+    showPatientData,
+    loading,
+    getPatientItemKey,
+    getDisplayStatus,
+  ]);
+
+  useEffect(() => {
+    if (!showPatientData || loading) return;
+
+    if (viewMode !== "INCOMING") {
+      previousIncomingByIdRef.current = new Map();
+      previousIncomingVisibleOrderRef.current = [];
+      setExitingPatientById((prev) => (Object.keys(prev).length ? {} : prev));
+      exitAnimationTimersRef.current.forEach((timerId) => clearTimeout(timerId));
+      exitAnimationTimersRef.current.clear();
+      return;
+    }
+
+    const currentIncomingById = new Map(
+      selectedItems
+        .map((item) => {
+          const key = getPatientItemKey(item);
+          if (!key) return null;
+          return [key, item];
+        })
+        .filter(Boolean)
+    );
+    const currentVisibleIncomingOrder = filtered
+      .map((item) => getPatientItemKey(item))
+      .filter(Boolean);
+
+    const removed = [];
+    previousIncomingByIdRef.current.forEach((item, key) => {
+      if (!currentIncomingById.has(key)) {
+        removed.push([key, item]);
+      }
+    });
+
+    const visibleRemoved = removed
+      .map(([key, item]) => ({
+        key,
+        item,
+        exitIndex: previousIncomingVisibleOrderRef.current.indexOf(key),
+      }))
+      .filter((entry) => entry.exitIndex >= 0);
+
+    if (visibleRemoved.length) {
+      setExitingPatientById((prev) => {
+        const next = { ...prev };
+        visibleRemoved.forEach(({ key, item, exitIndex }) => {
+          next[key] = {
+            ...item,
+            status: "PATIENT_ADMITTED",
+            __exitIndex: exitIndex,
+          };
+        });
+        return next;
+      });
+
+      visibleRemoved.forEach(({ key }) => {
+        const existingTimer = exitAnimationTimersRef.current.get(key);
+        if (existingTimer) clearTimeout(existingTimer);
+
+        const timer = setTimeout(() => {
+          setExitingPatientById((prev) => {
+            if (!prev[key]) return prev;
+            const next = { ...prev };
+            delete next[key];
+            return next;
+          });
+          exitAnimationTimersRef.current.delete(key);
+        }, 720);
+
+        exitAnimationTimersRef.current.set(key, timer);
+      });
+    }
+
+    previousIncomingByIdRef.current = currentIncomingById;
+    previousIncomingVisibleOrderRef.current = currentVisibleIncomingOrder;
+  }, [selectedItems, filtered, viewMode, showPatientData, loading, getPatientItemKey]);
+
+  useEffect(
+    () => () => {
+      exitAnimationTimersRef.current.forEach((timerId) => clearTimeout(timerId));
+      exitAnimationTimersRef.current.clear();
+    },
+    []
+  );
+
   const openItemIsCritical = U(openItem?.severity) === "CRITICAL";
   const chipBaseCls = (selected) => `px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
     selected
@@ -721,6 +953,38 @@ export default function Dashboard() {
         ? "bg-white/85 text-slate-600 border-[#c8dbef] hover:bg-[#eef6ff]"
         : "bg-slate-800 text-slate-300 border-slate-600 hover:bg-slate-700/80"
   }`;
+  const activeFilterCount =
+    (appliedFilters.severity !== "ALL" ? 1 : 0) +
+    (appliedFilters.status !== "ALL" ? 1 : 0) +
+    (appliedFilters.sort !== "TIME" ? 1 : 0);
+  const exitingIncomingCards = useMemo(() => {
+    if (viewMode !== "INCOMING") return [];
+    const activeKeys = new Set(filtered.map((item) => getPatientItemKey(item)).filter(Boolean));
+
+    return Object.entries(exitingPatientById)
+      .filter(([key]) => !activeKeys.has(key))
+      .map(([key, item]) => ({
+        ...item,
+        __isExiting: true,
+        __patientCardKey: key,
+      }));
+  }, [viewMode, filtered, exitingPatientById, getPatientItemKey]);
+
+  const patientCardsToRender = useMemo(() => {
+    if (!showPatientData) return [];
+    if (viewMode !== "INCOMING") return filtered;
+    const mergedCards = [...filtered];
+    const orderedExiting = [...exitingIncomingCards].sort(
+      (a, b) => (a.__exitIndex ?? Number.MAX_SAFE_INTEGER) - (b.__exitIndex ?? Number.MAX_SAFE_INTEGER)
+    );
+
+    orderedExiting.forEach((item) => {
+      const index = Math.max(0, Math.min(item.__exitIndex ?? mergedCards.length, mergedCards.length));
+      mergedCards.splice(index, 0, item);
+    });
+
+    return mergedCards;
+  }, [showPatientData, viewMode, filtered, exitingIncomingCards]);
 
   // Responsive column counts
   const getGridCols = () => {
@@ -1418,54 +1682,110 @@ export default function Dashboard() {
                 isLight ? "border-blue-200 bg-white" : "border-slate-700 bg-slate-800"
               }`}>
                 {/* Header - Responsive */}
-                <div className={`flex flex-col gap-2 sm:gap-3 border-b p-3 sm:p-4 ${
-                  isLight ? "border-blue-200" : "border-slate-700"
+                <div className={`border-b p-3 sm:p-4 ${
+                  isLight
+                    ? "border-blue-200 bg-gradient-to-r from-[#edf6ff] via-[#f7fbff] to-[#e9f3ff]"
+                    : "border-slate-700 bg-gradient-to-r from-slate-900/95 via-slate-800/90 to-slate-900/95"
                 }`}>
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
-                    <div>
-                      <h2 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
-                        {screenSize.isMobile ? (panelTitle.length > 20 ? panelTitle.substring(0, 18) + '...' : panelTitle) : panelTitle}
-                      </h2>
-                    </div>
-
-                    {/* Search and Filters - Responsive */}
-                    <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                      <div className="relative flex-1 sm:min-w-[200px] lg:min-w-[260px]">
-                        <input
-                          className={`hospital-input w-full rounded-lg border px-3 sm:px-4 py-1.5 sm:py-2 pl-8 sm:pl-9 text-xs sm:text-sm outline-none transition-colors ${
-                            isLight
-                              ? "border-blue-200 bg-white text-slate-900 focus:border-blue-300"
-                              : "border-slate-700 bg-slate-900 text-slate-100 focus:border-slate-500"
-                          } ${!showPatientData ? "opacity-50 cursor-not-allowed" : ""}`}
-                          placeholder={screenSize.isMobile ? "Search..." : "Search patients..."}
-                          value={query}
-                          onChange={handleSearchChange}
-                          disabled={!showPatientData}
-                        />
-                        <FilterListIcon sx={{
-                          fontSize: screenSize.isMobile ? 14 : 16,
-                          color: isLight ? "#94a3b8" : "#64748b",
-                          position: "absolute",
-                          left: screenSize.isMobile ? 8 : 10,
-                          top: "50%",
-                          transform: "translateY(-50%)"
-                        }} />
+                  <div
+                    className={`rounded-2xl border px-3 sm:px-4 py-2.5 sm:py-3 backdrop-blur-sm ${
+                      isLight
+                        ? "border-blue-200/85 bg-white/84 shadow-[0_10px_24px_rgba(37,99,235,0.10)]"
+                        : "border-slate-600/80 bg-slate-900/50 shadow-[0_10px_28px_rgba(2,6,23,0.45)]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3 sm:gap-4 flex-nowrap overflow-x-auto">
+                      <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+                        <div className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border ${
+                          isLight
+                            ? "border-blue-200 bg-white text-blue-700 shadow-sm"
+                            : "border-slate-600 bg-slate-800 text-blue-300"
+                        }`}>
+                          <LocalShippingIcon sx={{ fontSize: 17 }} />
+                        </div>
+                        <div className="min-w-0">
+                          <h2 className={`text-sm sm:text-base lg:text-lg font-semibold truncate ${
+                            isLight ? "text-slate-900" : "text-white"
+                          }`}>
+                            {panelTitle}
+                          </h2>
+                          <p className={`hidden sm:block text-[11px] ${
+                            isLight ? "text-slate-600" : "text-slate-300"
+                          }`}>
+                            Live incoming patients
+                          </p>
+                        </div>
                       </div>
 
-                      <button
-                        onClick={() => {
-                          setDraftFilters(appliedFilters);
-                          setShowFilters(true);
-                        }}
-                        className={`hospital-soft-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 sm:gap-2 ${
+                      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                        <div className={`inline-flex items-center gap-2 rounded-xl border px-2.5 sm:px-3 py-1.5 sm:py-2 ${
                           isLight
-                            ? "bg-blue-100 text-slate-600 hover:bg-blue-200"
-                            : "bg-slate-700 text-slate-300 hover:bg-slate-600"
-                        }`}
-                      >
-                        <FilterListIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16 }} />
-                        <span className={screenSize.isMobile ? '' : 'hidden sm:inline'}>Filters</span>
-                      </button>
+                            ? "border-blue-200 bg-blue-50/95 text-slate-800 shadow-[0_8px_16px_rgba(37,99,235,0.15)]"
+                            : "border-slate-600 bg-slate-800 text-slate-100 shadow-[0_8px_16px_rgba(2,6,23,0.45)]"
+                        }`}>
+                          <span className={`inline-flex h-2 w-2 rounded-full animate-pulse ${isLight ? "bg-blue-500" : "bg-sky-400"}`} />
+                          <span className={`text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide ${
+                            isLight ? "text-slate-600" : "text-slate-300"
+                          }`}>
+                            PATIENTS
+                          </span>
+                          <span className={`inline-flex items-center justify-center min-w-[28px] h-6 px-1.5 rounded-lg text-sm sm:text-base font-bold leading-none ${
+                            isLight ? "bg-blue-600 text-white" : "bg-sky-600 text-white"
+                          }`}>
+                            {String(filtered.length).padStart(2, "0")}
+                          </span>
+                        </div>
+
+                        <div className="relative w-[190px] sm:w-[260px] lg:w-[320px]">
+                          <input
+                            className={`hospital-input w-full rounded-xl border px-3 sm:px-4 py-2 sm:py-2.5 pl-9 sm:pl-10 text-xs sm:text-sm outline-none transition-colors ${
+                              isLight
+                                ? "border-blue-200 bg-white text-slate-900 focus:border-blue-300 shadow-[0_4px_12px_rgba(15,23,42,0.06)]"
+                                : "border-slate-700 bg-slate-900 text-slate-100 focus:border-slate-500"
+                            } ${!showPatientData ? "opacity-50 cursor-not-allowed" : ""}`}
+                            placeholder={screenSize.isMobile ? "Search..." : "Search patients..."}
+                            value={query}
+                            onChange={handleSearchChange}
+                            disabled={!showPatientData}
+                          />
+                          <SearchRoundedIcon sx={{
+                            fontSize: screenSize.isMobile ? 14 : 16,
+                            color: isLight ? "#64748b" : "#94a3b8",
+                            position: "absolute",
+                            left: screenSize.isMobile ? 10 : 12,
+                            top: "50%",
+                            transform: "translateY(-50%)"
+                          }} />
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            setDraftFilters(appliedFilters);
+                            setShowFilters(true);
+                          }}
+                          className={`hospital-soft-btn px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5 sm:gap-2 ${
+                            activeFilterCount > 0
+                              ? "bg-blue-600 text-white hover:bg-blue-700 shadow-[0_8px_16px_rgba(37,99,235,0.30)]"
+                              : isLight
+                                ? "bg-blue-100 text-slate-700 hover:bg-blue-200"
+                                : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                          }`}
+                        >
+                          <FilterListIcon sx={{ fontSize: screenSize.isMobile ? 14 : 16 }} />
+                          <span>Filters</span>
+                          {activeFilterCount > 0 && (
+                            <span
+                              className={`inline-flex h-5 min-w-[22px] items-center justify-center rounded-full px-1 text-[10px] font-bold ring-1 shadow-sm ${
+                                isLight
+                                  ? "bg-white text-blue-700 ring-blue-100"
+                                  : "bg-white text-sky-700 ring-slate-200"
+                              }`}
+                            >
+                              {activeFilterCount}
+                            </span>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1480,82 +1800,158 @@ export default function Dashboard() {
                         }`} />
                       ))}
                     </div>
-                  ) : filtered.length === 0 ? (
-                    <div className={`rounded-lg border-2 border-dashed p-4 sm:p-8 text-center ${
-                      isLight ? "border-blue-300 bg-blue-50" : "border-slate-700 bg-slate-900/50"
+                  ) : patientCardsToRender.length === 0 ? (
+                    <div className={`relative overflow-hidden rounded-2xl border p-6 sm:p-10 text-center ${
+                      isLight
+                        ? "border-blue-300/80 bg-gradient-to-br from-[#f4f8ff] via-[#edf5ff] to-[#e9f2ff] shadow-[0_14px_32px_rgba(37,99,235,0.12)]"
+                        : "border-slate-700 bg-gradient-to-br from-slate-900/75 via-slate-800/70 to-slate-900/85 shadow-[0_14px_32px_rgba(2,6,23,0.45)]"
                     }`}>
-                      <ErrorIcon sx={{ fontSize: screenSize.isMobile ? 32 : 40, opacity: 0.3, mb: 1 }} />
-                      <p className={`text-sm sm:text-base font-medium ${
-                        isLight ? "text-slate-600" : "text-slate-400"
-                      }`}>No patients found</p>
-                      <p className={`mt-1 sm:mt-2 text-xs sm:text-sm ${
-                        isLight ? "text-slate-500" : "text-slate-500"
-                      }`}>Try adjusting your search or filters</p>
+                      <span className={`pointer-events-none absolute -left-16 -top-16 h-44 w-44 rounded-full blur-3xl ${
+                        isLight ? "bg-blue-200/65" : "bg-blue-500/20"
+                      }`} />
+                      <span className={`pointer-events-none absolute -bottom-16 -right-16 h-44 w-44 rounded-full blur-3xl ${
+                        isLight ? "bg-cyan-200/60" : "bg-cyan-500/15"
+                      }`} />
+
+                      <div className="relative">
+                        <div className={`mx-auto mb-4 inline-flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-[22px] border backdrop-blur-sm ${
+                          isLight
+                            ? "border-blue-200 bg-white/90 text-blue-700 shadow-[0_14px_30px_rgba(37,99,235,0.22)]"
+                            : "border-slate-600 bg-slate-800/90 text-blue-300 shadow-[0_14px_30px_rgba(2,6,23,0.55)]"
+                        }`}>
+                          <span className={`absolute inset-0 rounded-[22px] ${isLight ? "bg-blue-100/35" : "bg-sky-500/10"} animate-pulse`} />
+                          <ErrorIcon sx={{ fontSize: screenSize.isMobile ? 32 : 40, opacity: 0.95, position: "relative", zIndex: 1 }} />
+                        </div>
+
+                        <p className={`text-lg sm:text-xl font-semibold tracking-[0.01em] ${
+                          isLight ? "text-slate-800" : "text-slate-100"
+                        }`}>
+                          No patients found
+                        </p>
+
+                        <div className="mt-4 flex items-center justify-center gap-2">
+                          <span className={`h-1.5 w-16 rounded-full ${isLight ? "bg-blue-300/80" : "bg-sky-500/40"}`} />
+                          <span className={`h-1.5 w-7 rounded-full ${isLight ? "bg-cyan-300/80" : "bg-cyan-400/40"}`} />
+                          <span className={`h-1.5 w-16 rounded-full ${isLight ? "bg-blue-300/80" : "bg-sky-500/40"}`} />
+                        </div>
+                      </div>
                     </div>
                   ) : (
                     <div className="space-y-2 sm:space-y-3">
-                      {filtered.map((x, idx) => {
+                      {patientCardsToRender.map((x) => {
+                        const isExiting = Boolean(x.__isExiting);
+                        const patientCardKey = x.__patientCardKey || getPatientItemKey(x);
+                        const isIncomingNow = incomingPatientIds.includes(patientCardKey);
                         const isCritical = U(x.severity) === "CRITICAL";
-                        const status = getDisplayStatus(x);
+                        const status = isExiting ? "PATIENT_ADMITTED" : getDisplayStatus(x);
+                        const normalizedStatus = normalizePatientStatus(status);
+                        const statusStep = getStatusFlowIndex(normalizedStatus);
+                        const statusProgress = ((statusStep + 1) / STATUS_FLOW_STEPS.length) * 100;
+                        const statusFlowGradient = isCritical
+                          ? isLight
+                            ? "linear-gradient(90deg, #fb7185 0%, #f43f5e 52%, #be123c 100%)"
+                            : "linear-gradient(90deg, #fb7185 0%, #f43f5e 55%, #9f1239 100%)"
+                          : isLight
+                            ? "linear-gradient(90deg, #34d399 0%, #10b981 50%, #047857 100%)"
+                            : "linear-gradient(90deg, #34d399 0%, #10b981 55%, #059669 100%)";
+                        const statusFlowGlow = isCritical
+                          ? isLight
+                            ? "rgba(244, 63, 94, 0.42)"
+                            : "rgba(244, 63, 94, 0.50)"
+                          : isLight
+                            ? "rgba(16, 185, 129, 0.38)"
+                            : "rgba(16, 185, 129, 0.48)";
                         const patientName = x.patientName || x.name || "Unknown Patient";
                         const vehicleNumber = x.vehicleNumber || x.vehicle || "N/A";
                         const driverName = x.driverName || "N/A";
                         const eta = fmtEta(x.etaSec);
+                        const hasStatusTransition = Boolean(statusTransitionById[patientCardKey]);
 
                         return (
                           <div
-                            key={x.id}
-                            className={`group relative patient-card ${isCritical ? "patient-card-critical" : "patient-card-normal"} rounded-lg border p-3 sm:p-4 transition-all hover:shadow-md cursor-pointer ${
+                            key={patientCardKey}
+                            className={`group relative patient-card ${isIncomingNow ? "patient-card-incoming" : ""} ${hasStatusTransition ? "patient-card-status-updated" : ""} ${isExiting ? "patient-card-exiting pointer-events-none" : "cursor-pointer"} ${isCritical ? "patient-card-critical" : "patient-card-normal"} rounded-lg border p-3 sm:p-4 transition-all hover:shadow-md ${
                               isCritical
                                 ? isLight
-                                  ? "bg-gradient-to-r from-red-100/60 to-rose-100/40 border-red-200 hover:border-red-300"
-                                  : "bg-gradient-to-r from-red-900/35 to-rose-900/25 border-red-700 hover:border-red-600"
+                                  ? "bg-gradient-to-r from-[#fff6f8] via-[#fff1f4] to-[#ffeaf0] border-[#f5c2cf] hover:border-[#e79aae]"
+                                  : "bg-gradient-to-r from-[#431826] via-[#4a1a2b] to-[#552035] border-[#8a3d58] hover:border-[#b05577]"
                                 : isLight
-                                  ? "bg-gradient-to-r from-green-100/60 to-emerald-100/40 border-green-200 hover:border-green-300"
-                                  : "bg-gradient-to-r from-emerald-900/35 to-green-900/25 border-emerald-700 hover:border-emerald-600"
+                                  ? "bg-gradient-to-r from-[#f4fdf8] via-[#effcf6] to-[#e7f8f1] border-[#bde5d1] hover:border-[#8fd0b2]"
+                                  : "bg-gradient-to-r from-[#163b30] via-[#194438] to-[#1f4f41] border-[#2f7b63] hover:border-[#3e9b7c]"
                             }`}
                           >
-                            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 sm:gap-3">
+                            {isIncomingNow && <span className="patient-arrival-halo" aria-hidden="true" />}
+                            <div className="patient-card-shell flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
                               {/* Patient Info */}
-                              <div className="flex-1 min-w-0">
-                                <div className="flex flex-wrap items-center gap-1 sm:gap-2 mb-1 sm:mb-2">
-                                  <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium ${
-                                    isCritical
-                                      ? "bg-red-100 text-red-700"
-                                      : "bg-green-100 text-green-700"
+                              <div className="patient-card-info flex-1 min-w-0">
+                                <div className="patient-card-top flex flex-wrap items-center gap-1.5 sm:gap-2.5 mb-2">
+                                  <span className={`status-chip px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold ${isCritical ? "status-chip-critical" : "status-chip-normal"} ${hasStatusTransition ? "status-chip-updated" : ""} ${
+                                    normalizedStatus === "PATIENT_ADMITTED"
+                                      ? "status-chip-admitted"
+                                      : normalizedStatus === "REACHED_HOSPITAL"
+                                        ? "status-chip-reached"
+                                        : normalizedStatus === "ON_THE_WAY"
+                                          ? "status-chip-way"
+                                          : "status-chip-onboard"
                                   }`}>
                                     {prettyStatus(status)}
                                   </span>
+                                  {isIncomingNow && (
+                                    <span className={`patient-arrival-pill px-2.5 sm:px-3 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold ${
+                                      isLight
+                                        ? "bg-blue-600 text-white border-blue-500"
+                                        : "bg-sky-500 text-slate-950 border-sky-400"
+                                    }`}>
+                                      <span className="arrival-live-dot" />
+                                      New Arrival
+                                    </span>
+                                  )}
                                   {typeof x.distanceKm === "number" && (
-                                    <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-slate-100 text-slate-700">
+                                    <span className={`patient-top-pill px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium ${
+                                      isLight ? "bg-slate-100 text-slate-700" : "bg-slate-700/70 text-slate-100"
+                                    }`}>
                                       <LocationOnIcon sx={{ fontSize: screenSize.isMobile ? 10 : 12, mr: 0.2 }} />
                                       {x.distanceKm.toFixed(1)} km
                                     </span>
                                   )}
                                   {eta && !screenSize.isMobile && (
-                                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                                    <span className={`patient-top-pill px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                                      isLight ? "bg-slate-100 text-slate-700" : "bg-slate-700/70 text-slate-100"
+                                    }`}>
                                       <AccessTimeIcon sx={{ fontSize: 12, mr: 0.3 }} />
                                       ETA {eta}
                                     </span>
                                   )}
                                 </div>
+                                <div className="mb-2">
+                                  <div className={`status-flow-track ${hasStatusTransition ? "status-flow-track-updated" : ""}`}>
+                                    <span
+                                      className="status-flow-fill"
+                                      style={{
+                                        width: `${statusProgress}%`,
+                                        background: statusFlowGradient,
+                                        boxShadow: `0 0 14px ${statusFlowGlow}`,
+                                      }}
+                                    />
+                                  </div>
+                                </div>
 
-                                <h3 className={`text-sm sm:text-base font-semibold truncate ${
+                                <h3 className={`patient-title text-base sm:text-lg font-semibold truncate ${
                                   isLight ? "text-slate-900" : "text-white"
                                 }`}>
                                   {patientName}
                                 </h3>
 
-                                <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1 sm:mt-2">
-                                  <div className="flex items-center gap-0.5 sm:gap-1">
+                                <div className="patient-meta-row flex flex-wrap items-center gap-2.5 sm:gap-4 mt-1.5 sm:mt-2">
+                                  <div className="patient-meta-item flex items-center gap-0.5 sm:gap-1.5">
                                     <LocalShippingIcon sx={{ fontSize: screenSize.isMobile ? 10 : 12, color: isLight ? "#64748b" : "#94a3b8" }} />
-                                    <span className={`text-[10px] sm:text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                                    <span className={`patient-meta-value text-[11px] sm:text-xs ${isLight ? "text-slate-600" : "text-slate-300"}`}>
                                       {screenSize.isMobile ? vehicleNumber.substring(0, 6) + (vehicleNumber.length > 6 ? '...' : '') : vehicleNumber}
                                     </span>
                                   </div>
-                                  <div className="flex items-center gap-0.5 sm:gap-1">
+                                  <div className="patient-meta-item flex items-center gap-0.5 sm:gap-1.5">
                                     <PersonIcon sx={{ fontSize: screenSize.isMobile ? 10 : 12, color: isLight ? "#64748b" : "#94a3b8" }} />
-                                    <span className={`text-[10px] sm:text-xs ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                                    <span className={`patient-meta-value text-[11px] sm:text-xs ${isLight ? "text-slate-600" : "text-slate-300"}`}>
                                       {screenSize.isMobile ? driverName.substring(0, 6) + (driverName.length > 6 ? '...' : '') : driverName}
                                     </span>
                                   </div>
@@ -1563,9 +1959,9 @@ export default function Dashboard() {
                               </div>
 
                               {/* Actions - Responsive */}
-                              <div className="flex items-center gap-1 sm:gap-2 flex-wrap justify-end mt-2 sm:mt-0">
+                              <div className="patient-card-actions flex items-center gap-1.5 sm:gap-2.5 flex-wrap justify-end mt-1 sm:mt-0">
                                 <button
-                                  className={`btn-glow btn-glow-amber px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
+                                  className={`btn-glow btn-glow-amber px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
                                     isLight
                                       ? "bg-amber-200 text-slate-900 hover:bg-amber-300"
                                       : "bg-amber-300 text-slate-900 hover:bg-amber-400"
@@ -1577,7 +1973,7 @@ export default function Dashboard() {
 
                                 {status === "ON_WAY" && viewMode !== "ADMITTED" && (
                                   <button
-                                    className={`btn-glow btn-glow-rose px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
+                                    className={`btn-glow btn-glow-rose px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
                                       isLight
                                         ? "bg-rose-200 text-slate-900 hover:bg-rose-300"
                                         : "bg-rose-300 text-slate-900 hover:bg-rose-400"
@@ -1590,20 +1986,20 @@ export default function Dashboard() {
 
                                 {viewMode === "ADMITTED" ? (
                                   <button
-                                    className="hospital-primary-btn px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium bg-amber-500 text-white hover:bg-amber-600 transition-colors disabled:opacity-50"
+                                    className="hospital-primary-btn px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-500 text-white hover:bg-amber-600 transition-colors disabled:opacity-50"
                                     onClick={(e) => { e.stopPropagation(); askDischargeConfirmation(x); }}
                                     disabled={dischargeBusyId === x.patientId}
                                   >
                                     {dischargeBusyId === x.patientId ? "..." : screenSize.isMobile ? 'DC' : 'Discharge'}
                                   </button>
                                 ) : viewMode === "DISCHARGED" ? (
-                                  <span className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium bg-emerald-100 text-emerald-700">
+                                  <span className="patient-action-chip px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-semibold bg-emerald-100 text-emerald-700">
                                     <CheckCircleIcon sx={{ fontSize: screenSize.isMobile ? 12 : 14, mr: 0.2 }} />
                                     {screenSize.isMobile ? 'Done' : 'Done'}
                                   </span>
                                 ) : viewMode === "ARRIVED" ? (
                                   <button
-                                    className="btn-glow btn-glow-green px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium bg-green-500 text-white hover:bg-green-600 transition-colors"
+                                    className="btn-glow btn-glow-green px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-semibold bg-green-500 text-white hover:bg-green-600 transition-colors"
                                     onClick={(e) => { e.stopPropagation(); onStartAdmission(x); }}
                                   >
                                     {screenSize.isMobile ? 'Admit' : 'Admit'}
@@ -2363,6 +2759,144 @@ export default function Dashboard() {
           }
         }
 
+        @keyframes patientIncomingIn {
+          0% {
+            opacity: 0;
+            transform: translateY(14px) scale(0.975);
+            filter: saturate(0.95);
+          }
+          55% {
+            opacity: 1;
+            transform: translateY(-2px) scale(1.01);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: saturate(1);
+          }
+        }
+
+        @keyframes patientIncomingGlow {
+          0% {
+            box-shadow:
+              0 0 0 0 rgba(37, 99, 235, 0.30),
+              0 0 0 1px rgba(255, 255, 255, 0.10) inset;
+          }
+          45% {
+            box-shadow:
+              0 0 0 10px rgba(37, 99, 235, 0),
+              0 18px 36px rgba(15, 23, 42, 0.14),
+              0 0 26px var(--card-glow);
+          }
+          100% {
+            box-shadow:
+              0 10px 24px rgba(15, 23, 42, 0.10),
+              0 0 18px var(--card-glow);
+          }
+        }
+
+        @keyframes arrivalPillBlink {
+          0% {
+            transform: translateY(0);
+            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.34);
+          }
+          50% {
+            transform: translateY(-1px);
+            box-shadow: 0 0 0 6px rgba(59, 130, 246, 0);
+          }
+          100% {
+            transform: translateY(0);
+            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+          }
+        }
+
+        @keyframes arrivalDotPulse {
+          0% {
+            transform: scale(0.92);
+            opacity: 0.75;
+          }
+          100% {
+            transform: scale(1.08);
+            opacity: 1;
+          }
+        }
+
+        @keyframes arrivalHaloSpin {
+          0% {
+            transform: rotate(0deg) scale(0.98);
+          }
+          100% {
+            transform: rotate(360deg) scale(1.03);
+          }
+        }
+
+        @keyframes patientCardExitRight {
+          0% {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+            filter: saturate(1);
+          }
+          55% {
+            opacity: 0.78;
+            transform: translateX(34%) scale(0.99);
+          }
+          100% {
+            opacity: 0;
+            transform: translateX(115%) scale(0.96);
+            filter: saturate(0.86);
+          }
+        }
+
+        @keyframes statusCardPulse {
+          0% {
+            transform: translateY(0) scale(1);
+            box-shadow:
+              0 0 0 0 rgba(37, 99, 235, 0),
+              0 8px 18px rgba(15, 23, 42, 0.08);
+          }
+          40% {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow:
+              0 0 0 8px rgba(37, 99, 235, 0.14),
+              0 16px 30px rgba(15, 23, 42, 0.16);
+          }
+          100% {
+            transform: translateY(0) scale(1);
+            box-shadow:
+              0 10px 22px rgba(15, 23, 42, 0.10),
+              0 0 18px var(--card-glow);
+          }
+        }
+
+        @keyframes statusChipPop {
+          0% {
+            transform: scale(0.92);
+            filter: saturate(0.9);
+          }
+          50% {
+            transform: scale(1.06);
+            filter: saturate(1.08);
+          }
+          100% {
+            transform: scale(1);
+            filter: saturate(1);
+          }
+        }
+
+        @keyframes statusTrackSweep {
+          0% {
+            transform: translateX(-120%);
+            opacity: 0.15;
+          }
+          55% {
+            opacity: 0.85;
+          }
+          100% {
+            transform: translateX(130%);
+            opacity: 0;
+          }
+        }
+
         .patient-card {
           overflow: hidden;
           isolation: isolate;
@@ -2376,6 +2910,58 @@ export default function Dashboard() {
         .patient-card > * {
           position: relative;
           z-index: 1;
+        }
+
+        .patient-card-shell {
+          align-items: stretch;
+        }
+
+        .patient-card-info {
+          min-width: 0;
+        }
+
+        .patient-card-top {
+          align-items: center;
+        }
+
+        .patient-top-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 2px;
+          letter-spacing: 0.01em;
+          border: 1px solid ${isLight ? "rgba(148, 163, 184, 0.34)" : "rgba(148, 163, 184, 0.28)"};
+        }
+
+        .patient-title {
+          letter-spacing: 0.01em;
+          line-height: 1.25;
+          text-shadow: ${isLight ? "0 1px 0 rgba(255, 255, 255, 0.55)" : "0 1px 0 rgba(15, 23, 42, 0.65)"};
+        }
+
+        .patient-meta-row {
+          font-variant-numeric: tabular-nums;
+        }
+
+        .patient-meta-item {
+          padding: 2px 0;
+        }
+
+        .patient-meta-value {
+          font-weight: 600;
+          letter-spacing: 0.01em;
+        }
+
+        .patient-card-actions {
+          align-self: center;
+        }
+
+        .patient-card-actions .btn-glow,
+        .patient-action-chip {
+          letter-spacing: 0.02em;
+          min-height: 34px;
+          min-width: 96px;
+          justify-content: center;
+          box-shadow: 0 7px 16px rgba(15, 23, 42, 0.16);
         }
 
         .patient-card::before {
@@ -2408,16 +2994,163 @@ export default function Dashboard() {
           opacity: 0.9;
           background:
             radial-gradient(80% 120% at 10% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 62%),
-            radial-gradient(70% 90% at 90% 100%, var(--card-glow), rgba(255, 255, 255, 0) 65%);
-          filter: blur(12px);
+            radial-gradient(72% 98% at 92% 102%, var(--card-soft), rgba(255, 255, 255, 0) 68%),
+            linear-gradient(90deg, rgba(255, 255, 255, 0), var(--card-edge), rgba(255, 255, 255, 0));
+          filter: blur(11px);
+        }
+
+        .patient-arrival-halo {
+          position: absolute;
+          inset: -24px;
+          z-index: 0;
+          pointer-events: none;
+          opacity: 0.55;
+          background:
+            radial-gradient(42% 48% at 20% 18%, rgba(56, 189, 248, 0.34), rgba(56, 189, 248, 0)),
+            radial-gradient(46% 52% at 78% 84%, rgba(59, 130, 246, 0.30), rgba(59, 130, 246, 0));
+          filter: blur(24px);
+          animation: arrivalHaloSpin 5.6s linear infinite;
         }
 
         .patient-card-critical {
-          --card-glow: ${isLight ? "rgba(244, 63, 94, 0.30)" : "rgba(244, 63, 94, 0.45)"};
+          --card-glow: ${isLight ? "rgba(225, 29, 72, 0.24)" : "rgba(244, 63, 94, 0.34)"};
+          --card-soft: ${isLight ? "rgba(251, 113, 133, 0.26)" : "rgba(251, 113, 133, 0.20)"};
+          --card-edge: ${isLight ? "rgba(244, 63, 94, 0.16)" : "rgba(251, 113, 133, 0.14)"};
         }
 
         .patient-card-normal {
-          --card-glow: ${isLight ? "rgba(34, 197, 94, 0.26)" : "rgba(34, 197, 94, 0.40)"};
+          --card-glow: ${isLight ? "rgba(5, 150, 105, 0.22)" : "rgba(16, 185, 129, 0.34)"};
+          --card-soft: ${isLight ? "rgba(16, 185, 129, 0.24)" : "rgba(16, 185, 129, 0.20)"};
+          --card-edge: ${isLight ? "rgba(5, 150, 105, 0.14)" : "rgba(52, 211, 153, 0.14)"};
+        }
+
+        .patient-card-incoming {
+          animation:
+            patientIncomingIn 520ms cubic-bezier(0.22, 1, 0.36, 1),
+            patientIncomingGlow 1700ms ease-out;
+          will-change: transform, opacity, box-shadow, filter;
+          border-color: ${isLight ? "rgba(59, 130, 246, 0.52)" : "rgba(56, 189, 248, 0.58)"};
+          box-shadow:
+            0 20px 36px rgba(15, 23, 42, 0.14),
+            0 0 0 1px ${isLight ? "rgba(147, 197, 253, 0.62)" : "rgba(125, 211, 252, 0.55)"} inset,
+            0 0 34px ${isLight ? "rgba(59, 130, 246, 0.26)" : "rgba(56, 189, 248, 0.34)"};
+        }
+
+        .patient-card-incoming::before {
+          opacity: 0.88;
+          animation: cardSheen 950ms ease both;
+        }
+
+        .patient-card-incoming .status-chip {
+          box-shadow: 0 0 0 2px ${isLight ? "rgba(147, 197, 253, 0.36)" : "rgba(125, 211, 252, 0.30)"};
+        }
+
+        .patient-card-status-updated {
+          animation: statusCardPulse 850ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .patient-card-exiting {
+          animation: patientCardExitRight 720ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+          will-change: transform, opacity, filter;
+        }
+
+        .patient-card-exiting::before {
+          animation: none;
+          opacity: 0;
+        }
+
+        .status-chip {
+          border: 1px solid transparent;
+          transition: transform 220ms ease, box-shadow 220ms ease;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .status-chip-critical {
+          background: ${isLight
+            ? "linear-gradient(110deg, #ffe5eb 0%, #ffd6df 100%)"
+            : "linear-gradient(110deg, rgba(225, 29, 72, 0.42) 0%, rgba(159, 18, 57, 0.46) 100%)"};
+          color: ${isLight ? "#9f1239" : "#ffe4ea"};
+          border-color: ${isLight ? "rgba(244, 63, 94, 0.28)" : "rgba(251, 113, 133, 0.40)"};
+        }
+
+        .status-chip-normal {
+          background: ${isLight
+            ? "linear-gradient(110deg, #dcfce7 0%, #c7f5dd 100%)"
+            : "linear-gradient(110deg, rgba(6, 95, 70, 0.55) 0%, rgba(4, 120, 87, 0.52) 100%)"};
+          color: ${isLight ? "#065f46" : "#dcfce7"};
+          border-color: ${isLight ? "rgba(16, 185, 129, 0.26)" : "rgba(52, 211, 153, 0.36)"};
+        }
+
+        .patient-arrival-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          border-width: 1px;
+          border-style: solid;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          animation: arrivalPillBlink 1.6s ease-in-out infinite;
+        }
+
+        .arrival-live-dot {
+          display: inline-block;
+          width: 7px;
+          height: 7px;
+          border-radius: 999px;
+          background: currentColor;
+          box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.32);
+          animation: arrivalDotPulse 850ms ease-in-out infinite alternate;
+        }
+
+        .status-chip-updated {
+          animation: statusChipPop 720ms cubic-bezier(0.22, 1, 0.36, 1);
+          box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.24);
+        }
+
+        .status-chip-onboard {
+          border-color: ${isLight ? "rgba(59, 130, 246, 0.36)" : "rgba(125, 211, 252, 0.45)"};
+        }
+
+        .status-chip-way {
+          border-color: ${isLight ? "rgba(245, 158, 11, 0.45)" : "rgba(251, 191, 36, 0.50)"};
+        }
+
+        .status-chip-reached {
+          border-color: ${isLight ? "rgba(16, 185, 129, 0.45)" : "rgba(52, 211, 153, 0.50)"};
+        }
+
+        .status-chip-admitted {
+          border-color: ${isLight ? "rgba(79, 70, 229, 0.45)" : "rgba(129, 140, 248, 0.55)"};
+        }
+
+        .status-flow-track {
+          position: relative;
+          height: 6px;
+          width: 100%;
+          border-radius: 999px;
+          overflow: hidden;
+          background: ${isLight ? "rgba(148, 163, 184, 0.28)" : "rgba(71, 85, 105, 0.60)"};
+          box-shadow: inset 0 0 0 1px ${isLight ? "rgba(148, 163, 184, 0.18)" : "rgba(148, 163, 184, 0.20)"};
+        }
+
+        .status-flow-fill {
+          display: block;
+          height: 100%;
+          border-radius: 999px;
+          background: linear-gradient(90deg, #38bdf8 0%, #3b82f6 45%, #14b8a6 100%);
+          box-shadow: 0 0 12px rgba(56, 189, 248, 0.40);
+          transition: width 560ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .status-flow-track-updated::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.82) 48%, rgba(255, 255, 255, 0) 100%);
+          animation: statusTrackSweep 940ms ease;
+          pointer-events: none;
         }
 
         .patient-card:hover {
@@ -2452,12 +3185,35 @@ export default function Dashboard() {
           .patient-card {
             transition: none;
           }
+          .patient-card-incoming {
+            animation: none;
+          }
+          .patient-arrival-halo,
+          .patient-arrival-pill,
+          .arrival-live-dot {
+            animation: none;
+          }
+          .patient-card-exiting {
+            animation: none;
+            opacity: 0;
+          }
+          .patient-card-status-updated,
+          .status-chip-updated,
+          .status-flow-track-updated::after {
+            animation: none;
+          }
+          .status-flow-fill,
+          .status-chip {
+            transition: none;
+          }
           .patient-card:hover,
           .patient-card:active {
             transform: none;
           }
+          .patient-card-incoming::before,
           .patient-card:hover::before {
             animation: none;
+            opacity: 0;
           }
         }
 
@@ -2482,6 +3238,12 @@ export default function Dashboard() {
 
         /* Responsive text adjustments */
         @media (max-width: 640px) {
+          .patient-card-actions .btn-glow,
+          .patient-action-chip {
+            min-width: 82px;
+            min-height: 32px;
+            letter-spacing: 0.01em;
+          }
           .text-xs {
             font-size: 0.7rem;
           }
