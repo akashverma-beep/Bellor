@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:ambulance_app/localization/language_controller.dart';
 import 'package:ambulance_app/localization/language_scope.dart';
 import 'package:ambulance_app/theme/theme_scope.dart';
+import 'package:ambulance_app/utils/role_formatter.dart';
 import 'package:ambulance_app/widgets/app_text.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -49,7 +50,6 @@ class _HomeScreenState extends State<HomeScreen>
   bool _isLoggedIn = false;
   String _loggedInUserName = '';
   String _loggedInRole = '';
-  String _loggedInUserId = '';
   String _loggedInUserPhone = '';
 
   // BELLOR Theme Colors
@@ -166,9 +166,6 @@ class _HomeScreenState extends State<HomeScreen>
     _startAutoSlide();
     _startSupportEmailAutoSlide();
     _startHelplineAutoSlide();
-
-    // Hide system UI overlays (optional)
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
   @override
@@ -263,7 +260,6 @@ class _HomeScreenState extends State<HomeScreen>
     final token = await AuthApi.getToken();
     final role = await AuthApi.getRole();
     final userName = await AuthApi.getUserName();
-    final userId = await AuthApi.getUserId();
     final userPhone = await AuthApi.getUserPhone();
 
     if (!mounted) {
@@ -274,7 +270,6 @@ class _HomeScreenState extends State<HomeScreen>
       _isLoggedIn = token != null && token.isNotEmpty;
       _loggedInRole = role ?? '';
       _loggedInUserName = userName ?? '';
-      _loggedInUserId = userId ?? '';
       _loggedInUserPhone = userPhone ?? '';
     });
   }
@@ -359,8 +354,10 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _screenBg,
+      // Prevent bottom nav from being pushed up by keyboard
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
-        bottom: false, // Don't add bottom padding to body
+        bottom: false,
         child: _selectedIndex == 0
             ? _buildHomeScreen()
             : _buildPlaceholderScreen(),
@@ -370,6 +367,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildHomeScreen() {
+    final bottomPad = MediaQuery.of(context).padding.bottom;
     return DefaultTextStyle.merge(
       style: _homeHindiTextDefaults(),
       child: Stack(
@@ -397,9 +395,11 @@ class _HomeScreenState extends State<HomeScreen>
                 // Health Calendar Section
                 _buildCalendarSection(),
 
-                const SizedBox(
-                  height: 20,
-                ), // Reduced space for bottom navigation
+                // Responsive bottom spacing so content is never hidden
+                // behind the floating bottom nav bar
+                SizedBox(
+                  height: 24 + bottomPad,
+                ),
               ],
             ),
           ),
@@ -519,8 +519,12 @@ class _HomeScreenState extends State<HomeScreen>
         _buildBackground(),
         Positioned.fill(
           child: SafeArea(
+            bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+              padding: EdgeInsets.fromLTRB(
+                14, 14, 14,
+                10 + MediaQuery.of(context).padding.bottom,
+              ),
               child: Container(
                 width: double.infinity,
                 height: double.infinity,
@@ -905,13 +909,14 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildSettingsScreen() {
+    final bottomPad = MediaQuery.of(context).padding.bottom;
     return DefaultTextStyle.merge(
       style: _homeHindiTextDefaults(),
       child: Stack(
         children: [
           _buildBackground(),
           SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            padding: EdgeInsets.fromLTRB(20, 20, 20, 24 + bottomPad),
             physics: const BouncingScrollPhysics(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -928,13 +933,14 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildAccountScreen() {
+    final bottomPad = MediaQuery.of(context).padding.bottom;
     return DefaultTextStyle.merge(
       style: _homeHindiTextDefaults(),
       child: Stack(
         children: [
           _buildBackground(),
           SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            padding: EdgeInsets.fromLTRB(20, 20, 20, 24 + bottomPad),
             physics: const BouncingScrollPhysics(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -961,7 +967,7 @@ class _HomeScreenState extends State<HomeScreen>
         : _loggedInUserName;
     final String role = _loggedInRole.isEmpty
         ? _text(en: 'Guest', hi: 'अतिथि')
-        : _loggedInRole;
+        : formatRole(_loggedInRole);
 
     return Container(
       width: double.infinity,
@@ -1067,12 +1073,7 @@ class _HomeScreenState extends State<HomeScreen>
           _buildAccountFieldTile(
             icon: Icons.verified_user_outlined,
             label: _text(en: 'Role', hi: 'भूमिका'),
-            value: _loggedInRole.isEmpty ? '-' : _loggedInRole,
-          ),
-          _buildAccountFieldTile(
-            icon: Icons.fingerprint_outlined,
-            label: _text(en: 'User ID', hi: 'यूज़र आईडी'),
-            value: _loggedInUserId.isEmpty ? '-' : _loggedInUserId,
+            value: _loggedInRole.isEmpty ? '-' : formatRole(_loggedInRole),
             showDivider: false,
           ),
         ],
@@ -1387,7 +1388,6 @@ class _HomeScreenState extends State<HomeScreen>
         _isLoggedIn = false;
         _loggedInRole = '';
         _loggedInUserName = '';
-        _loggedInUserId = '';
         _loggedInUserPhone = '';
         _selectedIndex = 0;
       });
@@ -2737,12 +2737,28 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildBottomNavigationBar() {
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.only(bottom: 10), // Minimum bottom padding
+    final double bottomInset = MediaQuery.of(context).padding.bottom;
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final double screenHeight = MediaQuery.of(context).size.height;
+    // Responsive nav bar height: scale down for very small screens
+    final double navHeight = screenHeight < 600 ? 60 : 68;
+    // Responsive horizontal margin: narrower on small phones
+    final double hMargin = screenWidth < 360 ? 10 : 14;
+    // Bottom margin adapts to gesture-nav vs classic 3-button nav
+    // If bottomInset > 0 the phone uses gesture navigation / has a chin
+
+    return Container(
+      // Transparent background behind the pill so the scaffold fills edge-to-edge
+      color: Colors.transparent,
+      padding: EdgeInsets.only(
+        left: hMargin,
+        right: hMargin,
+        top: 6,
+        // Always respect the system gesture area / home indicator
+        bottom: bottomInset > 0 ? bottomInset : 8,
+      ),
       child: Container(
-        height: 72, // Optimal height for navigation bar
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        height: navHeight,
         decoration: BoxDecoration(
           color: _navBg,
           borderRadius: BorderRadius.circular(20),
@@ -2771,14 +2787,16 @@ class _HomeScreenState extends State<HomeScreen>
               icon: Icons.home_rounded,
               label: _text(en: 'Home', hi: 'होम'),
               isSelected: _selectedIndex == 0,
+              navHeight: navHeight,
             ),
 
-            // Account Button
+            // Info Button
             _buildBottomNavItem(
               index: 1,
               icon: Icons.info_rounded,
               label: _text(en: 'Info', hi: 'जानकारी'),
               isSelected: _selectedIndex == 1,
+              navHeight: navHeight,
             ),
 
             // Account Button
@@ -2787,6 +2805,7 @@ class _HomeScreenState extends State<HomeScreen>
               icon: Icons.person_rounded,
               label: _text(en: 'Account', hi: 'खाता'),
               isSelected: _selectedIndex == 2,
+              navHeight: navHeight,
             ),
 
             // Settings Button
@@ -2795,6 +2814,7 @@ class _HomeScreenState extends State<HomeScreen>
               icon: Icons.settings_rounded,
               label: _text(en: 'Settings', hi: 'सेटिंग्स'),
               isSelected: _selectedIndex == 3,
+              navHeight: navHeight,
             ),
           ],
         ),
@@ -2807,12 +2827,21 @@ class _HomeScreenState extends State<HomeScreen>
     required IconData icon,
     required String label,
     required bool isSelected,
+    required double navHeight,
   }) {
+    final double screenHeight = MediaQuery.of(context).size.height;
+    final bool isCompact = screenHeight < 600;
+    final double iconBoxSelected = isCompact ? 36 : 40;
+    final double iconBoxNormal = isCompact ? 30 : 34;
+    final double iconSizeSelected = isCompact ? 20 : 22;
+    final double iconSizeNormal = isCompact ? 18 : 20;
+
     return Expanded(
       child: GestureDetector(
         onTap: () => _onItemTapped(index),
-        child: Container(
-          color: Colors.transparent,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          height: navHeight,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
@@ -2821,8 +2850,8 @@ class _HomeScreenState extends State<HomeScreen>
               AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeInOut,
-                width: isSelected ? 44 : 36,
-                height: isSelected ? 44 : 36,
+                width: isSelected ? iconBoxSelected : iconBoxNormal,
+                height: isSelected ? iconBoxSelected : iconBoxNormal,
                 decoration: BoxDecoration(
                   gradient: isSelected
                       ? LinearGradient(
@@ -2833,7 +2862,7 @@ class _HomeScreenState extends State<HomeScreen>
                             _secondaryBlue.withValues(alpha: 0.6),
                           ],
                         )
-                      : LinearGradient(
+                      : const LinearGradient(
                           colors: [Colors.transparent, Colors.transparent],
                         ),
                   borderRadius: BorderRadius.circular(12),
@@ -2854,12 +2883,12 @@ class _HomeScreenState extends State<HomeScreen>
                     color: isSelected
                         ? Colors.white
                         : _navIconColor.withValues(alpha: 0.8),
-                    size: isSelected ? 24 : 22,
+                    size: isSelected ? iconSizeSelected : iconSizeNormal,
                   ),
                 ),
               ),
 
-              const SizedBox(height: 4),
+              SizedBox(height: isCompact ? 2 : 3),
 
               // Label with smooth animation
               AnimatedDefaultTextStyle(
@@ -2933,15 +2962,19 @@ class _HomeScreenState extends State<HomeScreen>
           onTap: _openLoginScreen,
           borderRadius: BorderRadius.circular(20),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
             child: Center(
-              child: AppText(
-                _loginButtonText,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF0A2463),
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.0,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AppText(
+                  _loginButtonText,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF0A2463),
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
                 ),
               ),
             ),
@@ -3199,64 +3232,76 @@ class _HomeScreenState extends State<HomeScreen>
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Left: Logo with BELLOR
-                Row(
-                  children: [
-                    // Logo Container
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.white.withValues(alpha: 0.5),
-                            blurRadius: 10,
-                            offset: const Offset(0, 5),
-                          ),
-                        ],
-                      ),
-                      child: Center(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            width: 40,
-                            height: 40,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Icon(
-                                Icons.local_hospital,
-                                color: const Color(0xFF0A2463),
-                                size: 28,
-                              );
-                            },
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Logo Container
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.white.withValues(alpha: 0.5),
+                              blurRadius: 10,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              width: 40,
+                              height: 40,
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Icon(
+                                  Icons.local_hospital,
+                                  color: const Color(0xFF0A2463),
+                                  size: 28,
+                                );
+                              },
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    AppText(
-                      'BELLOR',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.5,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AppText(
+                            'BELLOR',
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.5,
+                              shadows: [
+                                Shadow(
+                                  color: Colors.black.withValues(alpha: 0.3),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+
+                const SizedBox(width: 8),
 
                 // Right: Language + Login
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     // Language Button
                     GestureDetector(
@@ -3265,7 +3310,7 @@ class _HomeScreenState extends State<HomeScreen>
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 15,
+                          horizontal: 12,
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
@@ -3277,16 +3322,17 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
                         ),
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.language, color: Colors.white, size: 16),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 5),
                             AppText(
                               _isHindi
                                   ? '\u0939\u093f\u0902\u0926\u0940'
                                   : 'ENG',
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 14,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -3295,7 +3341,7 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
 
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
 
                     _isLoggedIn
                         ? _buildAccountIconButton()
@@ -3705,24 +3751,27 @@ class _HomeScreenState extends State<HomeScreen>
                       color: item.color.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppText(
-                          'Learn More',
-                          style: TextStyle(
-                            color: _textPrimary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppText(
+                            'Learn More',
+                            style: TextStyle(
+                              color: _textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Icon(
-                          Icons.arrow_forward,
-                          color: _textPrimary,
-                          size: 16,
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.arrow_forward,
+                            color: _textPrimary,
+                            size: 16,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -3833,25 +3882,29 @@ class _HomeScreenState extends State<HomeScreen>
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: _primaryBlue.withValues(alpha: 0.4)),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.picture_as_pdf, color: _accentCyan, size: 18),
-                const SizedBox(width: 8),
-                AppText(
-                  'PDF ($fileSize)',
-                  style: TextStyle(color: _textPrimary, fontSize: 14),
-                ),
-                const SizedBox(width: 12),
-                AppText(
-                  _pdfView,
-                  style: TextStyle(
-                    color: _accentCyan,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.picture_as_pdf, color: _accentCyan, size: 18),
+                  const SizedBox(width: 8),
+                  AppText(
+                    'PDF ($fileSize)',
+                    style: TextStyle(color: _textPrimary, fontSize: 14),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  AppText(
+                    _pdfView,
+                    style: TextStyle(
+                      color: _accentCyan,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -4139,7 +4192,10 @@ class _UsageGuidelinesScreen extends StatelessWidget {
           ),
         ),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          padding: EdgeInsets.fromLTRB(
+            16, 14, 16,
+            24 + MediaQuery.of(context).padding.bottom,
+          ),
           children: <Widget>[
             Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -4541,7 +4597,10 @@ class _TermsAndConditionsScreen extends StatelessWidget {
           ),
         ),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          padding: EdgeInsets.fromLTRB(
+            16, 14, 16,
+            24 + MediaQuery.of(context).padding.bottom,
+          ),
           children: <Widget>[
             Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -4983,7 +5042,10 @@ class _PrivacyPolicyScreen extends StatelessWidget {
           ),
         ),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          padding: EdgeInsets.fromLTRB(
+            16, 14, 16,
+            24 + MediaQuery.of(context).padding.bottom,
+          ),
           children: <Widget>[
             Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),

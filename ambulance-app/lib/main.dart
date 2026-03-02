@@ -10,8 +10,20 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 
+import 'package:flutter/services.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Enable edge-to-edge rendering globally so all screens can
+  // draw behind system bars and manage insets themselves.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+  ));
+
   if (!kIsWeb) {
     final maps = GoogleMapsFlutterPlatform.instance;
     if (maps is GoogleMapsFlutterAndroid) {
@@ -277,6 +289,23 @@ class BellorApp extends StatelessWidget {
                 GlobalCupertinoLocalizations.delegate,
               ],
               debugShowCheckedModeBanner: false,
+              builder: (context, child) {
+                // Clamp the system text scale factor so the app
+                // stays usable across all font-size / display-size
+                // settings (Small 0.85x … Very High 1.5x+).
+                // We allow a narrow range (0.85 – 1.12) to keep
+                // layouts stable while still slightly respecting
+                // the user's accessibility preference.
+                final mediaQuery = MediaQuery.of(context);
+                final clampedScaler = mediaQuery.textScaler.clamp(
+                  minScaleFactor: 0.85,
+                  maxScaleFactor: 1.12,
+                );
+                return MediaQuery(
+                  data: mediaQuery.copyWith(textScaler: clampedScaler),
+                  child: child!,
+                );
+              },
               home: const SplashScreen(),
             );
           },

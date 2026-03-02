@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ambulance_app/widgets/app_text.dart';
 import 'package:ambulance_app/screens/ambulance_selection_screen.dart';
 import 'package:ambulance_app/localization/language_scope.dart';
+import 'package:ambulance_app/utils/role_formatter.dart';
 
 class TripCompletionScreen extends StatefulWidget {
   final String emergencyType;
@@ -295,7 +296,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
                               child: AppText(
-                                widget.staffRole.toUpperCase(),
+                                formatRole(widget.staffRole),
                                 style: TextStyle(
                                   color: _textSecondary,
                                   fontSize: 12,
@@ -325,15 +326,20 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                           ),
                         ),
                         const SizedBox(height: 4),
-                        AppText(
-                          vehicleNumber,
-                          maxLines: 1,
-                          overflow: TextOverflow.fade,
-                          softWrap: false,
-                          style: TextStyle(
-                            color: _textSecondary,
-                            fontSize: 12,
-                            height: 1.12,
+                        SizedBox(
+                          width: double.infinity,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: AppText(
+                              vehicleNumber,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: _textSecondary,
+                                fontSize: 12,
+                                height: 1.12,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -684,7 +690,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                   value,
                   style: TextStyle(
                     color: _textPrimary,
-                    fontSize: 17,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.3,
                   ),
@@ -842,6 +848,7 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
             ),
           ),
           SafeArea(
+            bottom: false,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
@@ -849,7 +856,10 @@ class _TripCompletionScreenState extends State<TripCompletionScreen>
                   physics: const BouncingScrollPhysics(),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 700),
-                    padding: const EdgeInsets.all(20),
+                    padding: EdgeInsets.fromLTRB(
+                      20, 20, 20,
+                      20 + MediaQuery.of(context).padding.bottom,
+                    ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

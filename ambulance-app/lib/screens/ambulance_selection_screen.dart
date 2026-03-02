@@ -579,17 +579,20 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                             width: 1,
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.verified_rounded,
-                              color: _accentCyan,
-                              size: 14,
-                            ),
-                            const SizedBox(width: 6),
-                            AppText(
-                              'AMBULANCE STAFF',
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.verified_rounded,
+                                color: _accentCyan,
+                                size: 14,
+                              ),
+                              const SizedBox(width: 6),
+                              AppText(
+                                'AMBULANCE STAFF',
                               textHeightBehavior: useHindiTypography
                                   ? const TextHeightBehavior(
                                       applyHeightToFirstAscent: true,
@@ -634,46 +637,52 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                         ),
                       ),
                     ),
+                  ),
                     const SizedBox(height: 10),
 
                     // Staff Name with Glow Effect
                     AnimatedBuilder(
                       animation: _textGlowController,
                       builder: (context, child) {
-                        return AppText(
-                          widget.staffName.toUpperCase(),
-                          style: TextStyle(
-                            color: _isDarkMode
-                                ? Colors.white
-                                : _lightTextPrimary,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.5,
-                            height: 1.1,
-                            shadows: _isDarkMode
-                                ? [
-                                    Shadow(
-                                      color: _accentCyan.withValues(alpha: 
-                                        0.5 * _textGlowAnimation.value,
+                        return FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: AppText(
+                            widget.staffName.toUpperCase(),
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: _isDarkMode
+                                  ? Colors.white
+                                  : _lightTextPrimary,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
+                              height: 1.1,
+                              shadows: _isDarkMode
+                                  ? [
+                                      Shadow(
+                                        color: _accentCyan.withValues(alpha: 
+                                          0.5 * _textGlowAnimation.value,
+                                        ),
+                                        blurRadius: 15,
+                                        offset: const Offset(0, 0),
                                       ),
-                                      blurRadius: 15,
-                                      offset: const Offset(0, 0),
-                                    ),
-                                    Shadow(
-                                      color: _primaryBlue.withValues(alpha: 
-                                        0.3 * _textGlowAnimation.value,
+                                      Shadow(
+                                        color: _primaryBlue.withValues(alpha: 
+                                          0.3 * _textGlowAnimation.value,
+                                        ),
+                                        blurRadius: 10,
                                       ),
-                                      blurRadius: 10,
-                                    ),
-                                  ]
-                                : [
-                                    Shadow(
-                                      color: _primaryBlue.withValues(alpha: 
-                                        0.22 * _textGlowAnimation.value,
+                                    ]
+                                  : [
+                                      Shadow(
+                                        color: _primaryBlue.withValues(alpha: 
+                                          0.22 * _textGlowAnimation.value,
+                                        ),
+                                        blurRadius: 8,
                                       ),
-                                      blurRadius: 8,
-                                    ),
-                                  ],
+                                    ],
+                            ),
                           ),
                         );
                       },
@@ -976,27 +985,31 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                 size: 18,
               ),
               const SizedBox(width: 8),
-              AppText(
-                useHindiTypography
-                    ? '\u090f\u092e\u094d\u092c\u0941\u0932\u0947\u0902\u0938 \u0935\u093e\u0939\u0928'
-                    : 'Ambulance Vehicle',
-                style: TextStyle(
-                  color: showAmbulanceError
-                      ? _validationErrorColor
-                      : _textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: useHindiTypography
-                      ? 'Noto Sans Devanagari'
-                      : null,
-                  fontFamilyFallback: useHindiTypography
-                      ? _hindiFontFallbacks
-                      : null,
-                  letterSpacing: useHindiTypography ? 0.0 : null,
-                  height: useHindiTypography ? 1.34 : null,
-                  leadingDistribution: useHindiTypography
-                      ? TextLeadingDistribution.proportional
-                      : null,
+              Flexible(
+                child: AppText(
+                  useHindiTypography
+                      ? '\u090f\u092e\u094d\u092c\u0941\u0932\u0947\u0902\u0938 \u0935\u093e\u0939\u0928'
+                      : 'Ambulance Vehicle',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: showAmbulanceError
+                        ? _validationErrorColor
+                        : _textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: useHindiTypography
+                        ? 'Noto Sans Devanagari'
+                        : null,
+                    fontFamilyFallback: useHindiTypography
+                        ? _hindiFontFallbacks
+                        : null,
+                    letterSpacing: useHindiTypography ? 0.0 : null,
+                    height: useHindiTypography ? 1.34 : null,
+                    leadingDistribution: useHindiTypography
+                        ? TextLeadingDistribution.proportional
+                        : null,
+                  ),
                 ),
               ),
             ],
@@ -1079,6 +1092,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                     _selectedAmbulance!['vehicle_number'] ??
                                         _selectedAmbulance!['number'] ??
                                         'Unknown',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: _textPrimary,
                                       fontSize: 18,
@@ -1095,12 +1110,16 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                         size: 14,
                                       ),
                                       const SizedBox(width: 6),
-                                      AppText(
-                                        _selectedAmbulance!['type'] ?? '',
-                                        style: TextStyle(
-                                          color: _textSecondary,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
+                                      Flexible(
+                                        child: AppText(
+                                          _selectedAmbulance!['type'] ?? '',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: _textSecondary,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -1623,23 +1642,27 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                 size: 18,
               ),
               const SizedBox(width: 8),
-              AppText(
-                'Driver',
-                style: TextStyle(
-                  color: showDriverError ? _validationErrorColor : _textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: useHindiTypography
-                      ? 'Noto Sans Devanagari'
-                      : null,
-                  fontFamilyFallback: useHindiTypography
-                      ? _hindiFontFallbacks
-                      : null,
-                  letterSpacing: useHindiTypography ? 0.0 : null,
-                  height: useHindiTypography ? 1.34 : null,
-                  leadingDistribution: useHindiTypography
-                      ? TextLeadingDistribution.proportional
-                      : null,
+              Flexible(
+                child: AppText(
+                  'Driver',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: showDriverError ? _validationErrorColor : _textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: useHindiTypography
+                        ? 'Noto Sans Devanagari'
+                        : null,
+                    fontFamilyFallback: useHindiTypography
+                        ? _hindiFontFallbacks
+                        : null,
+                    letterSpacing: useHindiTypography ? 0.0 : null,
+                    height: useHindiTypography ? 1.34 : null,
+                    leadingDistribution: useHindiTypography
+                        ? TextLeadingDistribution.proportional
+                        : null,
+                  ),
                 ),
               ),
             ],
@@ -1720,6 +1743,8 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                   const SizedBox(height: 8),
                                   AppText(
                                     _selectedDriver!['name'],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: _textPrimary,
                                       fontSize: 18,
@@ -1736,12 +1761,16 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                                         size: 14,
                                       ),
                                       const SizedBox(width: 6),
-                                      AppText(
-                                        _driverContactValue(_selectedDriver),
-                                        style: TextStyle(
-                                          color: _textSecondary,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
+                                      Flexible(
+                                        child: AppText(
+                                          _driverContactValue(_selectedDriver),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: _textSecondary,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -2239,10 +2268,11 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
 
   Widget _buildContinueButton() {
     bool isEnabled = _selectedAmbulance != null && _selectedDriver != null;
+    final double bottomInset = MediaQuery.of(context).padding.bottom;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + bottomInset),
       decoration: BoxDecoration(
         color: _isDarkMode
             ? _darkBg.withValues(alpha: 0.95)
@@ -2293,15 +2323,19 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     ),
                   ),
                   const SizedBox(width: 10),
-                  AppText(
-                    'Ready to proceed - All selections complete',
-                    style: TextStyle(
-                      color: _isDarkMode
-                          ? _successGreen
-                          : const Color(0xFF0D8F64),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3,
+                  Flexible(
+                    child: AppText(
+                      'Ready to proceed - All selections complete',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: _isDarkMode
+                            ? _successGreen
+                            : const Color(0xFF0D8F64),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.3,
+                      ),
                     ),
                   ),
                 ],
@@ -2366,20 +2400,22 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
                     child: Center(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Flexible(
-                            child: AnimatedDefaultTextStyle(
-                              duration: const Duration(milliseconds: 200),
-                              style: TextStyle(
-                                fontSize: _isHovering ? 16.5 : 16,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                                letterSpacing: _isHovering ? 1.0 : 0.8,
-                              ),
-                              child: const AppText(
-                                "PROCEED TO EMERGENCY LEVEL",
-                                textAlign: TextAlign.center,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: AnimatedDefaultTextStyle(
+                                duration: const Duration(milliseconds: 200),
+                                style: TextStyle(
+                                  fontSize: _isHovering ? 16.5 : 16,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                  letterSpacing: _isHovering ? 1.0 : 0.8,
+                                ),
+                                child: const AppText(
+                                  "PROCEED TO EMERGENCY LEVEL",
+                                  textAlign: TextAlign.center,
+                                ),
                               ),
                             ),
                           ),
@@ -2491,8 +2527,11 @@ class _AmbulanceSelectionScreenState extends State<AmbulanceSelectionScreen>
           // Main Content
           Positioned.fill(
             child: SafeArea(
+              bottom: false,
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 120),
+                padding: EdgeInsets.only(
+                  bottom: 120 + MediaQuery.of(context).padding.bottom,
+                ),
                 child: Column(
                   children: [
                     // Fixed Header Section (No Scroll)

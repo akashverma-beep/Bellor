@@ -13,6 +13,7 @@ import '../services/trip_api.dart';
 import 'navigation_live_screen.dart';
 
 import 'package:ambulance_app/localization/language_scope.dart';
+import 'package:ambulance_app/utils/role_formatter.dart';
 import 'package:ambulance_app/widgets/app_text.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -898,7 +899,7 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
                       )
                     else
                       AppText(
-                        widget.staffRole.toUpperCase(),
+                        formatRole(widget.staffRole),
                         style: TextStyle(
                           color: _textSecondary,
                           fontSize: 12,
@@ -2050,15 +2051,18 @@ class _ActiveTripScreenState extends State<ActiveTripScreen>
             ),
 
           SafeArea(
+            bottom: false,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 24,
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      24,
+                      20,
+                      24 + MediaQuery.of(context).padding.bottom,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

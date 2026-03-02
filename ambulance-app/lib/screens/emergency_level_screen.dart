@@ -227,55 +227,59 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
               ),
             ],
           ),
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Icon(
-                  type == 'RED' ? Icons.emergency : Icons.medical_services,
-                  color: Colors.white,
-                  size: size * 0.28,
-                ),
-                SizedBox(height: size * 0.06),
-                AppText(
-                  _emergencyDisplayLabel(type),
-                  style: TextStyle(
+          child: Padding(
+            padding: EdgeInsets.all(size * 0.1),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(
+                    type == 'RED' ? Icons.emergency : Icons.medical_services,
                     color: Colors.white,
-                    fontSize: _isHindi ? size * 0.12 : size * 0.14,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: _isHindi ? 0.0 : 1.5,
-                    fontFamily: _isHindi ? 'Hind' : null,
-                    fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
-                    height: _isHindi ? 1.34 : null,
-                    leadingDistribution: _isHindi
-                        ? TextLeadingDistribution.proportional
-                        : null,
+                    size: size * 0.28,
                   ),
-                ),
-                if (isSelected) ...<Widget>[
-                  SizedBox(height: size * 0.045),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 5,
+                  SizedBox(height: size * 0.06),
+                  AppText(
+                    _emergencyDisplayLabel(type),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: _isHindi ? size * 0.12 : size * 0.14,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: _isHindi ? 0.0 : 1.5,
+                      fontFamily: _isHindi ? 'Hind' : null,
+                      fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
+                      height: _isHindi ? 1.34 : null,
+                      leadingDistribution: _isHindi
+                          ? TextLeadingDistribution.proportional
+                          : null,
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
-                    ),
-                    child: AppText(
-                      _isHindi ? '\u091a\u092f\u0928\u093f\u0924' : 'SELECTED',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
+                  ),
+                  if (isSelected) ...<Widget>[
+                    SizedBox(height: size * 0.045),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+                      ),
+                      child: AppText(
+                        _isHindi ? '\u091a\u092f\u0928\u093f\u0924' : 'SELECTED',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -314,21 +318,24 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
       ),
       child: Column(
         children: <Widget>[
-          AppText(
-            _isHindi
-                ? '\u0906\u092a\u093e\u0924 \u0938\u094d\u0924\u0930'
-                : 'Emergency Level',
-            style: TextStyle(
-              color: _textPrimary,
-              fontSize: _isHindi ? 30 : 32,
-              fontWeight: FontWeight.w800,
-              letterSpacing: _isHindi ? 0.0 : 0.8,
-              fontFamily: _isHindi ? 'Hind' : null,
-              fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
-              height: _isHindi ? 1.34 : null,
-              leadingDistribution: _isHindi
-                  ? TextLeadingDistribution.proportional
-                  : null,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: AppText(
+              _isHindi
+                  ? '\u0906\u092a\u093e\u0924 \u0938\u094d\u0924\u0930'
+                  : 'Emergency Level',
+              style: TextStyle(
+                color: _textPrimary,
+                fontSize: _isHindi ? 30 : 32,
+                fontWeight: FontWeight.w800,
+                letterSpacing: _isHindi ? 0.0 : 0.8,
+                fontFamily: _isHindi ? 'Hind' : null,
+                fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
+                height: _isHindi ? 1.34 : null,
+                leadingDistribution: _isHindi
+                    ? TextLeadingDistribution.proportional
+                    : null,
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -347,30 +354,33 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
             ),
           ),
           const SizedBox(height: 11),
-          AppText(
-            _isHindi
-                ? '\u0906\u092a\u093e\u0924\u0915\u093e\u0932 \u092a\u094d\u0930\u0915\u093e\u0930 \u091a\u0941\u0928\u0947\u0902'
-                : 'Select emergency type',
-            strutStyle: _isHindi
-                ? const StrutStyle(
-                    fontFamily: 'Hind',
-                    fontFamilyFallback: _hindiFontFallbacks,
-                    height: 1.38,
-                    leading: 0.1,
-                    forceStrutHeight: false,
-                  )
-                : null,
-            style: TextStyle(
-              color: _textSecondary,
-              fontSize: _isHindi ? 17 : 15.5,
-              fontWeight: FontWeight.w600,
-              fontFamily: _isHindi ? 'Hind' : null,
-              fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
-              height: _isHindi ? 1.38 : null,
-              letterSpacing: _isHindi ? 0.0 : 0.25,
-              leadingDistribution: _isHindi
-                  ? TextLeadingDistribution.proportional
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: AppText(
+              _isHindi
+                  ? '\u0906\u092a\u093e\u0924\u0915\u093e\u0932 \u092a\u094d\u0930\u0915\u093e\u0930 \u091a\u0941\u0928\u0947\u0902'
+                  : 'Select emergency type',
+              strutStyle: _isHindi
+                  ? const StrutStyle(
+                      fontFamily: 'Hind',
+                      fontFamilyFallback: _hindiFontFallbacks,
+                      height: 1.38,
+                      leading: 0.1,
+                      forceStrutHeight: false,
+                    )
                   : null,
+              style: TextStyle(
+                color: _textSecondary,
+                fontSize: _isHindi ? 17 : 15.5,
+                fontWeight: FontWeight.w600,
+                fontFamily: _isHindi ? 'Hind' : null,
+                fontFamilyFallback: _isHindi ? _hindiFontFallbacks : null,
+                height: _isHindi ? 1.38 : null,
+                letterSpacing: _isHindi ? 0.0 : 0.25,
+                leadingDistribution: _isHindi
+                    ? TextLeadingDistribution.proportional
+                    : null,
+              ),
             ),
           ),
         ],
@@ -403,8 +413,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
             size: 18,
           ),
           const SizedBox(width: 10),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 250),
+          Flexible(
             child: AppText(
               _selectedEmergencyText(_selectedEmergencyType!),
               maxLines: 2,
@@ -492,8 +501,12 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
         children: <Widget>[
           _buildBackgroundDecorations(),
           SafeArea(
+            bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              padding: EdgeInsets.fromLTRB(
+                20, 16, 20,
+                12 + MediaQuery.of(context).padding.bottom,
+              ),
               child: Column(
                 children: <Widget>[
                   _buildTitle(),
@@ -501,9 +514,10 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
+                        // Subtract vertical margins (8*2 per card = 32 total for 2 cards)
                         final double mobileCardSize =
-                            ((constraints.maxHeight - 44) / 2)
-                                .clamp(165.0, 240.0)
+                            ((constraints.maxHeight - 32) / 2)
+                                .clamp(120.0, 240.0)
                                 .toDouble();
                         final double cardSize = useWideLayout
                             ? (screenWidth >= 980 ? 230 : 210)
@@ -540,7 +554,7 @@ class _EmergencyLevelScreenState extends State<EmergencyLevelScreen> {
                                 )
                               : Column(
                                   mainAxisAlignment:
-                                      MainAxisAlignment.spaceEvenly,
+                                      MainAxisAlignment.center,
                                   children: <Widget>[
                                     _buildEmergencyCard(
                                       type: 'RED',

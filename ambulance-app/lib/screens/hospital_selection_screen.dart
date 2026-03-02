@@ -12,6 +12,7 @@ import '../config/api_constants.dart';
 
 import 'package:ambulance_app/widgets/app_text.dart';
 import 'package:ambulance_app/localization/language_scope.dart';
+import 'package:ambulance_app/utils/role_formatter.dart';
 
 class HospitalSelectionScreen extends StatefulWidget {
   final String emergencyType;
@@ -887,7 +888,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                       )
                     else
                       AppText(
-                        widget.staffRole.toUpperCase(),
+                        formatRole(widget.staffRole),
                         style: TextStyle(
                           color: _textSecondary,
                           fontSize: 12,
@@ -902,6 +903,8 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                     const SizedBox(height: 4),
                     AppText(
                       widget.staffName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: _textPrimary,
                         fontSize: 20,
@@ -911,6 +914,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -939,12 +943,16 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                             ],
                           ),
                         ),
-                        AppText(
-                          emergencyTypeLabel,
-                          style: TextStyle(
-                            color: _textPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                        Flexible(
+                          child: AppText(
+                            emergencyTypeLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _textPrimary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ],
@@ -1540,6 +1548,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                               ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -1557,6 +1566,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                               ),
                             ),
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.directions_car,
@@ -1582,77 +1592,89 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
 
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: openColor.withValues(alpha: 
-                                _isDarkMode ? 0.2 : 0.12,
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
                               ),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
+                              decoration: BoxDecoration(
                                 color: openColor.withValues(alpha: 
-                                  _isDarkMode ? 0.35 : 0.25,
+                                  _isDarkMode ? 0.2 : 0.12,
                                 ),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.schedule,
-                                  size: 12,
-                                  color: openColor,
-                                ),
-                                const SizedBox(width: 4),
-                                AppText(
-                                  openLabel,
-                                  style: TextStyle(
-                                    color: openColor,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: openColor.withValues(alpha: 
+                                    _isDarkMode ? 0.35 : 0.25,
                                   ),
                                 ),
-                              ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.schedule,
+                                    size: 12,
+                                    color: openColor,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: AppText(
+                                      openLabel,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: openColor,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _accentCyan.withValues(alpha: 
-                                _isDarkMode ? 0.2 : 0.12,
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
                               ),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
+                              decoration: BoxDecoration(
                                 color: _accentCyan.withValues(alpha: 
-                                  _isDarkMode ? 0.35 : 0.25,
+                                  _isDarkMode ? 0.2 : 0.12,
                                 ),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.timelapse,
-                                  size: 12,
-                                  color: _accentCyan,
-                                ),
-                                const SizedBox(width: 4),
-                                AppText(
-                                  'ETA ~${etaMinutes}m',
-                                  style: TextStyle(
-                                    color: _accentCyan,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: _accentCyan.withValues(alpha: 
+                                    _isDarkMode ? 0.35 : 0.25,
                                   ),
                                 ),
-                              ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.timelapse,
+                                    size: 12,
+                                    color: _accentCyan,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: AppText(
+                                      'ETA ~${etaMinutes}m',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: _accentCyan,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           const Spacer(),
@@ -1961,17 +1983,20 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                     children: [
                       const SizedBox(width: 12),
                       Flexible(
-                        child: AppText(
-                          isEnabled
-                              ? 'Continue with selected hospital'
-                              : 'Select a hospital to continue',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isEnabled ? Colors.white : disabledTextColor,
-                            letterSpacing: 0.5,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AppText(
+                            isEnabled
+                                ? 'Continue with selected hospital'
+                                : 'Select a hospital to continue',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: isEnabled ? Colors.white : disabledTextColor,
+                              letterSpacing: 0.5,
+                            ),
+                            textAlign: TextAlign.center,
                           ),
-                          textAlign: TextAlign.center,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -2214,7 +2239,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
           Positioned(
             left: 0,
             right: 0,
-            bottom: 24,
+            bottom: MediaQuery.of(context).padding.bottom + 16,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
@@ -2264,11 +2289,14 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                           opacity: _fadeAnimation,
                           child: Row(
                             children: [
-                              Builder(
+                              Flexible(
+                                child: Builder(
                                 builder: (context) {
                                   final isHindiTypography = context.isHindi;
                                   return AppText(
                                     '${_filteredHospitals.length} hospitals found',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: isHindiTypography
                                           ? (_isDarkMode
@@ -2320,6 +2348,7 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                                   );
                                 },
                               ),
+                              ),
                               if (_isSearching)
                                 Padding(
                                   padding: const EdgeInsets.only(left: 8),
@@ -2342,10 +2371,10 @@ class _HospitalSelectionScreenState extends State<HospitalSelectionScreen>
                     // Scrollable Hospitals List with bottom padding
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.only(
+                        padding: EdgeInsets.only(
                           left: 20,
                           right: 20,
-                          bottom: 100, // Space for fixed button
+                          bottom: 100 + MediaQuery.of(context).padding.bottom,
                         ),
                         child: _isLoading
                             ? _buildLoadingScreen()

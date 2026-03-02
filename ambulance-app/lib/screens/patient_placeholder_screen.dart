@@ -6,6 +6,7 @@ import '../services/relative_api.dart';
 
 import 'package:ambulance_app/widgets/app_text.dart';
 import 'package:ambulance_app/localization/language_scope.dart';
+import 'package:ambulance_app/utils/role_formatter.dart';
 
 class PatientPlaceholderScreen extends StatefulWidget {
   final String name;
@@ -914,7 +915,7 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     AppText(
-                      widget.role.toUpperCase(),
+                      formatRole(widget.role),
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 12,
@@ -2130,8 +2131,12 @@ class _PatientPlaceholderScreenState extends State<PatientPlaceholderScreen>
 
           // Main content
           SafeArea(
+            bottom: false,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(
+                16, 16, 16,
+                16 + MediaQuery.of(context).padding.bottom,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

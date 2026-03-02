@@ -7,7 +7,7 @@ class ApiConstants {
   static const String baseUrl = String.fromEnvironment(
     "API_BASE_URL",
     // Use LAN IP so physical devices can reach the backend on your network.
-    defaultValue: "http://192.168.68.124:5000",
+    defaultValue: "http://192.168.1.8:5000",
   );
 
   // Example endpoints

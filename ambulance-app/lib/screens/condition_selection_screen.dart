@@ -7,6 +7,7 @@ import 'hospital_selection_screen.dart';
 
 import 'package:ambulance_app/widgets/app_text.dart';
 import 'package:ambulance_app/localization/language_scope.dart';
+import 'package:ambulance_app/utils/role_formatter.dart';
 
 class ConditionSelectionScreen extends StatefulWidget {
   final String emergencyType;
@@ -725,7 +726,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                       )
                     else
                       AppText(
-                        widget.staffRole.toUpperCase(),
+                        formatRole(widget.staffRole),
                         style: TextStyle(
                           color: _textSecondary,
                           fontSize: 12,
@@ -1072,14 +1073,13 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        alignment: WrapAlignment.start,
+                      Row(
                         children: [
-                          _buildGenderOption('Male', Icons.male),
-                          _buildGenderOption('Female', Icons.female),
-                          _buildGenderOption('Other', Icons.transgender),
+                          Expanded(child: _buildGenderOption('Male', Icons.male)),
+                          const SizedBox(width: 10),
+                          Expanded(child: _buildGenderOption('Female', Icons.female)),
+                          const SizedBox(width: 10),
+                          Expanded(child: _buildGenderOption('Other', Icons.transgender)),
                         ],
                       ),
                     ],
@@ -1214,7 +1214,8 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
           ),
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: MainAxisSize.max,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               icon,
@@ -1222,10 +1223,11 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
               size: 18,
             ),
             const SizedBox(width: 6),
-            AppText(
+            Flexible(
+              child: AppText(
               gender,
               maxLines: 1,
-              overflow: TextOverflow.fade,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: isSelected ? Colors.white : _textPrimary,
                 fontSize: isHindiTypography ? 15 : 14,
@@ -1254,6 +1256,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                       forceStrutHeight: false,
                     )
                   : null,
+            ),
             ),
           ],
         ),
@@ -1726,6 +1729,7 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
           if (widget.emergencyType == 'RED') _buildEmergencyGlowLogic(),
 
           SafeArea(
+            bottom: false,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
@@ -1734,9 +1738,11 @@ class _ConditionSelectionScreenState extends State<ConditionSelectionScreen>
                     Expanded(
                       child: SingleChildScrollView(
                         physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 24,
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          24,
+                          20,
+                          24 + MediaQuery.of(context).padding.bottom,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
