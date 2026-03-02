@@ -1,0 +1,2227 @@
+# http://localhost:5000/api/docs
+
+openapi: 3.0.3
+info:
+  title: Bellor API
+  version: "1.0.0"
+  description: |
+    OpenAPI documentation generated from the Bellor backend (February 27, 2026).
+    The API covers ambulance dispatch, hospital admission, tracking and in-hospital workflows.
+
+servers:
+  - url: http://localhost:{port}
+    description: Local development
+    variables:
+      port:
+        default: "3000"
+  - url: https://api.bellor.example.com
+    description: Production (replace host)
+
+tags:
+  - name: System
+    description: Liveness probes
+  - name: Auth
+    description: Authentication and session
+  - name: Admin
+    description: Super admin management
+  - name: Hospital
+    description: Hospital admin & staff flows
+  - name: Ambulances
+    description: Ambulance roster
+  - name: Drivers
+    description: Driver roster
+  - name: Doctors
+    description: Doctor workspace
+  - name: Relatives
+    description: Relative dashboard
+  - name: Trips
+    description: Ambulance trip lifecycle
+  - name: Tracking
+    description: Public tracking payloads
+  - name: Medicines
+    description: Medicine catalogue and prescriptions
+  - name: Places
+    description: External hospital discovery
+  - name: Maps
+    description: Routing helpers
+
+security:
+  - BearerAuth: []
+  - CookieAuth: []
+
+paths:
+  /:
+    get:
+      tags: [System]
+      summary: Root status
+      security: []
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  message: { type: string }
+                  env: { type: string }
+
+  /api/health:
+    get:
+      tags: [System]
+      summary: Health check (API + DB)
+      security: []
+      responses:
+        "200":
+          description: Health payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Self registration (disabled)
+      security: []
+      responses:
+        "403":
+          description: Registration disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login and set auth cookie
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Logged in
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: auth_token HTTP-only cookie
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResp"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user profile
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  user: { $ref: "#/components/schemas/AuthUser" }
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BasicSuccess"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/admin/users:
+    post:
+      tags: [Admin]
+      summary: Create a user (SUPER_ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCreateUserRequest"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  user: { $ref: "#/components/schemas/AdminCreatedUser" }
+        "400":
+          $ref: "#/components/responses/ErrorResp"
+        "409":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+    get:
+      tags: [Admin]
+      summary: List users (SUPER_ADMIN)
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  users:
+                    type: array
+                    items: { $ref: "#/components/schemas/UserSummary" }
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/admin/dashboard:
+    get:
+      tags: [Admin]
+      summary: Platform dashboard (SUPER_ADMIN)
+      responses:
+        "200":
+          description: Aggregated metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDashboard"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/admin/hospitals/{id}/summary:
+    get:
+      tags: [Admin]
+      summary: Hospital KPIs (SUPER_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/HospitalId"
+      responses:
+        "200":
+          description: Summary metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { $ref: "#/components/schemas/HospitalSummary" }
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+        "404":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/admin/hospitals/{id}/doctors:
+    get:
+      tags: [Admin]
+      summary: Doctors in hospital (SUPER_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/HospitalId"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated doctors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedDoctors"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/admin/hospitals/{id}/patients:
+    get:
+      tags: [Admin]
+      summary: Patients in hospital (SUPER_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/HospitalId"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated patients
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedPatients"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/admin/hospitals/{id}:
+    patch:
+      tags: [Admin]
+      summary: Update hospital (SUPER_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/HospitalId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HospitalUpdate" }
+      responses:
+        "200":
+          description: Updated hospital
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { $ref: "#/components/schemas/Hospital" }
+        "400":
+          $ref: "#/components/responses/ErrorResp"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+        "404":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/admin/hospitals/{id}/deactivate:
+    patch:
+      tags: [Admin]
+      summary: Deactivate hospital (SUPER_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/HospitalId"
+      responses:
+        "200":
+          description: Hospital marked inactive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BasicSuccess"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/admin/doctors/{doctorId}:
+    patch:
+      tags: [Admin]
+      summary: Update doctor (SUPER_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/DoctorId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminUpdateDoctor" }
+      responses:
+        "200":
+          description: Updated doctor profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { $ref: "#/components/schemas/DoctorProfile" }
+        "400":
+          $ref: "#/components/responses/ErrorResp"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+        "404":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/admin/doctors/{doctorId}/deactivate:
+    patch:
+      tags: [Admin]
+      summary: Deactivate doctor (SUPER_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/DoctorId"
+      responses:
+        "200":
+          description: Doctor marked inactive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BasicSuccess"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/admin/patients/{patientId}:
+    patch:
+      tags: [Admin]
+      summary: Update patient (SUPER_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/PatientId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminUpdatePatient" }
+      responses:
+        "200":
+          description: Updated patient
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { $ref: "#/components/schemas/Patient" }
+        "400":
+          $ref: "#/components/responses/ErrorResp"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+        "404":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/admin/patients/{patientId}/deactivate:
+    patch:
+      tags: [Admin]
+      summary: Mark patient discharged (SUPER_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/PatientId"
+      responses:
+        "200":
+          description: Patient marked discharged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BasicSuccess"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/hospital/incoming:
+    get:
+      tags: [Hospital]
+      summary: Incoming trips for the hospital
+      responses:
+        "200":
+          description: Incoming trips
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HospitalTripList"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/hospital/arrived:
+    get:
+      tags: [Hospital]
+      summary: Arrived trips (HOSPITAL_ADMIN)
+      responses:
+        "200":
+          description: Arrived trips
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HospitalTripList"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/hospital/admitted:
+    get:
+      tags: [Hospital]
+      summary: Admitted trips (HOSPITAL_ADMIN)
+      responses:
+        "200":
+          description: Admitted trips
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HospitalTripList"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/hospital/discharged:
+    get:
+      tags: [Hospital]
+      summary: Discharged trips (HOSPITAL_ADMIN)
+      responses:
+        "200":
+          description: Discharged trips
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HospitalTripList"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/hospital/patients/{patientId}/discharge:
+    patch:
+      tags: [Hospital]
+      summary: Discharge patient (HOSPITAL_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/PatientId"
+      responses:
+        "200":
+          description: Discharged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  affected: { type: integer }
+                  patient:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      discharge_status: { type: string }
+                      hospital_id: { type: string }
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/hospital/nearby/db:
+    get:
+      tags: [Hospital]
+      summary: Nearby hospitals from DB
+      parameters:
+        - in: query
+          name: lat
+          required: true
+          schema: { type: number }
+        - in: query
+          name: lng
+          required: true
+          schema: { type: number }
+        - in: query
+          name: radiusKm
+          schema: { type: number, default: 10 }
+      responses:
+        "200":
+          description: Hospitals within radius
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  items:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: "#/components/schemas/Hospital"
+                        - type: object
+                          properties:
+                            distanceKm: { type: number }
+
+  /api/hospital/places/nearby:
+    get:
+      tags: [Hospital, Places]
+      summary: Ranked nearby hospitals (provider auto)
+      parameters:
+        - in: query
+          name: lat
+          required: true
+          schema: { type: number }
+        - in: query
+          name: lng
+          required: true
+          schema: { type: number }
+        - in: query
+          name: radiusM
+          schema: { type: integer, default: 15000 }
+        - in: query
+          name: emergencyLevel
+          schema: { $ref: "#/components/schemas/EmergencyLevel" }
+      responses:
+        "200":
+          $ref: "#/components/responses/PlacesNearbyResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/hospital/places/search:
+    get:
+      tags: [Hospital, Places]
+      summary: Search hospitals (provider auto)
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string }
+        - in: query
+          name: lat
+          required: true
+          schema: { type: number }
+        - in: query
+          name: lng
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          $ref: "#/components/responses/PlacesSearchResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/hospital/nearby:
+    get:
+      tags: [Hospital, Places]
+      summary: Alias for /places/nearby
+      parameters:
+        - in: query
+          name: lat
+          required: true
+          schema: { type: number }
+        - in: query
+          name: lng
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          $ref: "#/components/responses/PlacesNearbyResponse"
+
+  /api/hospital/search:
+    get:
+      tags: [Hospital, Places]
+      summary: Alias for /places/search
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string }
+        - in: query
+          name: lat
+          required: true
+          schema: { type: number }
+        - in: query
+          name: lng
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          $ref: "#/components/responses/PlacesSearchResponse"
+
+  /api/hospital/doctors:
+    post:
+      tags: [Hospital]
+      summary: Create doctor (HOSPITAL_ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HospitalCreateDoctorRequest" }
+      responses:
+        "201":
+          description: Doctor created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  doctor: { $ref: "#/components/schemas/HospitalDoctor" }
+                  tempPassword: { type: string }
+        "400":
+          $ref: "#/components/responses/ErrorResp"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+    get:
+      tags: [Hospital]
+      summary: List hospital doctors (HOSPITAL_ADMIN)
+      responses:
+        "200":
+          description: Doctors
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  doctors:
+                    type: array
+                    items: { $ref: "#/components/schemas/HospitalDoctor" }
+
+  /api/hospital/doctors/{doctorId}:
+    patch:
+      tags: [Hospital]
+      summary: Update doctor (HOSPITAL_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/DoctorId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HospitalUpdateDoctor" }
+      responses:
+        "200":
+          description: Doctor updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  doctor: { $ref: "#/components/schemas/HospitalDoctor" }
+
+  /api/hospital/staff:
+    post:
+      tags: [Hospital]
+      summary: Create hospital staff (HOSPITAL_ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HospitalCreateStaffRequest" }
+      responses:
+        "201":
+          description: Staff created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  staff: { $ref: "#/components/schemas/HospitalStaffProfile" }
+                  tempPassword: { type: string }
+
+  /api/hospital/admissions/{tripId}:
+    post:
+      tags: [Hospital]
+      summary: Admit patient (HOSPITAL_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HospitalAdmissionRequest" }
+      responses:
+        "200":
+          description: Admission saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  patient: { $ref: "#/components/schemas/PatientAdmissionSummary" }
+                  trip:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      status: { $ref: "#/components/schemas/TripStatus" }
+
+  /api/hospital/admissions/{tripId}/doctors:
+    get:
+      tags: [Hospital]
+      summary: Doctors available for admission
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Doctor options
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdmissionDoctorList"
+
+  /api/hospital/admissions/{tripId}/assign-doctor:
+    post:
+      tags: [Hospital]
+      summary: Assign doctor to admission
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [doctorId]
+              properties:
+                doctorId: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Assignment saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  patientId: { type: string }
+                  doctor:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      name: { type: string }
+
+  /api/hospital/dashboard:
+    get:
+      tags: [Hospital]
+      summary: Combined hospital dashboard
+      responses:
+        "200":
+          description: Buckets for incoming/arrived/admitted/discharged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  incoming:
+                    type: array
+                    items: { $ref: "#/components/schemas/HospitalTripItem" }
+                  arrived:
+                    type: array
+                    items: { $ref: "#/components/schemas/HospitalTripItem" }
+                  admitted:
+                    type: array
+                    items: { $ref: "#/components/schemas/HospitalTripItem" }
+                  discharged:
+                    type: array
+                    items: { $ref: "#/components/schemas/HospitalTripItem" }
+
+  /api/ambulances:
+    get:
+      tags: [Ambulances]
+      summary: List ambulances (role protected)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: onlyAvailable
+          schema: { type: boolean, default: true }
+      responses:
+        "200":
+          description: Ambulances
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedAmbulances"
+
+  /api/drivers:
+    get:
+      tags: [Drivers]
+      summary: List drivers (role protected)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: onlyAvailable
+          schema: { type: boolean, default: true }
+      responses:
+        "200":
+          description: Drivers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedDrivers"
+
+  /api/relative/dashboard:
+    get:
+      tags: [Relatives]
+      summary: Latest trip for relative
+      responses:
+        "200":
+          description: Relative dashboard payload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      patient: { $ref: "#/components/schemas/Patient" }
+                      trip: { $ref: "#/components/schemas/EmergencyTrip" }
+                      hospital: { $ref: "#/components/schemas/Hospital" }
+                      ambulance: { $ref: "#/components/schemas/Ambulance" }
+                      driver: { $ref: "#/components/schemas/Driver" }
+                      gps:
+                        type: object
+                        nullable: true
+                        properties:
+                          latitude: { type: number }
+                          longitude: { type: number }
+                          createdAt: { type: string, format: date-time }
+
+  /api/doctor/patients:
+    get:
+      tags: [Doctors]
+      summary: Patients list (doctor or hospital admin)
+      responses:
+        "200":
+          description: Patients
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  patients:
+                    type: array
+                    items: { $ref: "#/components/schemas/DoctorPatientListItem" }
+
+  /api/doctor/patients/{patientId}/details:
+    get:
+      tags: [Doctors]
+      summary: Patient details (vitals, meds, reports)
+      parameters:
+        - $ref: "#/components/parameters/PatientId"
+      responses:
+        "200":
+          description: Patient details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  patient: { $ref: "#/components/schemas/Patient" }
+                  vitals:
+                    type: array
+                    items: { $ref: "#/components/schemas/PatientVital" }
+                  medicines:
+                    type: array
+                    items: { $ref: "#/components/schemas/PatientMedicine" }
+                  reports:
+                    type: array
+                    items: { $ref: "#/components/schemas/PatientReport" }
+
+  /api/doctor/patients/{patientId}/vitals:
+    post:
+      tags: [Doctors]
+      summary: Add vitals (DOCTOR/HOSPITAL_ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/PatientId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateVitalsRequest" }
+      responses:
+        "201":
+          description: Vital recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  vital: { $ref: "#/components/schemas/PatientVital" }
+
+  /api/doctor/patients/{patientId}/medicine:
+    post:
+      tags: [Doctors]
+      summary: Add or replace medicines
+      parameters:
+        - $ref: "#/components/parameters/PatientId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SaveMedicinesRequest" }
+      responses:
+        "201":
+          description: Single medicine added
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  medicine: { $ref: "#/components/schemas/PatientMedicine" }
+        "200":
+          description: Bulk replace
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  medicines:
+                    type: array
+                    items: { $ref: "#/components/schemas/PatientMedicine" }
+
+  /api/doctor/patients/{patientId}/medicine/{medicineId}:
+    patch:
+      tags: [Doctors]
+      summary: Update medicine status
+      parameters:
+        - $ref: "#/components/parameters/PatientId"
+        - in: path
+          name: medicineId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [ACTIVE, STOPPED]
+                  default: STOPPED
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  medicine: { $ref: "#/components/schemas/PatientMedicine" }
+
+  /api/doctor/patients/{patientId}/reports:
+    post:
+      tags: [Doctors]
+      summary: Upload or link report
+      parameters:
+        - $ref: "#/components/parameters/PatientId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/CreateReportRequest" }
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateReportRequest" }
+      responses:
+        "201":
+          description: Report saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  report: { $ref: "#/components/schemas/PatientReport" }
+
+  /api/medicine:
+    get:
+      tags: [Medicines]
+      summary: List medicines
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20, maximum: 50 }
+        - in: query
+          name: offset
+          schema: { type: integer, default: 0 }
+      responses:
+        "200":
+          description: Medicines
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Medicine" }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+
+  /api/medicine/{id}:
+    get:
+      tags: [Medicines]
+      summary: Get medicine by id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Medicine
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  item: { $ref: "#/components/schemas/Medicine" }
+        "404":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/places/nearby:
+    get:
+      tags: [Places]
+      summary: Nearby hospitals (auth)
+      parameters:
+        - in: query
+          name: lat
+          required: true
+          schema: { type: number }
+        - in: query
+          name: lng
+          required: true
+          schema: { type: number }
+        - in: query
+          name: radiusM
+          schema: { type: integer, default: 15000 }
+      responses:
+        "200":
+          $ref: "#/components/responses/PlacesNearbyResponse"
+
+  /api/places/search:
+    get:
+      tags: [Places]
+      summary: Search hospitals (auth)
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string }
+        - in: query
+          name: lat
+          required: true
+          schema: { type: number }
+        - in: query
+          name: lng
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          $ref: "#/components/responses/PlacesSearchResponse"
+
+  /api/trips:
+    post:
+      tags: [Trips]
+      summary: Create trip (AMBULANCE_STAFF)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateTripRequest" }
+      responses:
+        "200":
+          description: Trip created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  trip: { $ref: "#/components/schemas/TripCreateResponse" }
+                  relativePhone: { type: string }
+        "400":
+          $ref: "#/components/responses/ErrorResp"
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+        "403":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/trips/{id}:
+    get:
+      tags: [Trips]
+      summary: Get trip by id
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Trip with relations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  trip: { $ref: "#/components/schemas/EmergencyTrip" }
+        "404":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/trips/{id}/gps:
+    post:
+      tags: [Trips]
+      summary: Push GPS update (REST fallback)
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lat, lng]
+              properties:
+                lat: { type: number }
+                lng: { type: number }
+                speed: { type: number, nullable: true, description: km/h }
+      responses:
+        "200":
+          description: GPS accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  skipped: { type: string, nullable: true }
+
+  /api/trips/{id}/status:
+    patch:
+      tags: [Trips]
+      summary: Update trip status
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: "#/components/schemas/TripStatus" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  trip: { $ref: "#/components/schemas/EmergencyTrip" }
+
+  /api/trips/{id}/complete:
+    post:
+      tags: [Trips]
+      summary: Complete trip (sets PATIENT_ADMITTED)
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  message: { type: string }
+                  tripId: { type: string }
+
+  /api/trips/{id}/share-payload:
+    get:
+      tags: [Trips]
+      summary: Shareable tracking message
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Message composed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TripSharePayload" }
+
+  /api/track/{id}:
+    get:
+      tags: [Tracking]
+      summary: Public tracking payload (signed token)
+      security: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+          description: Signed tracking token from /share-payload
+      responses:
+        "200":
+          description: Tracking payload
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrackingPayload" }
+        "401":
+          $ref: "#/components/responses/ErrorResp"
+
+  /api/maps/route:
+    get:
+      tags: [Maps]
+      summary: Driving route (Google Directions)
+      parameters:
+        - in: query
+          name: origin
+          required: true
+          schema: { type: string }
+          description: "lat,lng"
+        - in: query
+          name: destination
+          required: true
+          schema: { type: string }
+          description: "lat,lng"
+        - in: query
+          name: mode
+          schema: { type: string, default: driving }
+      responses:
+        "200":
+          description: Route metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  polyline: { type: string }
+                  distanceMeters: { type: integer }
+                  distanceText: { type: string }
+                  durationSec: { type: integer }
+                  durationText: { type: string }
+                  durationInTrafficSec: { type: integer, nullable: true }
+                  durationInTrafficText: { type: string, nullable: true }
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Send Authorization: Bearer <token> or rely on auth_token cookie."
+    CookieAuth:
+      type: apiKey
+      in: cookie
+      name: auth_token
+      description: HTTP-only cookie set by /api/auth/login.
+
+  parameters:
+    Page:
+      in: query
+      name: page
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      in: query
+      name: limit
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    HospitalId:
+      in: path
+      name: id
+      required: true
+      schema: { type: string, format: uuid }
+    DoctorId:
+      in: path
+      name: doctorId
+      required: true
+      schema: { type: string, format: uuid }
+    PatientId:
+      in: path
+      name: patientId
+      required: true
+      schema: { type: string, format: uuid }
+    TripId:
+      in: path
+      name: id
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    ErrorResp:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    PlacesNearbyResponse:
+      description: Nearby hospitals
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean }
+              items:
+                type: array
+                items: { $ref: "#/components/schemas/PlaceCandidate" }
+    PlacesSearchResponse:
+      description: Search results
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean }
+              items:
+                type: array
+                items: { $ref: "#/components/schemas/PlaceCandidate" }
+
+  schemas:
+    BasicSuccess:
+      type: object
+      properties:
+        success: { type: boolean }
+
+    ErrorResponse:
+      type: object
+      properties:
+        success: { type: boolean, default: false }
+        message: { type: string }
+        details:
+          type: object
+          nullable: true
+          additionalProperties: true
+
+    HealthResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        service: { type: string }
+        status: { type: string }
+        db: { type: string }
+        time: { type: string, format: date-time }
+
+    LoginRequest:
+      type: object
+      required: [identifier, password]
+      properties:
+        identifier: { type: string, description: Email or phone }
+        password: { type: string, format: password }
+
+    LoginResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        token: { type: string }
+        user:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            phone: { type: string }
+            role: { $ref: "#/components/schemas/UserRole" }
+
+    UserRole:
+      type: string
+      enum: [AMBULANCE_STAFF, RELATIVE, HOSPITAL_ADMIN, DOCTOR, SUPER_ADMIN, HOSPITAL_STAFF]
+
+    AuthUser:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        hospitalId: { type: string, nullable: true }
+        hospitalName: { type: string, nullable: true }
+        hospital_id: { type: string, nullable: true }
+        relative_profile: { $ref: "#/components/schemas/RelativeProfile" }
+        doctor_profile: { $ref: "#/components/schemas/DoctorProfile" }
+        staff_profile: { $ref: "#/components/schemas/HospitalStaffProfile" }
+        ambulance_staff_profile: { $ref: "#/components/schemas/AmbulanceStaffProfile" }
+
+    RelativeProfile:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        relative_name: { type: string }
+        relative_mobile_no: { type: string }
+        patient_name: { type: string }
+        patient_mobile_no: { type: string }
+        address: { type: string }
+        relation_type: { type: string }
+
+    DoctorProfile:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        hospital_id: { type: string, format: uuid }
+        doctor_code: { type: string }
+        doctor_name: { type: string }
+        doctor_mobile_no: { type: string }
+        email: { type: string }
+        is_active: { type: boolean }
+        department: { type: string }
+        specialization: { type: string }
+        qualification: { type: string }
+        experience_years: { type: integer, nullable: true }
+        availability_days: { type: string }
+        availability_from: { type: string }
+        availability_to: { type: string }
+        consultation_fee: { type: number }
+        license_number: { type: string }
+
+    HospitalStaffProfile:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        hospital_id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        designation: { type: string }
+        department: { type: string }
+        shift_type: { type: string }
+        is_active: { type: boolean }
+
+    AmbulanceStaffProfile:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        ambulance_id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        designation: { type: string }
+        license_number: { type: string }
+        shift_type: { type: string }
+        is_active: { type: boolean }
+
+    UserSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        is_active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+
+    AdminCreateUserRequest:
+      type: object
+      required: [name, phone, password, role]
+      properties:
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        password: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        hospital_id: { type: string, format: uuid }
+        designation: { type: string }
+        department: { type: string }
+        shift_type: { type: string }
+        specialization: { type: string }
+        qualification: { type: string }
+        experience_years: { type: integer }
+        experience: { type: integer }
+        license_number: { type: string }
+        ambulance_id: { type: string, format: uuid }
+        doctor_code: { type: string }
+        address: { type: string }
+        availability_days: { type: string }
+        availability_from: { type: string }
+        availability_to: { type: string }
+        consultation_fee: { type: number }
+
+    AdminCreatedUser:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        staff_profile: { $ref: "#/components/schemas/HospitalStaffProfile" }
+        doctor_profile: { $ref: "#/components/schemas/DoctorProfile" }
+        ambulance_staff_profile: { $ref: "#/components/schemas/AmbulanceStaffProfile" }
+
+    AdminDashboard:
+      type: object
+      properties:
+        success: { type: boolean }
+        hospitals:
+          type: array
+          items: { $ref: "#/components/schemas/Hospital" }
+        ambulances:
+          type: array
+          items: { $ref: "#/components/schemas/Ambulance" }
+        summary:
+          type: object
+          properties:
+            doctorsTotal: { type: integer }
+            ambulanceStaffTotal: { type: integer }
+        analytics:
+          type: object
+          properties:
+            topHospitalsByTrips:
+              type: array
+              items:
+                type: object
+                properties:
+                  hospitalId: { type: string }
+                  hospitalName: { type: string }
+                  tripCount: { type: integer }
+            admissionsByHour:
+              type: array
+              items:
+                type: object
+                properties:
+                  hour: { type: string }
+                  admissions: { type: integer }
+
+    HospitalSummary:
+      type: object
+      properties:
+        totalDoctors: { type: integer }
+        onDutyDoctors: { type: integer }
+        totalPatients: { type: integer }
+        activePatients: { type: integer }
+        admittedToday: { type: integer }
+        criticalCases: { type: integer }
+        admissionsTrend:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string, format: date }
+              admissions: { type: integer }
+
+    HospitalUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        is_registered: { type: boolean }
+        latitude: { type: number }
+        longitude: { type: number }
+        rating: { type: number }
+        user_rating_count: { type: integer }
+
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+
+    PaginatedDoctors:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              phone: { type: string }
+              specialization: { type: string }
+              department: { type: string }
+              is_active: { type: boolean }
+              createdAt: { type: string, format: date-time }
+              updatedAt: { type: string, format: date-time }
+        meta: { $ref: "#/components/schemas/PaginationMeta" }
+
+    PaginatedPatients:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              relative_phone: { type: string }
+              age: { type: integer }
+              gender: { type: string }
+              discharge_status: { type: string }
+              createdAt: { type: string, format: date-time }
+              updatedAt: { type: string, format: date-time }
+        meta: { $ref: "#/components/schemas/PaginationMeta" }
+
+    AdminUpdateDoctor:
+      type: object
+      properties:
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        is_active: { type: boolean }
+        specialization: { type: string }
+        department: { type: string }
+        qualification: { type: string }
+        experience_years: { type: integer }
+        license_number: { type: string }
+        availability_days: { type: string }
+        availability_from: { type: string }
+        availability_to: { type: string }
+        consultation_fee: { type: number }
+        address: { type: string }
+
+    AdminUpdatePatient:
+      type: object
+      properties:
+        name: { type: string }
+        relative_phone: { type: string }
+        age: { type: integer }
+        gender: { type: string }
+        symptoms: { type: string }
+        diagnosis: { type: string }
+        treatment_summary: { type: string }
+        discharge_status: { type: string }
+        hospital_id: { type: string }
+        doctor_id: { type: string }
+        ambulance_id: { type: string }
+        id_card_type: { type: string }
+        id_card_number: { type: string }
+
+    HospitalTripItem:
+      type: object
+      properties:
+        id: { type: string }
+        patientId: { type: string, nullable: true }
+        severity: { type: string, enum: [CRITICAL, NORMAL] }
+        status: { $ref: "#/components/schemas/TripStatus" }
+        patientName: { type: string }
+        vehicleNumber: { type: string }
+        ambulanceType: { type: string }
+        driverName: { type: string }
+        driverPhone: { type: string }
+        staffName: { type: string }
+        staffPhone: { type: string }
+        distanceKm: { type: number, nullable: true }
+        etaSec: { type: integer, nullable: true }
+        lastGps:
+          type: object
+          nullable: true
+          properties:
+            lat: { type: number }
+            lng: { type: number }
+            updatedAt: { type: string, format: date-time }
+
+    HospitalTripList:
+      type: object
+      properties:
+        success: { type: boolean }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/HospitalTripItem" }
+
+    PlaceCandidate:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        placeId: { type: string, nullable: true }
+        name: { type: string }
+        address: { type: string }
+        lat: { type: number }
+        lng: { type: number }
+        rating: { type: number, nullable: true }
+        userRatingCount: { type: integer, nullable: true }
+        openNow: { type: boolean, nullable: true }
+        businessStatus: { type: string, nullable: true }
+        distanceKm: { type: number }
+        etaSec: { type: integer }
+        recommendedScore: { type: number }
+        recommended: { type: boolean }
+        source: { type: string }
+
+    HospitalCreateDoctorRequest:
+      type: object
+      required: [doctorId, name, mobile]
+      properties:
+        doctorId: { type: string }
+        name: { type: string }
+        mobile: { type: string }
+        email: { type: string }
+        password: { type: string }
+        specialization: { type: string }
+        qualification: { type: string }
+        experience_years: { type: integer }
+        experience: { type: integer }
+        license_number: { type: string }
+        department: { type: string }
+        address: { type: string }
+        availability:
+          type: object
+          properties:
+            days: { type: string }
+            from: { type: string }
+            to: { type: string }
+        consultationFee: { type: number }
+
+    HospitalDoctor:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        doctor_code: { type: string }
+        department: { type: string }
+        specialization: { type: string }
+        qualification: { type: string }
+        experience_years: { type: integer }
+        availability_days: { type: string }
+        availability_from: { type: string }
+        availability_to: { type: string }
+        consultation_fee: { type: number }
+        address: { type: string }
+
+    HospitalUpdateDoctor:
+      type: object
+      properties:
+        name: { type: string }
+        mobile: { type: string }
+        email: { type: string }
+        department: { type: string }
+        specialization: { type: string }
+        qualification: { type: string }
+        experience_years: { type: integer }
+        availability_days: { type: string }
+        availability_from: { type: string }
+        availability_to: { type: string }
+
+    HospitalCreateStaffRequest:
+      type: object
+      required: [name, mobile]
+      properties:
+        name: { type: string }
+        mobile: { type: string }
+        email: { type: string }
+        password: { type: string }
+        designation: { type: string }
+        department: { type: string }
+        shift_type: { type: string }
+
+    HospitalAdmissionRequest:
+      type: object
+      required: [name, relative_phone]
+      properties:
+        name: { type: string }
+        relative_phone: { type: string }
+        age: { type: integer }
+        gender: { type: string }
+        symptoms: { type: string }
+        diagnosis: { type: string }
+        treatment_summary: { type: string }
+        discharge_status: { type: string, default: ADMITTED }
+        id_card_type: { type: string }
+        id_card_number: { type: string }
+
+    PatientAdmissionSummary:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        relative_phone: { type: string }
+        id_card_type: { type: string }
+        id_card_number: { type: string }
+        discharge_status: { type: string }
+
+    AdmissionDoctorList:
+      type: object
+      properties:
+        success: { type: boolean }
+        doctors:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              phone: { type: string }
+              email: { type: string }
+        assignedDoctorId: { type: string, nullable: true }
+
+    AmbulanceType:
+      type: string
+      description: Ambulance category
+      enum: [BLS, ALS, MICU]
+
+    Ambulance:
+      type: object
+      properties:
+        id: { type: string }
+        vehicle_number: { type: string }
+        type: { $ref: "#/components/schemas/AmbulanceType" }
+        status:
+          type: string
+          enum: [AVAILABLE, ON_DUTY, MAINTENANCE, OUT_OF_SERVICE]
+        icon_name: { type: string }
+        is_active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Driver:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        status: { type: string }
+        ambulance_id: { type: string, nullable: true }
+        is_active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    PaginatedAmbulances:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Ambulance" }
+        meta: { $ref: "#/components/schemas/PaginationMeta" }
+
+    PaginatedDrivers:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Driver" }
+        meta: { $ref: "#/components/schemas/PaginationMeta" }
+
+    DoctorPatientListItem:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        age: { type: integer, nullable: true }
+        gender: { type: string, nullable: true }
+        status: { type: string, enum: [CRITICAL, STABLE] }
+        caseType: { type: string }
+        note: { type: string, nullable: true }
+        lastUpdated: { type: string, format: date-time, nullable: true }
+
+    Patient:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        relative_phone: { type: string }
+        age: { type: integer, nullable: true }
+        gender: { type: string, nullable: true }
+        symptoms: { type: string, nullable: true }
+        diagnosis: { type: string, nullable: true }
+        treatment_summary: { type: string, nullable: true }
+        discharge_status: { type: string, nullable: true }
+        id_card_type: { type: string, nullable: true }
+        id_card_number: { type: string, nullable: true }
+        hospital_id: { type: string, nullable: true }
+        ambulance_id: { type: string, nullable: true }
+        registered_by_staff_id: { type: string, nullable: true }
+        doctor_id: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    PatientVital:
+      type: object
+      properties:
+        id: { type: string }
+        patient_id: { type: string }
+        hospital_id: { type: string }
+        doctor_id: { type: string }
+        trip_id: { type: string, nullable: true }
+        bp_systolic: { type: integer, nullable: true }
+        bp_diastolic: { type: integer, nullable: true }
+        pulse: { type: integer, nullable: true }
+        spo2: { type: integer, nullable: true }
+        temperature_c: { type: number, nullable: true }
+        respiratory_rate: { type: integer, nullable: true }
+        blood_glucose: { type: integer, nullable: true }
+        chief_complaint: { type: string, nullable: true }
+        provisional_diagnosis: { type: string, nullable: true }
+        investigations: { type: string, nullable: true }
+        clinical_notes: { type: string, nullable: true }
+        diagnosis: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+        recorded_at: { type: string, format: date-time }
+
+    CreateVitalsRequest:
+      type: object
+      properties:
+        bp_systolic: { type: integer }
+        bp_diastolic: { type: integer }
+        pulse: { type: integer }
+        spo2: { type: integer }
+        temperature_c: { type: number }
+        respiratory_rate: { type: integer }
+        blood_glucose: { type: integer }
+        chief_complaint: { type: string }
+        provisional_diagnosis: { type: string }
+        investigations: { type: string }
+        clinical_notes: { type: string }
+        diagnosis: { type: string }
+        notes: { type: string }
+
+    PatientMedicine:
+      type: object
+      properties:
+        id: { type: string }
+        patient_id: { type: string }
+        hospital_id: { type: string }
+        doctor_id: { type: string }
+        trip_id: { type: string, nullable: true }
+        medicine_id: { type: string, nullable: true }
+        name: { type: string, nullable: true }
+        dose: { type: string, nullable: true }
+        frequency: { type: string, nullable: true }
+        duration_days: { type: integer, nullable: true }
+        route: { type: string, nullable: true }
+        instructions: { type: string, nullable: true }
+        status: { type: string, enum: [ACTIVE, STOPPED] }
+        start_date: { type: string, format: date, nullable: true }
+        end_date: { type: string, format: date, nullable: true }
+        prn: { type: boolean }
+
+    SaveMedicinesRequest:
+      type: object
+      properties:
+        medicineId: { type: string }
+        medicine_id: { type: string }
+        name: { type: string }
+        brandName: { type: string }
+        brand_name: { type: string }
+        genericName: { type: string }
+        generic_name: { type: string }
+        dose: { type: string }
+        frequency: { type: string }
+        durationDays: { type: integer }
+        duration_days: { type: integer }
+        route: { type: string }
+        instructions: { type: string }
+        status: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        prn: { type: boolean }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              medicineId: { type: string }
+              medicine_id: { type: string }
+              name: { type: string }
+              brandName: { type: string }
+              brand_name: { type: string }
+              dose: { type: string }
+              frequency: { type: string }
+              durationDays: { type: integer }
+              duration_days: { type: integer }
+              route: { type: string }
+              instructions: { type: string }
+              status: { type: string }
+              start_date: { type: string, format: date }
+              end_date: { type: string, format: date }
+              prn: { type: boolean }
+
+    PatientReport:
+      type: object
+      properties:
+        id: { type: string }
+        patient_id: { type: string }
+        hospital_id: { type: string }
+        doctor_id: { type: string }
+        trip_id: { type: string, nullable: true }
+        report_type: { type: string }
+        title: { type: string }
+        file_url: { type: string }
+        mime_type: { type: string }
+        file_size_bytes: { type: integer }
+        notes: { type: string }
+        meta:
+          type: object
+          additionalProperties: true
+        createdAt: { type: string, format: date-time }
+
+    CreateReportRequest:
+      type: object
+      properties:
+        reportFile: { type: string, format: binary }
+        report_type: { type: string }
+        title: { type: string }
+        file_url: { type: string }
+        mime_type: { type: string }
+        file_size_bytes: { type: integer }
+        notes: { type: string }
+
+    Medicine:
+      type: object
+      properties:
+        id: { type: string }
+        brand_name: { type: string }
+        generic_name: { type: string }
+        composition: { type: string }
+        form: { type: string }
+        strength: { type: string }
+        route: { type: string }
+        manufacturer: { type: string }
+        mrp: { type: number }
+        is_active: { type: boolean }
+
+    Hospital:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        latitude: { type: number, nullable: true }
+        longitude: { type: number, nullable: true }
+        is_registered: { type: boolean }
+        address: { type: string }
+        google_place_id: { type: string }
+        source: { type: string }
+        rating: { type: number, nullable: true }
+        user_rating_count: { type: integer, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    EmergencyLevel:
+      type: string
+      enum: [RED, GREEN]
+
+    TripStatus:
+      type: string
+      enum: [PATIENT_ONBOARD, ON_WAY, ON_THE_WAY, REACHED_HOSPITAL, PATIENT_ADMITTED]
+
+    EmergencyTrip:
+      type: object
+      properties:
+        id: { type: string }
+        ambulance_id: { type: string }
+        driver_id: { type: string }
+        patient_id: { type: string }
+        hospital_id: { type: string }
+        staff_id: { type: string, nullable: true }
+        emergency_level: { $ref: "#/components/schemas/EmergencyLevel" }
+        status: { $ref: "#/components/schemas/TripStatus" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        hospital: { $ref: "#/components/schemas/Hospital" }
+        patient: { $ref: "#/components/schemas/Patient" }
+        ambulance: { $ref: "#/components/schemas/Ambulance" }
+        driver: { $ref: "#/components/schemas/Driver" }
+
+    CreateTripRequest:
+      type: object
+      required: [emergencyLevel, ambulanceId, driverId, patient, relativePhone, currentLocation]
+      properties:
+        emergencyLevel: { $ref: "#/components/schemas/EmergencyLevel" }
+        ambulanceId: { type: string }
+        driverId: { type: string }
+        selectedHospitalId:
+          type: string
+          description: DB hospital id for GREEN
+        selectedHospital:
+          type: object
+          description: External hospital payload when not using DB id
+          properties:
+            placeId: { type: string }
+            name: { type: string }
+            address: { type: string }
+            lat: { type: number }
+            lng: { type: number }
+            rating: { type: number }
+            userRatingCount: { type: integer }
+            source: { type: string }
+        patient:
+          type: object
+          required: [name]
+          properties:
+            name: { type: string }
+            phone: { type: string }
+            age: { type: integer }
+            gender: { type: string }
+            notes: { type: string }
+        relativePhone: { type: string }
+        currentLocation:
+          type: object
+          required: [lat, lng]
+          properties:
+            lat: { type: number }
+            lng: { type: number }
+
+    TripCreateResponse:
+      type: object
+      properties:
+        id: { type: string }
+        emergencyLevel: { $ref: "#/components/schemas/EmergencyLevel" }
+        hospital: { $ref: "#/components/schemas/Hospital" }
+
+    TripSharePayload:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        hospitalPhone: { type: string, nullable: true }
+
+    TrackingPayload:
+      type: object
+      properties:
+        success: { type: boolean }
+        trip:
+          type: object
+          properties:
+            id: { type: string }
+            status: { $ref: "#/components/schemas/TripStatus" }
+            emergency: { $ref: "#/components/schemas/EmergencyLevel" }
+            hospital:
+              type: object
+              nullable: true
+              properties:
+                name: { type: string }
+                phone: { type: string }
+                address: { type: string }
+            patient:
+              type: object
+              nullable: true
+              properties:
+                name: { type: string }
+                relative_phone: { type: string }
+        latest:
+          type: array
+          items:
+            type: object
+            properties:
+              lat: { type: number }
+              lng: { type: number }
+              ts: { type: string, format: date-time }
+        expiresAt: { type: integer, nullable: true }

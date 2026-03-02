@@ -8,6 +8,7 @@ const { env } = require("./config/env");
 const { logger, morganStream } = require("./config/logger");
 const { rateLimiter } = require("./middlewares/rateLimiter");
 const { enforceHttps } = require("./middlewares/enforceHttps");
+const { setupSwagger } = require("./config/swagger");
 const routes = require("./routes");
 const { notFound } = require("./middlewares/notFound");
 const { errorHandler } = require("./middlewares/errorHandler");
@@ -67,6 +68,8 @@ app.use(
 );
 
 app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
+
+setupSwagger(app);
 
 app.get("/", (req, res) => {
   res.json({

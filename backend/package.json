@@ -8,8 +8,8 @@
     "start": "node server.js",
     "migrate": "sequelize-cli db:migrate",
     "migrate:undo": "sequelize-cli db:migrate:undo",
-    "migrate:redo": "sequelize-cli db:migrate:undo && sequelize-cli db:migrate"
-    ,"seed": "sequelize-cli db:seed:all",
+    "migrate:redo": "sequelize-cli db:migrate:undo && sequelize-cli db:migrate",
+    "seed": "sequelize-cli db:seed:all",
     "seed:undo": "sequelize-cli db:seed:undo"
   },
   "keywords": [],
@@ -29,8 +29,10 @@
     "pg": "^8.17.2",
     "sequelize": "^6.37.7",
     "socket.io": "^4.8.3",
+    "swagger-ui-express": "^5.0.1",
     "twilio": "^5.12.0",
-    "winston": "^3.19.0"
+    "winston": "^3.19.0",
+    "yamljs": "^0.3.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.11",

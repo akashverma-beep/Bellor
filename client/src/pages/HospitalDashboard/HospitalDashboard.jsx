@@ -159,6 +159,10 @@ export default function Dashboard() {
   const [incomingPatientIds, setIncomingPatientIds] = useState([]);
   const [statusTransitionById, setStatusTransitionById] = useState({});
   const [exitingPatientById, setExitingPatientById] = useState({});
+  const [, setRealtimeStatus] = useState("idle");
+  const [, setRealtimeError] = useState("");
+  const socketRef = useRef(null);
+  const joinedTripIdsRef = useRef(new Set());
   const seenPatientIdsRef = useRef(new Set());
   const hasInitializedSeenRef = useRef(false);
   const previousViewModeRef = useRef(viewMode);
