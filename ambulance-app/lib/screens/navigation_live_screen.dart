@@ -332,7 +332,7 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
             onCameraMoveStarted: () => setState(() => _followCamera = false),
           ),
 
-          // Top Status Bar
+          // Top Status Bar - Modern Style
           Positioned(
             top: MediaQuery.of(context).padding.top + 8,
             left: 16,
@@ -341,17 +341,18 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
               children: [
                 Container(
                   decoration: BoxDecoration(
-                    color: _cardDark,
-                    borderRadius: BorderRadius.circular(30),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        blurRadius: 10,
+                        color: Colors.black.withValues(alpha: 0.1),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
                   child: IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    icon: Icon(Icons.arrow_back, color: Colors.grey[700]),
                     onPressed: () => Navigator.pop(context),
                     constraints: const BoxConstraints.tightFor(width: 40, height: 40),
                     padding: EdgeInsets.zero,
@@ -361,28 +362,33 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
-                    color: _cardDark,
-                    borderRadius: BorderRadius.circular(30),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(25),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        blurRadius: 10,
+                        color: Colors.black.withValues(alpha: 0.1),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
                   child: Row(
                     children: [
-                      ScaleTransition(
-                        scale: _pulseController,
-                        child: const Text('ðŸš‘', style: TextStyle(fontSize: 16)),
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: _accentBlue.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Text('🚑', style: TextStyle(fontSize: 14)),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         '${_speedKmph.round()} km/h',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: Colors.grey[800],
                           fontWeight: FontWeight.w600,
-                          fontSize: 15,
+                          fontSize: 14,
                         ),
                       ),
                     ],
@@ -392,19 +398,20 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
             ),
           ),
 
-          // Quick Stats Overlay
+          // Quick Stats Overlay - Modern Style
           Positioned(
             top: MediaQuery.of(context).padding.top + 80,
             left: 16,
             child: Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: _cardDark,
-                borderRadius: BorderRadius.circular(20),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 10,
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
@@ -413,22 +420,29 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                 children: [
                   Row(
                     children: [
-                      const Text('⏱️', style: TextStyle(fontSize: 16)),
-                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: _accentBlue.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Text('⏱️', style: TextStyle(fontSize: 16)),
+                      ),
+                      const SizedBox(width: 12),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             _etaText,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: Colors.black87,
                               fontWeight: FontWeight.bold,
                               fontSize: 18,
                             ),
                           ),
-                          const Text(
-                            'ETA',
-                            style: TextStyle(color: _textMuted, fontSize: 12),
+                          Text(
+                            'Estimated arrival',
+                            style: TextStyle(color: Colors.grey[600], fontSize: 12),
                           ),
                         ],
                       ),
@@ -437,22 +451,29 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Text('ðŸ“', style: TextStyle(fontSize: 16)),
-                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Text('📍', style: TextStyle(fontSize: 16)),
+                      ),
+                      const SizedBox(width: 12),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             _distanceText,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: Colors.black87,
                               fontWeight: FontWeight.w600,
                               fontSize: 16,
                             ),
                           ),
-                          const Text(
-                            'remaining',
-                            style: TextStyle(color: _textMuted, fontSize: 12),
+                          Text(
+                            'Distance remaining',
+                            style: TextStyle(color: Colors.grey[600], fontSize: 12),
                           ),
                         ],
                       ),
@@ -463,152 +484,271 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
             ),
           ),
 
-          // Bottom Controls
+          // Bottom Delivery-Style Card
           Positioned(
             left: 16,
             right: 16,
             bottom: MediaQuery.of(context).padding.bottom + 16,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Progress Bar
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: _cardDark,
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                      ),
-                    ],
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 20,
+                    offset: const Offset(0, 4),
                   ),
-                  child: Row(
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Header with ambulance icon and status
+                  Row(
                     children: [
-                      const Text('ðŸš‘', style: TextStyle(fontSize: 16)),
-                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: _accentBlue.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Text('🚑', style: TextStyle(fontSize: 24)),
+                      ),
+                      const SizedBox(width: 16),
                       Expanded(
-                        child: Stack(
-                          clipBehavior: Clip.none,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            LinearProgressIndicator(
-                              value: _progress,
-                              backgroundColor: Colors.white.withValues(alpha: 0.1),
-                              valueColor: const AlwaysStoppedAnimation(_success),
-                              minHeight: 4,
-                            ),
-                            if (_progress > 0 && _progress < 1)
-                              Positioned(
-                                left: (_progress * (MediaQuery.of(context).size.width - 120)) - 8,
-                                top: -6,
-                                child: const Text('ðŸš‘', style: TextStyle(fontSize: 14)),
+                            const Text(
+                              'Ambulance on the way',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
                               ),
+                            ),
+                            Text(
+                              'Emergency Response Unit',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey[600],
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      const Text('🏥', style: TextStyle(fontSize: 16)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: _success.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'EN ROUTE',
+                          style: TextStyle(
+                            color: _success,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                
-                // Action Buttons
-                Row(
-                  children: [
-                    // Re-center button
-                    if (!_followCamera)
-                      Container(
-                        margin: const EdgeInsets.only(right: 8),
-                        decoration: BoxDecoration(
-                          color: _cardDark,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.3),
-                              blurRadius: 10,
-                            ),
-                          ],
-                        ),
-                        child: IconButton(
-                          icon: const Icon(Icons.my_location, color: Colors.white),
-                          onPressed: () {
-                            setState(() => _followCamera = true);
-                            _animateCamera();
-                          },
-                          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                        ),
-                      ),
-                    
-                    // Main bottom sheet
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: _cardDark,
-                          borderRadius: BorderRadius.circular(30),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.3),
-                              blurRadius: 10,
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            _buildMiniStat('ðŸ•’', _formatETA(_etaText)),
-                            Container(width: 1, height: 20, color: _textMuted.withValues(alpha: 0.3)),
-                            _buildMiniStat('ðŸ“', _distanceText),
-                            Container(width: 1, height: 20, color: _textMuted.withValues(alpha: 0.3)),
-                            _buildMiniStat('⚡', '${_speedKmph.round()}'),
-                          ],
-                        ),
-                      ),
+                  const SizedBox(height: 20),
+
+                  // Progress bar with ambulance emoji
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[50],
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ],
-                ),
-              ],
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            const Text('🏥', style: TextStyle(fontSize: 20)),
+                            Expanded(
+                              child: Stack(
+                                children: [
+                                  Container(
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey[200],
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                  FractionallySizedBox(
+                                    widthFactor: _progress,
+                                    child: Container(
+                                      height: 4,
+                                      decoration: BoxDecoration(
+                                        color: _accentBlue,
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    left: (_progress * (MediaQuery.of(context).size.width - 120)) - 10,
+                                    top: -8,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: _accentBlue,
+                                        shape: BoxShape.circle,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: _accentBlue.withValues(alpha: 0.3),
+                                            blurRadius: 6,
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Text('🚑', style: TextStyle(fontSize: 12)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Text('🏥', style: TextStyle(fontSize: 20)),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${(_progress * 100).round()}% to destination',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // ETA and Distance row
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildDeliveryStat(
+                          '⏱️',
+                          _etaText,
+                          'ETA',
+                          _accentBlue,
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 40,
+                        color: Colors.grey[200],
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      Expanded(
+                        child: _buildDeliveryStat(
+                          '📍',
+                          _distanceText,
+                          'Distance',
+                          Colors.orange,
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 40,
+                        color: Colors.grey[200],
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      Expanded(
+                        child: _buildDeliveryStat(
+                          '⚡',
+                          '${_speedKmph.round()} km/h',
+                          'Speed',
+                          _success,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Driver info
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[50],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: _accentBlue.withValues(alpha: 0.1),
+                          child: const Text('👨‍⚕️', style: TextStyle(fontSize: 20)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Emergency Driver',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              Text(
+                                'Vehicle: ${widget.tripId}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.phone, color: _accentBlue),
+                          onPressed: () {
+                            // TODO: Implement call functionality
+                          },
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
 
-          // Zoom Controls
-          Positioned(
-            right: 16,
-            bottom: 140,
-            child: Column(
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    color: _cardDark,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.add, color: Colors.white),
-                        onPressed: () => _mapController?.animateCamera(CameraUpdate.zoomIn()),
-                        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                      ),
-                      Container(height: 1, width: 24, color: _textMuted.withValues(alpha: 0.3)),
-                      IconButton(
-                        icon: const Icon(Icons.remove, color: Colors.white),
-                        onPressed: () => _mapController?.animateCamera(CameraUpdate.zoomOut()),
-                        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                      ),
-                    ],
-                  ),
+          // Re-center Button (when not following)
+          if (!_followCamera)
+            Positioned(
+              right: 16,
+              bottom: 280,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: _accentBlue,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: _accentBlue.withValues(alpha: 0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
-              ],
+                child: IconButton(
+                  icon: const Icon(Icons.my_location, color: Colors.white),
+                  onPressed: () {
+                    setState(() => _followCamera = true);
+                    _animateCamera();
+                  },
+                  constraints: const BoxConstraints.tightFor(width: 56, height: 56),
+                ),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -652,25 +792,33 @@ class _NavigationLiveScreenState extends State<NavigationLiveScreen>
     );
   }
 
-  Widget _buildMiniStat(String emoji, String value) {
-    return Row(
+  Widget _buildDeliveryStat(String emoji, String value, String label, Color color) {
+    return Column(
       children: [
-        Text(emoji, style: const TextStyle(fontSize: 14)),
-        const SizedBox(width: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 16)),
+            const SizedBox(width: 4),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
         Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey[600],
           ),
         ),
       ],
     );
-  }
-
-  String _formatETA(String eta) {
-    if (eta == "—") return "—";
-    return eta.replaceAll('mins', 'm').replaceAll('hours', 'h').replaceAll('hour', 'h');
   }
 }
